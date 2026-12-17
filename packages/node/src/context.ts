@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { CapsuleLogLine, DbOutcome, JsonValue, SpanId, TraceId, WithTimeMachineOptions } from '@btm/shared';
 import type { Scrubber } from './scrubber.ts';
 
@@ -18,10 +19,13 @@ export interface InvocationContext {
   scrubber: Scrubber | null;                 // stretch 0
 }
 
+/** The storage object only; each invocation's context lives in its own run (no module-level mutable state). */
+const storage = new AsyncLocalStorage<InvocationContext>();
+
 export function runInContext<T>(ctx: InvocationContext, fn: () => Promise<T>): Promise<T> {
-  throw new Error('not implemented');
+  return storage.run(ctx, fn);
 }
 
 export function currentContext(): InvocationContext | undefined {
-  throw new Error('not implemented');
+  return storage.getStore();
 }
