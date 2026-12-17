@@ -1,8 +1,11 @@
 import { EPISODE_MAX_STEPS, FLAG_CODE_RE } from '@btm/shared';
 import type { Deleted, EpisodeAccepted, Ref, ReportAccepted, RequestStep, Step } from '@btm/shared';
 import { CLICK_SELECTOR, IGNORE_ATTRIBUTE, clickStepOf } from './clicks.ts';
+import { installFetchWrapper, routeTemplateOf } from './fetch-wrapper.ts';
 import { inputStepOf } from './inputs.ts';
 import { createRing } from './ring.ts';
+
+export { routeTemplateOf };
 
 export interface InitOptions {
   endpoint: string;
@@ -112,6 +115,15 @@ export function init(options: InitOptions): BtmClient {
       };
     },
   };
+  installFetchWrapper(window, {
+    pageOrigin: location.origin,
+    endpoint: options.endpoint,
+    now,
+    onRequest: (step) => {
+      ring.push(step);
+    },
+  });
+
   if (options.onCapture !== undefined) created.onCapture(options.onCapture);
   client = created;
   return created;
