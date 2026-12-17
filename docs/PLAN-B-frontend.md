@@ -4,7 +4,7 @@
 
 > **Schedule rule (Yuvraj's decision, Dec 17):** work started at about 16:00 IST on Thu Dec 17, not 08:00. Every clock time in this plan is now only a guide to order and size. Do your cards in order. A time-based trigger or fallback ("if X is not merged by HH:MM", "at 09:30 do Y", "post at 09:00") does NOT fire on the clock: ask Yuvraj in the team chat instead. Event-based steps ("when Y-T01a is merged, do Z") still apply. Only Yuvraj can merge into `main`: wherever this plan says a PR "merges" or is "merged", Yuvraj clicks Merge after the approval (ask him in the team chat). Your own `git merge --no-edit origin/main` on your branch is unchanged.
 
-> **Cards moved to Yuvraj (team decision, Dec 18):** B-T02, B-T02M, B-T03a, B-T03b and B-T04 are Yuvraj's. The first four are merged; B-T04 is PR #32 and merges before you start B-T05. Their cards are removed from this plan. Your next card is **B-T05**, from an up-to-date `origin/main`; then continue in order. Do not reuse your earlier `b/B-T03b-sdk-fetch` or `b/B-T04-sdk-triggers` branches: `main` already has that work.
+> **Cards moved to Yuvraj (team decision, Dec 18):** B-T02, B-T02M, B-T03a, B-T03b and B-T04 are Yuvraj's. All five are merged into `main`. Their cards are removed from this plan. Your next card is **B-T05**, from an up-to-date `origin/main`; then continue in order. Do not reuse your earlier `b/B-T03b-sdk-fetch` or `b/B-T04-sdk-triggers` branches: `main` already has that work.
 
 - **Owner and machine:** Samarth (B, Windows). Windows 11, PowerShell, VS Code with GitHub Copilot (GPT Luna 6.x: 6.1 if the picker lists it, else 6) and Google Antigravity (Gemini 4 Hydrogen, very high reasoning), on Pro plans you already owned before the event (START-HERE 6). GitHub `@Samarth-254`. Repo: `https://github.com/Yuvii2109/bug-time-machine` (private, owner Yuvraj; there is no org; you are a collaborator with Write access: you clone it and push your branches to it). Branch prefix `b/`. Own stack `btm-b`. No containers: `sam build` and `sam deploy` run natively with esbuild; you never run `sam local`.
 - **Teammates:** Sachin (A, Mac), `@Sachin78278`: engine, deploys `btm-live` and `btm-fixed`. Yuvraj (Y, Mac), `@Yuvii2109`: capture and AWS plumbing, AWS account owner (since Dec 17), **at his day job and offline most of Friday Dec 18** (he merges Friday's PRs in the evening or on a break). Below they are just Sachin and Yuvraj. Task IDs stay `A-Txx`, `Y-Txx`, `B-Txx`.
@@ -116,7 +116,7 @@ The five failure modes most likely to hurt a real user, and where they are pinne
 | Thu Dec 17 | 08:00–08:50 | B-C01 (kickoff, clone, REPO-SETUP section 5 tests) | "rules on" (done at BOOT) |
 | | 10:45–11:30 | B-C02 (T1: deploy `btm-b`) | **T1 11:00** |
 | | 13:30–14:15 | Lunch | |
-| | 16:30–18:00 | B-T05 (from `origin/main` once Yuvraj's B-T04 is merged) | |
+| | 16:30–18:00 | B-T05 (from a fresh `origin/main`) | |
 | | 19:15–19:45 | Dinner | |
 | | 20:00–21:00 | B-T07 (consent preview with Send; ticket page v0 is B-T08's first checkpoint) | |
 | | 21:00–22:30 | B-T08 (ticket page v0 first, then the real data; the copy button is its last checkpoint, cut first if late) | |
@@ -233,7 +233,7 @@ The tasks are in the order you do them. Coded tasks follow START-HERE 8: branch 
 
 **Why:** BTM's own pages (consent preview B-T07, ticket page B-T08, causes B-T09a, delete B-T10) need one typed fetch helper for the /api/btm/* routes, with exact error texts. The sign-up, sign-in and home screens are Darwaza's: pre-built in `darwaza/apps/darwaza-web/src/screens/` (read-only) and rendered by the BTM Shell (B-T02) for every hash except `#/ticket/:id` and `#/playground`. Yuvraj's first real capsule (Y-T07, 18:00) uses Darwaza's sign-in screen and does not wait for this card. Due 18:00.
 
-**Before you start:** B-T04 (Yuvraj's, PR #32) is merged first; if it is not, ask Yuvraj in the team chat. Then `git fetch origin`, `git switch -c b/B-T05-darwaza-screens origin/main`, and `npm ci`. The hand checks use the mock (B-T02M, merged) and Darwaza's local API (`npm run local -w @darwaza/api`, port 8780), which the mock forwards `/api/app/*` to.
+**Before you start:** B-T04 is merged (Yuvraj's, PR #32). `git fetch origin`, `git switch -c b/B-T05-darwaza-screens origin/main`, and `npm ci`. The hand checks use the mock (B-T02M, merged) and Darwaza's local API (`npm run local -w @darwaza/api`, port 8780), which the mock forwards `/api/app/*` to.
 
 **Files (touch only these):**
 - `apps/web/src/api.ts` (new)
