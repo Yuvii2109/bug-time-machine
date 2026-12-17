@@ -5,6 +5,7 @@ import { btm } from './btm.ts';
 import { ConsentPreview } from './consent/ConsentPreview.tsx';
 import { COPY } from './copy.ts';
 import { matchWebRoute } from './routes.ts';
+import { TicketPage } from './ticket/TicketPage.tsx';
 
 function currentPath(): string {
   const path = location.hash.slice(1);
@@ -24,15 +25,21 @@ export function App() {
 
   useEffect(() => btm.onCapture(setCapture), []);
 
-  const screen = matchWebRoute(path)?.route.screen;
-  const page =
-    screen === 'TicketPage' || screen === 'Playground' ? (
+  const match = matchWebRoute(path);
+  const screen = match?.route.screen;
+  let page;
+  if (screen === 'TicketPage') {
+    const id = match?.params.id ?? '';
+    page = <TicketPage key={id} id={id} />;
+  } else if (screen === 'Playground') {
+    page = (
       <main>
         <p>{COPY.notBuilt}</p>
       </main>
-    ) : (
-      <DarwazaApp />
     );
+  } else {
+    page = <DarwazaApp />;
+  }
 
   return (
     <>
