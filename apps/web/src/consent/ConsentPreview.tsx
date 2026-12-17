@@ -151,7 +151,7 @@ export function ConsentPreview({ capture, onClose }: ConsentPreviewProps) {
               </a>
             </>
           )}
-          {sendError !== null && (
+          {sendError !== null && !removed && (
             <p role="alert" data-testid="consent-error">
               {sendError}
             </p>
