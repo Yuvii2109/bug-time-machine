@@ -18,6 +18,7 @@ export class FakeTable {
   fatal: ReplayUnknownKeyError | ReplayUnsupportedError | null = null;
   private readonly facts = new Map<string, Map<string, Fact>>();
   private readonly knownFamilies = new Map<string, Set<string>>();
+  private readonly assumptionKeys = new Set<string>();
 
   constructor(seed: FakeTableSeed) {
     for (const entry of seed.dbTape) {
@@ -105,8 +106,10 @@ export class FakeTable {
     tableFamilies.add(familyOf(key));
   }
 
-  private addAssumption(assumption: string): void {
-    if (!this.assumptions.includes(assumption)) {
+  private addAssumption(rule: string, table: string, key: Item, assumption: string): void {
+    const assumptionKey = `${rule}:${table}:${keyOf(key)}`;
+    if (!this.assumptionKeys.has(assumptionKey)) {
+      this.assumptionKeys.add(assumptionKey);
       this.assumptions.push(assumption);
     }
   }
@@ -123,9 +126,7 @@ export class FakeTable {
 
     if (this.knownFamilies.get(table)?.has(familyOf(key)) === true) {
       const assumption = `${table}: assumed no row for ${keyLabel(key)} (another spelling of a key the capture saw)`;
-      if (!this.assumptions.includes(assumption)) {
-        this.assumptions.push(assumption);
-      }
+      this.addAssumption('read-family', table, key, assumption);
       return null;
     }
 
@@ -143,6 +144,9 @@ export class FakeTable {
 
     if (condition === 'attribute_not_exists(pk)' && current === undefined) {
       this.addAssumption(
+        'put-if-absent',
+        table,
+        item,
         `${table}: assumed no row for ${keyLabel(item)} (put-if-absent on a key the capture never saw)`,
       );
     }
