@@ -58,4 +58,7 @@ export const COPY = {
   linkDiff: 'Link diff',
   shadowProbe: 'Shadow probe',
   notTested: 'Not tested:',
+  deleteNow: 'Delete now',
+  deleting: 'Deleting…',
+  pinnedNoDelete: 'This ticket is pinned for the playground and cannot be deleted.',
 } as const;
