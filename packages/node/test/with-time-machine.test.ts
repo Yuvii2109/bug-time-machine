@@ -228,6 +228,24 @@ test('TM9 a throw from fakeCapsule gives x-btm-status not-stored and a write-fai
   assert.deepEqual(recorded.capsules, []);
 });
 
+test('TM11 with BTM_REPLAY_ALLOWED=true a __btm event replays in process and writes one BTM_REPLAY line, no capture', async (t) => {
+  const saved = process.env.BTM_REPLAY_ALLOWED;
+  process.env.BTM_REPLAY_ALLOWED = 'true';
+  try {
+    const lines = captureBtmLines(t);
+    const { deps, recorded } = fakeDeps('stored');
+    const event: HttpApiEvent = { ...appEvent('POST /api/app/signin', '{"email":"a@example.com"}'), __btm: structuredClone(REPLAY_BLOCK) };
+    const res = await runWith(deps, () => Promise.resolve({ statusCode: 502, body: '{}' }), event);
+    assert.equal(res.statusCode, 502);
+    assert.deepEqual(lines, ['{"tag":"BTM_REPLAY","result":"reproduced","line":"Reproduced: same signature (HTTP_502 @ unknown)"}\n']);
+    assert.deepEqual(recorded.capsules, []);
+    assert.deepEqual(recorded.raws, []);
+  } finally {
+    if (saved === undefined) delete process.env.BTM_REPLAY_ALLOWED;
+    else process.env.BTM_REPLAY_ALLOWED = saved;
+  }
+});
+
 test('TM12 the recorded RawCapture holds the fields of rule 7.3', async (t) => {
   captureBtmLines(t);
   const { deps, recorded } = fakeDeps('stored');

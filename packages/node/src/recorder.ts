@@ -58,3 +58,8 @@ export function attachRecorder(client: DynamoDBClient, tables: Record<string, st
     { step: 'initialize', name: 'btmRecorder', priority: 'normal' },
   );
 }
+
+/** CONTRACTS 4.2: attachReplay (priority high), then attachRecorder, on the same client and tables. Call it once per process. */
+export function instrumentDynamo(client: DynamoDBClient, tables: Record<string, string | undefined>): void {
+  throw new Error('not implemented');
+}
