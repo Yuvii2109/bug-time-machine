@@ -229,16 +229,23 @@ function replayResponseOf(outcome: ReplayOutcome): HttpResult {
 /** CONTRACTS 4.2 step 8 (rule 7.7), inside step 9's envelope: it never throws. No capture runs here. */
 async function replayBranch(app: AppHandler, options: WithTimeMachineOptions, event: HttpApiEvent): Promise<HttpResult> {
   let outcome: ReplayOutcome | undefined;
+  // Step 9 needs the app's result even when runReplay rejects after the app returned (a throwing expectation).
+  let appResult: HttpResult | undefined;
+  const recordingApp: AppHandler = async (replayEvent) => {
+    appResult = await app(replayEvent);
+    return appResult;
+  };
   try {
     // Rule 7.7: a shallow copy of the event without the __btm key.
     const { __btm: block, ...eventWithoutBtm } = event;
     if (block === undefined) throw new TypeError('the __btm key holds no replay block');
-    outcome = await runReplay({ app, btmOptions: options }, eventWithoutBtm, block, { silence: false });
+    outcome = await runReplay({ app: recordingApp, btmOptions: options }, eventWithoutBtm, block, { silence: false });
     writeLogLine({ tag: 'BTM_REPLAY', result: replayResultOf(outcome, block.signature), line: formatReplayLine(outcome, block.signature) });
     return replayResponseOf(outcome);
   } catch (err) {
     logOwnError(err);
-    return outcome === undefined ? crashResult(null) : replayResponseOf(outcome);
+    if (outcome !== undefined) return replayResponseOf(outcome);
+    return appResult ?? crashResult(null);
   }
 }
 
