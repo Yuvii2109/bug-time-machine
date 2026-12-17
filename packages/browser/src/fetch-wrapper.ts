@@ -1,5 +1,6 @@
-import { isTraceId } from '@btm/shared';
+import { HEADER_REF, HEADER_TRACEPARENT, formatTraceparent, isTraceId } from '@btm/shared';
 import type { RequestStep, SpanId, TraceId } from '@btm/shared';
+import { newSpanId, newTraceId } from './ids.ts';
 
 export interface FetchHost { fetch: typeof fetch }
 export interface WrapOptions { pageOrigin: string; endpoint: string; now: () => number; onRequest: (step: RequestStep, traceId: TraceId) => void }
@@ -39,6 +40,45 @@ export function requestStepOf(method: string, path: string, status: number, star
   };
 }
 
+const wrappedHosts = new WeakSet<FetchHost>();
+
+/** Rule 4: wraps host.fetch once per host. Only traced requests get a traceparent header and a step. */
 export function installFetchWrapper(host: FetchHost, options: WrapOptions): void {
-  throw new Error('not implemented');
+  if (wrappedHosts.has(host)) return;
+  wrappedHosts.add(host);
+  // Bound once, so the browser's fetch is always called with window as `this`.
+  const original = host.fetch.bind(host);
+
+  const record = (method: string, path: string, status: number, startT: number, spanId: SpanId, refHeader: string | null, traceId: TraceId): void => {
+    const endT = options.now();
+    try {
+      options.onRequest(requestStepOf(method, path, status, startT, endT, spanId, refHeader), traceId);
+    } catch {
+      // Recording is best effort: it never changes the page's fetch.
+    }
+  };
+
+  host.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    if (input instanceof Request) return original(input, init);
+    const url = typeof input === 'string' ? input : input.href;
+    if (!shouldTrace(url, options.pageOrigin, options.endpoint)) return original(input, init);
+
+    const traceId = newTraceId();
+    const spanId = newSpanId();
+    const headers = new Headers(init?.headers);
+    headers.set(HEADER_TRACEPARENT, formatTraceparent(traceId, spanId));
+    const method = init?.method ?? 'GET';
+    const path = new URL(url, options.pageOrigin).pathname;
+    const startT = options.now();
+    return original(input, { ...init, headers }).then(
+      (response) => {
+        record(method, path, response.status, startT, spanId, response.headers.get(HEADER_REF), traceId);
+        return response;
+      },
+      (err: unknown) => {
+        record(method, path, 0, startT, spanId, null, traceId);
+        throw err;
+      },
+    );
+  };
 }

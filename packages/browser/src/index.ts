@@ -1,8 +1,11 @@
 import { EPISODE_MAX_STEPS, FLAG_CODE_RE } from '@btm/shared';
 import type { Deleted, EpisodeAccepted, Ref, ReportAccepted, RequestStep, Step } from '@btm/shared';
 import { CLICK_SELECTOR, IGNORE_ATTRIBUTE, clickStepOf } from './clicks.ts';
+import { installFetchWrapper } from './fetch-wrapper.ts';
 import { inputStepOf } from './inputs.ts';
 import { createRing } from './ring.ts';
+
+export { routeTemplateOf } from './fetch-wrapper.ts';
 
 export interface InitOptions {
   endpoint: string;
@@ -88,6 +91,16 @@ export function init(options: InitOptions): BtmClient {
     },
     { capture: true },
   );
+
+  // B2, B3: same-origin /api/ requests (never BTM's own endpoint) get a traceparent and a request step.
+  installFetchWrapper(window, {
+    pageOrigin: location.origin,
+    endpoint: options.endpoint,
+    now,
+    onRequest: (step) => {
+      ring.push(step);
+    },
+  });
 
   const created: BtmClient = {
     flag(code: string): void {
