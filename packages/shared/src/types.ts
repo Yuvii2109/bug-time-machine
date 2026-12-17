@@ -24,7 +24,7 @@ export type RouteKey = string;
  */
 export type ErrorSignature = string;
 
-/** A source-mapped location in our repo. `path` is repo-relative with forward slashes. `line` is 1-based. */
+/** A source-mapped location in the app's source. `path` is relative to the Darwaza repo root (the BTM repo mounts Darwaza as the submodule darwaza/), uses forward slashes and has NO "darwaza/" prefix, e.g. "apps/darwaza-api/src/auth/signin.ts". permalink() appends it to https://github.com/Yuvii2109/darwaza/blob/<sha>/. `line` is 1-based. */
 export interface SourceSite {
   fn: string;      // function name from the stack frame, e.g. "signIn"; "<anonymous>" when the frame has none
   path: string;    // e.g. "apps/darwaza-api/src/auth/signin.ts"
@@ -67,7 +67,7 @@ export interface LambdaContextLike {
   functionName: string;
 }
 
-/** A raw app handler (no BTM wrapping). Darwaza's `app` has this type. It may throw AppError. */
+/** A raw app handler (no BTM wrapping). Darwaza's `app` (import { app } from '@darwaza/api') fits this type as is. It may throw Darwaza's AppError; detect it with the structural check of 3.8 rule 1. */
 export type AppHandler = (event: HttpApiEvent) => Promise<HttpResult>;
 
 /** What Lambda calls. Every exported `handler` has this type. It NEVER throws or rejects. */
@@ -124,7 +124,7 @@ export interface Fingerprint {
 /** What an element looks like to BTM. Never contains typed values. */
 export interface Target {
   role: string;            // ARIA role: explicit role attribute, else input/textarea → "textbox", button or input[type=submit] → "button", a → "link", select → "combobox", input[type=checkbox] → "checkbox"
-  label: string;           // data-btm-label, else aria-label, else "(unlabelled)". Never innerText (it can hold personal data)
+  label: string;           // aria-label, else "(unlabelled)". Never innerText (it can hold personal data). Darwaza has NO data-btm-* attributes; every Darwaza link, button, input and select has aria-label (= its visible text or label) and data-testid
   name: string | null;     // the element's name attribute. DECIDED HERE: Darwaza sets it to the JSON body field it fills, e.g. "email"
   testId: string | null;   // data-testid, else null
 }
@@ -151,7 +151,7 @@ export interface RequestStep {
   spanId: SpanId;                       // the span sent in traceparent
   ref: Ref | null;                      // value of the x-btm-ref response header, else null
 }
-export interface FlagStep { kind: 'flag'; t: number; code: string }          // from btm.flag(code)
+export interface FlagStep { kind: 'flag'; t: number; code: string }          // from btm.flag(code), or added by the SDK's own fetch wrapper for the code of a 4xx response (autoFlag, 4.7 B12a). Darwaza never calls btm.flag
 export interface ReportStep { kind: 'report'; t: number }                    // from btm.report() (stretch 2)
 
 export type Step = NavStep | ClickStep | InputStep | RequestStep | FlagStep | ReportStep;
@@ -319,7 +319,7 @@ export interface Capsule {
   createdAt: string;                         // ISO 8601 UTC of instant.timeEpoch, e.g. "2026-12-17T14:30:00.000Z"
   expiresAt: number;                         // TTL, epoch seconds: floor(timeEpoch/1000) + CAPSULE_TTL_SECONDS (pending: + PENDING_TTL_SECONDS)
   hiddenAfter: number | null;                // pending only: floor(timeEpoch/1000) + PENDING_VISIBLE_SECONDS; else null
-  gitSha: string;                            // GIT_SHA of the function that captured it (40 hex, or "unknown")
+  gitSha: string;                            // GIT_SHA of the function that captured it = the Darwaza submodule commit (git -C darwaza rev-parse HEAD), 40 hex, or "unknown". Never the BTM repo commit
   instant: Instant;
   request: CapsuleRequest;
   response: CapsuleResponse;
@@ -567,8 +567,8 @@ export interface WithTimeMachineOptions {
 
 /** What @btm/causes and @btm/cli need to re-run the app. */
 export interface ReplayTarget {
-  app: AppHandler;                               // the RAW Darwaza handler (exported as `app`)
-  btmOptions: WithTimeMachineOptions;            // Darwaza's options (exported as `btmOptions`)
+  app: AppHandler;                               // Darwaza's raw `app` (exported by @darwaza/api, file darwaza/apps/darwaza-api/src/router.ts); never Darwaza's `handler`
+  btmOptions: WithTimeMachineOptions;            // BTM's options for Darwaza (exported as `btmOptions` by apps/darwaza-btm/src/btm-options.ts, package @btm/darwaza-btm)
 }
 
 // ---------- 3.11 The only lines BTM code writes to CloudWatch ----------
