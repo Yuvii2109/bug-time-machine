@@ -3,9 +3,10 @@ export class ReplayUnknownKeyError extends Error {
   readonly key: string;
 
   constructor(table: string, key: string) {
-    super('not implemented');
-    this.table = '';
-    this.key = '';
+    super('unknown key');
+    this.name = 'ReplayUnknownKeyError';
+    this.table = table;
+    this.key = key;
   }
 }
 
@@ -13,7 +14,8 @@ export class ReplayUnsupportedError extends Error {
   readonly op: string;
 
   constructor(op: string) {
-    super('not implemented');
-    this.op = '';
+    super('unsupported operation');
+    this.name = 'ReplayUnsupportedError';
+    this.op = op;
   }
 }
