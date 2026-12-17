@@ -100,3 +100,15 @@ export function replaysLine(report: CauseReport): string {
 export function labelled(prefix: string, text: string | null): string | null {
   return text === null ? null : `${prefix}: ${text}`;
 }
+
+export function showWording(report: CauseReport): boolean {
+  return report.wording !== null && report.wording.accepted && report.wording.reply !== null;
+}
+
+export function bedrockChipText(report: CauseReport): string {
+  return `Worded by Amazon Bedrock · checked against ${String(report.totalReplays)} replays`;
+}
+
+export function bedrockInputText(report: CauseReport): string | null {
+  return report.wording !== null ? JSON.stringify(report.wording.input, null, 2) : null;
+}

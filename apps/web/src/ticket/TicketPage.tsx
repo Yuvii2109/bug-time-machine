@@ -4,7 +4,8 @@ import type { CauseReport, Ticket } from '@btm/shared';
 import { analyzeTicket, deleteTicket, getTicket, messageOf } from '../api.ts';
 import { COPY } from '../copy.ts';
 import { CausesTable } from './CausesTable.tsx';
-import { controlLine, labelled, replaysLine, shaNote } from './causes.ts';
+import { BedrockChip } from './BedrockChip.tsx';
+import { controlLine, labelled, replaysLine, shaNote, showWording } from './causes.ts';
 import { afterDelete } from './delete.ts';
 import {
   capturedAtText,
@@ -291,6 +292,13 @@ export function TicketPage({ id }: TicketPageProps) {
                   </>
                 )}
                 <p>{replaysLine(analysis)}</p>
+                {showWording(analysis) && analysis.wording !== null && (
+                  <>
+                    <h3>{COPY.productTeamHeading}</h3>
+                    <blockquote>{analysis.wording.shown}</blockquote>
+                    <BedrockChip report={analysis} />
+                  </>
+                )}
               </>
             );
           })()}
