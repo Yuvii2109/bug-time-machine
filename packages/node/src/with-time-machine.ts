@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { formatReplayLine, runReplay } from '@btm/replay';
 import {
   AppError,
   CAPSULE_MAX_BYTES,
@@ -20,7 +21,9 @@ import {
 import type {
   AppHandler,
   BtmCrashLine,
+  BtmReplayLine,
   Capsule,
+  ErrorSignature,
   FieldKind,
   HttpApiEvent,
   HttpResult,
@@ -28,6 +31,7 @@ import type {
   LambdaHandler,
   RawCapture,
   Ref,
+  ReplayOutcome,
   ShadowProbe,
   TraceId,
   ValueKind,
@@ -201,12 +205,48 @@ async function capture(deps: TimeMachineDeps, ctx: InvocationContext, event: Htt
   return reason;
 }
 
+/** Step 9's log line. Best effort: it never throws. */
+function logOwnError(err: unknown): void {
+  try {
+    writeLogLine({ tag: 'BTM_ERROR', fn: 'AppFn', signature: signatureOfError(err).signature });
+  } catch {
+    // The log line is best effort.
+  }
+}
+
+/** Step 8.2's result. */
+function replayResultOf(outcome: ReplayOutcome, recorded: ErrorSignature): BtmReplayLine['result'] {
+  if (outcome.kind === 'failure') return outcome.signature === recorded ? 'reproduced' : 'not-reproduced';
+  if (outcome.kind === 'pass') return 'not-reproduced';
+  return 'inconclusive';
+}
+
+/** Step 8.3. */
+function replayResponseOf(outcome: ReplayOutcome): HttpResult {
+  return outcome.kind === 'failure' || outcome.kind === 'pass' ? outcome.response : crashResult(null);
+}
+
+/** CONTRACTS 4.2 step 8 (rule 7.7), inside step 9's envelope: it never throws. No capture runs here. */
+async function replayBranch(app: AppHandler, options: WithTimeMachineOptions, event: HttpApiEvent): Promise<HttpResult> {
+  let outcome: ReplayOutcome | undefined;
+  try {
+    // Rule 7.7: a shallow copy of the event without the __btm key.
+    const { __btm: block, ...eventWithoutBtm } = event;
+    if (block === undefined) throw new TypeError('the __btm key holds no replay block');
+    outcome = await runReplay({ app, btmOptions: options }, eventWithoutBtm, block, { silence: false });
+    writeLogLine({ tag: 'BTM_REPLAY', result: replayResultOf(outcome, block.signature), line: formatReplayLine(outcome, block.signature) });
+    return replayResponseOf(outcome);
+  } catch (err) {
+    logOwnError(err);
+    return outcome === undefined ? crashResult(null) : replayResponseOf(outcome);
+  }
+}
+
 export function createWithTimeMachine(deps: TimeMachineDeps): (app: AppHandler, options: WithTimeMachineOptions) => LambdaHandler {
   return (app, options) => async (event) => {
     // A non-object event skips step 1 and fails inside the step 9 envelope: the handler never rejects.
     if (typeof event === 'object' && event !== null && '__btm' in event) {
-      // Y-T04a: the replay branch (step 8) comes in Y-T04b.
-      if (process.env.BTM_REPLAY_ALLOWED === 'true') return crashResult(null);
+      if (process.env.BTM_REPLAY_ALLOWED === 'true') return replayBranch(app, options, event);
       return appErrorResult(new AppError('REPLAY_NOT_ALLOWED', 403));
     }
     let outcome: AppOutcome | undefined;
@@ -230,11 +270,7 @@ export function createWithTimeMachine(deps: TimeMachineDeps): (app: AppHandler, 
       return captureResponse(trigger, reason === 'stored' ? ctx.traceId : null, captureHeadersOf(reason, ctx.traceId));
     } catch (err) {
       // Step 9: BTM's own error. Never rethrow.
-      try {
-        writeLogLine({ tag: 'BTM_ERROR', fn: 'AppFn', signature: signatureOfError(err).signature });
-      } catch {
-        // The log line is best effort.
-      }
+      logOwnError(err);
       return outcome?.kind === 'result' ? outcome.result : crashResult(null);
     }
   };

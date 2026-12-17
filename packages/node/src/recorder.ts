@@ -1,4 +1,5 @@
 import type { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { attachReplay } from '@btm/replay';
 import type { DbOutcome, Item, JsonValue } from '@btm/shared';
 import { currentContext } from './context.ts';
 import type { RawDbCall } from './context.ts';
@@ -61,5 +62,6 @@ export function attachRecorder(client: DynamoDBClient, tables: Record<string, st
 
 /** CONTRACTS 4.2: attachReplay (priority high), then attachRecorder, on the same client and tables. Call it once per process. */
 export function instrumentDynamo(client: DynamoDBClient, tables: Record<string, string | undefined>): void {
-  throw new Error('not implemented');
+  attachReplay(client, tables);
+  attachRecorder(client, tables);
 }
