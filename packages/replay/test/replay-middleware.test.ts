@@ -86,11 +86,13 @@ test('MW5', async () => {
 
 test('MW6', async () => {
   const middleware = mw();
-  const args = { input: { TableName: 'btm-a-app' } };
-  let calls = 0;
-  const next = async (received: MiddlewareArgs) => { calls += 1; return { output: received.input }; };
-  assert.deepEqual(await middleware(next, { commandName: 'GetItemCommand' })(args), { output: args.input });
-  assert.equal(calls, 1);
+  const args = { input: { TableName: 'btm-a-app', Key: K('ACCT#ashok.bhadra@example.com') } };
+  const reply = { output: { $metadata: {} } };
+  const seen: MiddlewareArgs[] = [];
+  const next = async (received: MiddlewareArgs) => { seen.push(received); return reply; };
+  assert.equal(await middleware(next, { commandName: 'GetItemCommand' })(args), reply);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0], args);
 });
 
 test('MW7', async () => {
