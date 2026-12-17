@@ -12,16 +12,18 @@ export function BedrockChip({ report }: BedrockChipProps) {
   const wording = report.wording;
   if (wording === null) return null;
   const inputText = bedrockInputText(report);
+  const chipText = bedrockChipText(report);
 
   return (
     <>
       <button
         type="button"
         data-testid="ticket-bedrock-chip"
+        aria-label={chipText}
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
       >
-        {bedrockChipText(report)}
+        {chipText}
       </button>
       {expanded && (
         <>
