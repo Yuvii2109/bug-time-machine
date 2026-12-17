@@ -8,18 +8,16 @@
 - **Teammates:** Sachin (A, Mac), `@Sachin78278`: engine, deploys `btm-live` and `btm-fixed`. Yuvraj (Y, Mac), `@Yuvii2109`: capture and AWS plumbing, AWS account owner (since Dec 17), **at his day job and offline most of Friday Dec 18** (he merges Friday's PRs in the evening or on a break). Below they are just Sachin and Yuvraj. Task IDs stay `A-Txx`, `Y-Txx`, `B-Txx`.
 - **Goal:** a judge on the live CloudFront URL hits the hero bug, sees exactly what developers will get and sends or deletes it; a developer opens a ticket with steps, fingerprints, stand-ins and causes, and replays it on a laptop with one command.
 - **What you own:**
-  - `packages/shared/src/fingerprint.ts`, `describe.ts`, `ticket.ts` and their tests (the rest of `packages/shared` is Yuvraj's);
-  - `packages/browser/**` (the SDK), from B-T03a (Y-T01a creates `package.json` with the `typecheck` and `test` scripts, `tsconfig.json`, `README.md`; you never edit a workspace `package.json` for those two scripts, CONTRACTS 2.8);
+  - `packages/browser/**` (the SDK), from B-T03b (B-T03a is Yuvraj's; Y-T01a creates `package.json` with the `typecheck` and `test` scripts, `tsconfig.json`, `README.md`; you never edit a workspace `package.json` for those two scripts, CONTRACTS 2.8);
   - `apps/web/**` (the Shell in `src/App.tsx` that renders Darwaza's `App` from `@darwaza/web/app`, plus the consent preview, ticket page, playground and the mock API), from B-T02. You never build or edit a Darwaza screen: they ship in `darwaza/apps/darwaza-web`, which is read-only;
-  - `services/btm-api/**` (BtmApiFn) except `src/routes/reports.ts` and its one handler line (Yuvraj, Y-T13), from B-T06b;
-  - `tools/cli/**` (`pull`, `replay`, `replay --browser`), from B-T13;
-  - in `template.yaml`, only the lines between the two pairs of `# --- CDN (owner B) start ---` / `# --- CDN (owner B) end ---` markers (CONTRACTS 1.4);
-  - `scripts/deploy-web.ts`, `scripts/pin-playground.ts`;
-  - `README.md` skeleton (B-T15) and draft sections (B-T23), `docs/bug-provenance.md`, `docs/architecture.drawio`, `docs/architecture.png`;
+  - `services/btm-api/**` (BtmApiFn) except `src/routes/reports.ts` and its one handler line (Yuvraj, Y-T13), from B-T21a (B-T06b is Yuvraj's);
+  - `tools/cli/**` (`replay --browser`, plus B-T22a's change to `pull.ts` and B-T22b's to `main.ts`), from B-T22a (Yuvraj writes `pull` and `replay` in B-T13 and B-T14);
+  - `scripts/pin-playground.ts`;
+  - `README.md` skeleton (Yuvraj writes it in B-T15; you fix it in B-C14 and B-C15) and draft sections (B-T23), `docs/bug-provenance.md`, `docs/architecture.drawio`, `docs/architecture.png`;
   - non-code jobs: the `btm-b` deploys, the web build on `btm-live`, the F2 runs, the phone check, the playground pins, your video takes and voice lines, editing the video with Yuvraj, the final README screenshots; backup for the #3 night capture.
 - **What you must not touch:**
   - `darwaza/**` (the Darwaza git submodule, pinned to commit `619c1d8`, Darwaza's tag `pre-event-2026-12-16`) and `.gitmodules`. They are read-only for you and your AI: never create, edit, delete, format or commit anything there, never run npm or git inside `darwaza/`, and never move the submodule to another commit. Your AI may run only `git submodule status` about it. You use Darwaza only through its package entry points (`@darwaza/web/app`, `@darwaza/web/session`); you never copy its code.
-  - Anything outside the list above, except the planned cross-owner edits of CONTRACTS 1.4: one `export * from './fingerprint.ts';`, one `export * from './describe.ts';` and one `export * from './ticket.ts';` line in `packages/shared/src/index.ts`; the CDN block of `template.yaml`.
+  - Anything outside the list above.
   - Every path the `guard` check protects. This is the full "Protected paths" list of REPO-SETUP 3.7 and of `.github/workflows/guard.yml` as committed, copied exactly (exact and case-sensitive; a path ending in `/` means anything under it):
     - folders, at any depth: `.github/`, `.agents/`, `.agent/` (Antigravity; `.agent/` is the legacy name), `.claude/`, `.vscode/`, `.gemini/`, `.cursor/`;
     - file names, at any depth: `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `.mcp.json`, `.npmrc`;
@@ -37,22 +35,19 @@
 
   | What you need | Producer | Lands | Used in | If late |
   |---|---|---|---|---|
-  | Root `package.json` with workspaces, every workspace's `package.json` with its `typecheck` and `test` scripts, `@btm/shared` types and constants, CI; the root workspaces also list `darwaza/apps/darwaza-api` (`@darwaza/api`) and `darwaza/apps/darwaza-web` (`@darwaza/web`) and copy Darwaza's `overrides` (D2), so `npm ci` works only after `darwaza/` is checked out in your clone (B-C01 submodule step) | Y-T01a | Thu 09:30 | B-T01a and B-T01b (tests run from 09:30), everything | B-T01a keeps writing tests; see its "Before you start" |
-  | `randomHex`, `isTraceId`, `formatTraceparent`, `AppError`, `http.ts`, fixture samples 8.1 to 8.4, `scripts/guard.ts`, root `tsconfig.json` | Y-T01b | Thu 10:00 | B-T01a (F23 reads the capsule sample), B-T02M, B-T03a, B-T03b, B-T06b, B-T11b | F23 and F24 fail until it lands; every other row runs from 09:30 |
-  | `template.yaml` v0, `scripts/deploy.ts`, `replay.env.json` | Y-T02 | Thu 10:30 | B-C02 (T1), B-T11a | Sachin deploys `btm-b` later (T1 rule) |
+  | Root `package.json` with workspaces, every workspace's `package.json` with its `typecheck` and `test` scripts, `@btm/shared` types and constants, CI; the root workspaces also list `darwaza/apps/darwaza-api` (`@darwaza/api`) and `darwaza/apps/darwaza-web` (`@darwaza/web`) and copy Darwaza's `overrides` (D2), so `npm ci` works only after `darwaza/` is checked out in your clone (B-C01 submodule step) | Y-T01a | Thu 09:30 | everything | Tell Yuvraj |
+  | `randomHex`, `isTraceId`, `formatTraceparent`, `AppError`, `http.ts`, fixture samples 8.1 to 8.4, `scripts/guard.ts`, root `tsconfig.json` | Y-T01b | Thu 10:00 | B-T02M, B-T03b | Tell Yuvraj |
+  | `template.yaml` v0, `scripts/deploy.ts`, `replay.env.json` | Y-T02 | Thu 10:30 | B-C02 (T1) | Sachin deploys `btm-b` later (T1 rule) |
   | `docs/DEPLOY.md` | Y-T03 | Thu 11:00 | B-C02 | Use Y-T02's `deploy:` messages and START-HERE |
-  | `FakeTable`, `runReplay`, `formatReplayLine`, `eventFromCapsule`, `replayBlockOf` | A-T01b (after A-T01a) | Thu 12:15 | B-T13, B-T14, B-T22b | B-T13 waits; work on B-T12 first |
-  | `safeHandler`, `writeLogLine` | Y-T04a | Thu 12:15 | B-T06b | Write the routes and tests first; the handler file waits |
-  | Darwaza `app` (pre-built in `@darwaza/api`) and BTM's `btmOptions` (file `apps/darwaza-btm/src/btm-options.ts`): import both with `import { app, btmOptions } from '@btm/darwaza-btm';` (the package root is its only export; never import `app` straight from `@darwaza/api`, CONTRACTS 3), and the `NO_SUCH_ID` throw at `darwaza/apps/darwaza-api/src/auth/signin.ts` line 14 (site strings keep the path `apps/darwaza-api/src/auth/signin.ts`, D9) | Y-T05a (`btmOptions` only) | Thu 15:15 | B-T13, B-T14 | Keep using the mock |
+  | `FakeTable`, `runReplay`, `formatReplayLine`, `eventFromCapsule`, `replayBlockOf` | A-T01b (after A-T01a) | Thu 12:15 | B-T22b | B-T22b waits |
+  | Darwaza `app` (pre-built in `@darwaza/api`) and BTM's `btmOptions` (file `apps/darwaza-btm/src/btm-options.ts`): import both with `import { app, btmOptions } from '@btm/darwaza-btm';` (the package root is its only export; never import `app` straight from `@darwaza/api`, CONTRACTS 3), and the `NO_SUCH_ID` throw at `darwaza/apps/darwaza-api/src/auth/signin.ts` line 14 (site strings keep the path `apps/darwaza-api/src/auth/signin.ts`, D9) | Y-T05a (`btmOptions` only) | Thu 15:15 | B-T22b | B-T22b waits |
   | Darwaza `signUp` (pre-built; nobody writes it) | none: AppFn runs Darwaza's own `handler` (`@darwaza/api/lambda`) from the first deploy (D4); `x-btm-*` headers appear only after Y-T05a switches AppFn to `apps/darwaza-btm/src/handler.ts` and that stack is redeployed | Thu 10:30 (plain Darwaza), Thu 15:15 (with BTM, Y-T05a) | B-T05 (real stack) | Keep using the mock |
-  | `takeDailySlot`, `btmDocumentClient` | Y-T06a | Thu 17:00 | B-T06b | At 18:45 post "B-T06b waits for Y-T06a"; `isEpisode` first, the store and routes after it lands (B-T06b "If stuck") |
   | Real `fixtures/*/hero.json` | Y-T08, A-T07 | Thu 21:00 (capsule, Y-T08); Thu 21:45 (report, A-T07, after A-T08) | B-T08, B-T09a | Use `hero.sample.json` |
   | `docs/HANDOFF-FRI.md`, `docs/RECOVERY.md` | Y-T09 | Thu 22:30 | Friday | Ask Sachin |
   | Identity flips | A-T08 | Thu 21:15 (Fri 11:30 latest) | B-T09a | The sample report already has identity rows |
   | Analyze route (5.3.10) | A-T09b | Fri 11:30 | B-T09b, F1 | Build against the mock; F1 fallback |
-  | Real `siteFromStack` | A-T10 | Fri 13:00 | B-T14 (CL5 asserts 0) | CL5 stays red; the B-T14 PR stays a draft until A-T10 merges (B-T14 "Before you start") |
   | `wordWithBedrock` (`wording` in reports) | A-T11b | Fri 17:00 | B-T16 | The page shows the template sentence, no chip |
-  | `permalink` | A-T12 | Fri 18:00 | B-T12 (19:45) | Swap B-T12 with B-T15 (21:30) |
+  | `permalink` | A-T12 | Fri 18:00 | B-T12 (19:45) | Move B-T12 to 21:30 |
   | `btm-live` deployed | A-T13a | Fri 20:30 (F2 22:30) | B-C06 | Run the web build as soon as Sachin posts `Deployed btm-live at <sha>` (not the line that ends in `(no CDN yet)`) |
   | `btm-fixed` | A-T14b | Sat 11:00 | B-C12 (payoff take) | Yuvraj's take; nothing for you |
   | Honest card in reports | A-T15 | Sat 11:45 | B-T17 (live check) | Check with the test fixture only |
@@ -62,10 +57,10 @@
   | `npm run seed` (`scripts/seed.ts`, which imports `SEED_ITEMS` from `@darwaza/api/seed`, D11); `getMe` is pre-built in Darwaza | Y-T14 | Sat 17:00 | B-T21b | No #4 card. Without the seed the imported resident `u_00000000000000a4` has no PROFILE item, so Darwaza's Home gets 401 `NO_SESSION` from `GET /api/app/me` instead of the bug #4 500 (Darwaza's Home always calls `/me`) |
   | BTM work for bugs #3 and #5 (what A-T18 and Y-T15 keep: expectations, fixtures, tests; `preapproveGuest` and `getGuestPass` are pre-built in Darwaza) | A-T18, Y-T15 | Sat 16:45, 18:00 | B-T20 (live check) | Mock only; no #3 or #5 card |
 
-  Others wait for you: `fingerprint` (B-T01a, merged by Thu 11:00) and `describe` (B-T01b, PR open by 10:45, merged by Thu 12:00), for your B-T03a at 12:00, Sachin's A-T03b at 12:20 and Yuvraj's Y-T04b slice 4 at about 12:45; the mock API (B-T02M, Thu 15:00: your own hand checks from B-T04 on), `ticketFromItems` (Thu 18:30: A-T09a on Friday), the episodes and tickets routes (Thu 19:15, 19:40 at the latest: Y-T08 at 19:45), CDN block and `deploy-web.ts` (Fri 16:00: A-T13a), `npm run btm -- pull` (Fri 17:15: A-T13b Finch smoke test), the report modal (Sat 12:45: Y-T13), the playground route (Sat 16:15: your B-T21b and B-C11), the pin script (B-T21c, merged by Sat 21:40, or 20:30 if B-T22b is cut: Sachin's A-T22 and your B-C11 at 22:30).
+  Others wait for you: the mock API (B-T02M, Thu 15:00: your own hand checks from B-T04 on), the report modal (Sat 12:45: Y-T13), the playground route (Sat 16:15: your B-T21b and B-C11), the pin script (B-T21c, merged by Sat 21:40, or 20:30 if B-T22b is cut: Sachin's A-T22 and your B-C11 at 22:30).
 - **Gates** (plan §8; the fallback happens without debate):
   - **T1, Thu 11:00.** `npm run deploy` printed `Deployed btm-b at <sha>` and you posted that line in the team chat (B-C02). If your Windows deploy still fails at 11:30, you go on with the front end and Sachin deploys `btm-b` from his Mac.
-  - **T2, Thu 22:30.** Gate part (3) is yours: on `btm-yuvraj`, a sign-in with capitals opens the consent preview, **Send to developers** returns 201, and `GET /api/btm/tickets/<ref>` then shows `episode` not null with the steps (B-C03). B-T06a, B-T06b and B-T07 merged.
+  - **T2, Thu 22:30.** Gate part (3) is yours: on `btm-yuvraj`, a sign-in with capitals opens the consent preview, **Send to developers** returns 201, and `GET /api/btm/tickets/<ref>` then shows `episode` not null with the steps (B-C03). B-T07 merged, and Yuvraj's B-T06a and B-T06b.
   - **F1, Fri 13:00.** Sachin's part: "Find causes" works on `btm-a`. Your part: B-T09a and B-T09b merged by 12:30 so the ticket page has the button and the table. If F1 fails, you keep building the causes UI against the mock (it serves the 8.3 report) and Sachin works only on AnalyzeFn.
   - **F2, Fri 22:30.** MVP-core (plan §2.1 steps 1 to 7) works on the live CloudFront URL **twice, in a signed-out InPrivate window** (B-C06). If not: all three work on MVP-core Sat 09:00–11:00, S1 moves to 13:00, stretch items 4 to 7 are cut.
   - **S1, Sat 11:00.** MVP-core and MVP-show (plan §2.1 steps 1 to 12) on `btm-live`. Yours: the Bedrock chip (B-T16) and the "File GitHub issue" button (B-T12) on the live page; the judge path works on a phone (B-C08). If Bedrock still fails, the page shows the template sentence and hides the chip. **Nothing marked STRETCH starts before S1.**
@@ -84,7 +79,7 @@
 - UI text: copied from the card or CONTRACTS character for character; fingerprint text only from `describe()` or `describeShort()`; error text from `ERROR_MESSAGES`; verdicts from `VERDICT_TEXT`; no `dangerouslySetInnerHTML` (R19, W7, R40).
 - Privacy: `@example.com` or `@example.org` and made-up names only. The plan's fictional persona `Tanvi.Rathod@Outlook.com`, and its case and spacing variants used as test inputs, appear only in the fingerprint, describe and fake-engine test tables of CONTRACTS or of a card (for example FE1 to FE5 in B-T01a), and in your video browser profile (Before Dec 17, item 27). The playground's disposable address `someone@mailinator.com` (and its domain `mailinator.com`) appears only where CONTRACTS 0 allows it: in the test rows, fixtures and mock routes of a card that names it (B-T02M row DC5), in the bug 6 `tryIt` text of B-T21c, and in the live checks a card gives. The GitHub issue link never carries a stand-in (W6).
 - Zero rupees: plan §13.6, word for word in START-HERE 12. Bill above ₹0: stop and phone Sachin.
-- AWS: profile `btm` only, region `ap-southeast-2`, no default profile, and no `AWS_*` variables in your shell, your code or your scripts (R36). **One written exception: AGENTS R36's carve-out, the same sentence as CONTRACTS 4.8, with the values CONTRACTS 7.4 lists under "Set in-process by tools".** The carve-out names three files: your `tools/cli/src/replay.ts` and `tools/cli/src/browser/run.ts`, and Sachin's `services/analyze/src/local.ts`. The replay process sets five dummy values (`AWS_ENDPOINT_URL_DYNAMODB` = `http://127.0.0.1:9`, `AWS_REGION` = `ap-southeast-2`, `AWS_ACCESS_KEY_ID` = `replay`, `AWS_SECRET_ACCESS_KEY` = `replay`, plus `BTM_REPLAY_ALLOWED` = `true`) inside its own process only: in `tools/cli/src/replay.ts` (B-T14 rule 3), in `tools/cli/src/browser/run.ts` (B-T22b rule 3.4). The B-T14 tests only save these five values before each test and restore them after; the B-T22b tests save `BTM_REPLAY_ALLOWED`, set it to `'true'` and restore it, and set no `AWS_*` value (CONTRACTS 7.4). They point DynamoDB at a port where nothing listens and are never real credentials. Nowhere else in your files. You deploy only `btm-b` with `npm run deploy`, plus the web build on `btm-live` in B-C06 (plan §8 Friday). Never `sam deploy`, `sam delete` or console changes (R32).
+- AWS: profile `btm` only, region `ap-southeast-2`, no default profile, and no `AWS_*` variables in your shell, your code or your scripts (R36). **One written exception: AGENTS R36's carve-out, the same sentence as CONTRACTS 4.8, with the values CONTRACTS 7.4 lists under "Set in-process by tools".** The carve-out names three files: `tools/cli/src/replay.ts` (Yuvraj) and your `tools/cli/src/browser/run.ts`, and Sachin's `services/analyze/src/local.ts`. The replay process sets five dummy values (`AWS_ENDPOINT_URL_DYNAMODB` = `http://127.0.0.1:9`, `AWS_REGION` = `ap-southeast-2`, `AWS_ACCESS_KEY_ID` = `replay`, `AWS_SECRET_ACCESS_KEY` = `replay`, plus `BTM_REPLAY_ALLOWED` = `true`) inside its own process only: in `tools/cli/src/replay.ts` (B-T14 rule 3, Yuvraj), in `tools/cli/src/browser/run.ts` (B-T22b rule 3.4). The B-T14 tests only save these five values before each test and restore them after; the B-T22b tests save `BTM_REPLAY_ALLOWED`, set it to `'true'` and restore it, and set no `AWS_*` value (CONTRACTS 7.4). They point DynamoDB at a port where nothing listens and are never real credentials. Nowhere else in your files. You deploy only `btm-b` with `npm run deploy`, plus the web build on `btm-live` in B-C06 (plan §8 Friday). Never `sam deploy`, `sam delete` or console changes (R32).
 - Your AI's commands (AGENTS R28). It may run only:
   - read-only git: `git status`, `git diff`, `git log`, `git show`, `git grep`, `git ls-files`, `git submodule status`;
   - `npm run <script>` and `npm test`, for scripts already in `package.json` that its card lists for tests and checks (`npm test -w <workspace>`, `npm run typecheck`, `npm run lint`, `npm run check`, `npm run build -w @btm/web`);
@@ -94,7 +89,7 @@
 - Git: branch `b/<ID>-<slug>` from an up-to-date `origin/main` (`git fetch origin`, then `git switch -c <branch> origin/main`; AGENTS R23). Never amend, rebase or force-push (R24). Bring in `main` with `git fetch origin` then `git merge --no-edit origin/main`. From Thu 09:30 you run `npm ci` right after creating a branch and after every `git merge --no-edit origin/main` (about a minute; it is the only way new dependencies reach your branch). `npm ci` needs the `darwaza/` submodule checked out (the root workspaces include `darwaza/apps/darwaza-api` and `darwaza/apps/darwaza-web`). If `npm ci` fails with a missing path under `darwaza/`, or `git submodule status` prints a line that starts with `-`, you (not the AI) run `git submodule update --init`, then `npm ci` again. A line that starts with `+` means `darwaza/` is at another commit: stop and tell Yuvraj. Never run `git submodule update --remote`.
 - Stacked branches (AGENTS R23), and only these: the next lettered part of a split card, or a card whose Before you start says **Stack on `<branch>`** (one of your own earlier branches, usually your previous card's), may branch from that branch while its PR is still open (`git switch -c <later branch> <earlier branch>`). Its PR still targets `main`; open it only after the earlier PR merges and you have merged `origin/main` in. When an earlier card in a stack merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on each open later branch, then push. Never rebase. Every other branch starts from an up-to-date `origin/main`.
 - Commit checkpoints (AGENTS R27). Each step that ends in **COMMIT n. AI stops here: summary + commit message; you commit and push; reply committed.** is followed by a `CHECKPOINT n of <ID>` block. The AI posts that block filled in and stops. You run its `Please run` lines yourself: the exact `git add <paths>` (never `.` or `-A`), `git status` (it must list only those paths under "Changes to be committed"), `git commit -m "<message>"`, and `git push` (the first push of a branch is `git push -u origin <branch>`). Then you reply "committed". If something merges while the AI waits at a checkpoint, you merge it in first and reply in one message, for example `committed. Y-T01a merged`.
-- Commit pattern: checkpoint 1 is `test(<scope>): <ID> <what>` with the card's tests **plus stub exports with the exact signatures whose bodies throw `new Error('not implemented')`**, so typecheck passes and the tests fail for the right reason. A stub keeps the CONTRACTS parameter names and declares nothing else: it imports only the types its signature uses, and each value import, constant or variable arrives with the rule that first reads it (`noUnusedLocals`, CONTRACTS 2.3). Unused parameters pass lint (CONTRACTS 2.4). Exception (REVIEW-CHECKLIST 6): the first commit's type matches the card's own COMMIT 1 message. B-T08, B-T11a, B-T11b, B-T15, B-T21c, B-T22b, B-T23 and B-C14 start with the `chore`, `docs` or `feat` commit their card states (B-T08 starts with its `feat` ticket page v0). Then one `feat(<scope>): <ID> <slice>` per green slice (1 or 2 rules, at most about 100 changed lines), `chore(<scope>): <ID> lint and types` or `fix(...)`, and docs and config in their own commits. 3 to 6 commits per task.
+- Commit pattern: checkpoint 1 is `test(<scope>): <ID> <what>` with the card's tests **plus stub exports with the exact signatures whose bodies throw `new Error('not implemented')`**, so typecheck passes and the tests fail for the right reason. A stub keeps the CONTRACTS parameter names and declares nothing else: it imports only the types its signature uses, and each value import, constant or variable arrives with the rule that first reads it (`noUnusedLocals`, CONTRACTS 2.3). Unused parameters pass lint (CONTRACTS 2.4). Exception (REVIEW-CHECKLIST 6): the first commit's type matches the card's own COMMIT 1 message. B-T08, B-T21c, B-T22b, B-T23 and B-C14 start with the `chore`, `docs` or `feat` commit their card states (B-T08 starts with its `feat` ticket page v0). Then one `feat(<scope>): <ID> <slice>` per green slice (1 or 2 rules, at most about 100 changed lines), `chore(<scope>): <ID> lint and types` or `fix(...)`, and docs and config in their own commits. 3 to 6 commits per task.
 - From Thu 09:30 the AI runs `npm run typecheck`, `npm run lint` and the card's tests at every checkpoint, and puts each result on the Checked line (AGENTS 6). Only COMMIT 1 may fail typecheck or lint (AGENTS R25). A card's own test checkpoint, and rows of a later slice, may still fail until their slice lands, exactly as the card's Checked line says (AGENTS 6); that is not a conflict.
 - One task, one PR, title `<ID> <card title>` exactly as in the card heading (R29, START-HERE 11). Open it at least 20 minutes before the card's due time, which is a merge time (CONTRACTS 10.1 rule 4); each card says when. Only Yuvraj can merge into `main` (ruleset `main`): after the approval and green `check` and `guard`, ask Yuvraj in the team chat to merge it. He merges with "Create a merge commit". You never run `gh pr merge`.
 - Friday: Sachin approves your PRs and you approve his, with REVIEW-CHECKLIST §9 (10 minutes each). You review by reading the diff on GitHub and by relying on CI; you never check out, install or run his branch anywhere, and he never runs yours (REPO-SETUP 6.6/6.9 and REVIEW-CHECKLIST 2; B-C05). Yuvraj is at his day job on Friday: approved PRs wait for him, and he merges them in the evening or on a break. Meanwhile you keep working by stacking your next card on your own unmerged branch (AGENTS R23 stacking rules, "Stacked branches" above). A PR that touches a protected path waits until Saturday. Yuvraj is the only owner and the only person who can merge: if a required check is broken or the ruleset blocks every merge, Sachin phones Yuvraj, who fixes it at a break from a browser (laptop, or a phone browser in desktop mode; never the GitHub mobile app, which may not show ruleset screens, UNVERIFIED; REPO-SETUP 8.1 step 5); until then you keep committing and pushing on your branches, and merges wait.
@@ -117,36 +112,25 @@ The five failure modes most likely to hurt a real user, and where they are pinne
 | Day | Time (IST) | Task IDs | Gate |
 |---|---|---|---|
 | Thu Dec 17 | 08:00–08:50 | B-C01 (kickoff, clone, REPO-SETUP section 5 tests) | "rules on" (done at BOOT) |
-| | 08:50–10:10 | B-T01a `fingerprint` (tests first; run them from 09:30, when Y-T01a merges) | |
-| | 10:10–10:45 | B-T01b `describe` and `stepText` (B-T01a merged by 11:00; B-T01b PR open by 10:45, merged by 12:00) | |
 | | 10:45–11:30 | B-C02 (T1: deploy `btm-b`) | **T1 11:00** |
 | | 11:30–12:00 | B-T02 (PR open by about 12:05, merged by 12:45) | |
-| | 12:00–13:30 | B-T03a (Stack on B-T02 while its PR is open) | |
 | | 13:30–14:15 | Lunch | |
-| | 14:15–15:00 | B-T02M (mock; start it when B-T03a's PR opens, about 13:10, and finish after lunch; PR open by 14:40, merged by 15:00, CONTRACTS 10.3) | |
+| | 14:15–15:00 | B-T02M (mock; start it when B-T02's PR opens, and finish after lunch; PR open by 14:40, merged by 15:00, CONTRACTS 10.3) | |
 | | 15:00–15:30 | B-T03b (Stack on B-T02M while its PR is open) | |
 | | 15:30–16:30 | B-T04 (Stack on B-T03b) | |
 | | 16:30–18:00 | B-T05 (Stack on B-T04) | |
-| | 18:00–18:30 | B-T06a (start it when B-T05's PR opens, about 17:40, from `origin/main`; PR open by 18:10, merged by 18:30) | |
-| | 18:30–19:15 | B-T06b (Stack on B-T06a; start it when B-T06a's PR opens, about 18:10, with `fake-dynamo.ts`) | |
 | | 19:15–19:45 | Dinner | |
-| | 19:45–21:00 | B-T06b live check with Yuvraj (19:45–20:00), then B-T07 (consent preview with Send; ticket page v0 is B-T08's first checkpoint) | |
+| | 20:00–21:00 | B-T07 (consent preview with Send; ticket page v0 is B-T08's first checkpoint) | |
 | | 21:00–22:30 | B-T08 (ticket page v0 first, then the real data; the copy button is its last checkpoint, cut first if late) | |
 | | 22:30–23:00 | B-C03 (handoff call) | **T2 22:30** |
 | Fri Dec 18 | 09:00–09:15 | B-C04 (standup, read `HANDOFF-FRI.md`); B-C05 (reviews) all day | |
 | | 09:15–10:30 | B-T09a | |
 | | 10:30–11:30 | B-T09b | |
-| | 11:30–13:00 | B-T10 | **F1 13:00** |
+| | 11:30–13:00 | B-T10 (without the consent preview's Delete) | **F1 13:00** |
 | | 13:00–14:00 | Lunch | |
-| | 14:00–15:00 | B-T11a | |
-| | 15:00–16:00 | B-T11b | |
-| | 16:00–17:15 | B-T13 | |
-| | 17:15–18:00 | B-T14 part 1 | |
 | | 18:00–19:00 | Dinner | |
-| | 19:00–19:45 | B-T14 part 2 | |
 | | 19:45–20:30 | B-T12 (`permalink` from A-T12 lands 18:00) | |
-| | 20:30–21:30 | B-C06 (web build on `btm-live` once Sachin posts `Deployed btm-live`, F2 runs) | |
-| | 21:30–22:30 | B-T15 | **F2 22:30** |
+| | 20:30–21:30 | B-C06 (web build on `btm-live` once Sachin posts `Deployed btm-live`, F2 runs) | **F2 22:30** |
 | Sat Dec 19 | 08:30–09:00 | B-C07 (standup; Yuvraj's audit of Friday's PRs) | |
 | | 09:00–10:00 | B-T16 | |
 | | 10:00–10:30 | B-C08 (judge path on a phone) | |
@@ -221,419 +205,17 @@ The tasks are in the order you do them. Coded tasks follow START-HERE 8: branch 
 
 **If stuck:** `git clone` or `gh` says the repository is not found: accept Yuvraj's invitation at `https://github.com/Yuvii2109/bug-time-machine/invitations`, then retry. A refusal test that **succeeds**: stop and tell Yuvraj at once; nobody opens a real PR until the rules are fixed. `gh` asks to log in: `gh auth login`, GitHub.com, HTTPS, browser.
 
-### B-T01a: fingerprint (Thu 08:50–10:10 · ~80 min · PR title "B-T01a fingerprint")
-
-**Why:** every fingerprint in the product comes from this file: the browser SDK, the capture wrapper (Y-T04b) and the fake-value engine (A-T03b) all call it, and the ticket, consent preview and GitHub issue show its text through `describe` (B-T01b). If the browser and Node disagree, the "same capitals" claim on the ticket is false. Sachin and Yuvraj need it merged by 11:00. (Plan §8's one block for this work runs over 90 minutes, so it is split into B-T01a and B-T01b; each has its own branch, PR, tests and checkpoints.)
-
-**Before you start:**
-- Branch from an up-to-date `main` (after BOOT it ends at commit `41ab1d3`; CONTRACTS 10.1 rule 5): `git fetch origin`, then `git switch -c b/B-T01a-fingerprint origin/main`. If Y-T01a is not merged yet, `main` has no package files, so there is no `npm ci` until it merges. If Y-T01a is already merged when you create the branch: run `npm ci` right after `git switch -c`, and start your first message to the AI with `Y-T01a merged` (add `Y-T01b merged` if Y-T01b is merged too).
-- Y-T01a (root `package.json` with workspaces, the `@btm/shared` workspace with its `typecheck` and `test` scripts, `types.ts`, `constants.ts`, the two-line `index.ts`, CI) merges by **09:30**. Until then nothing in `packages/shared` runs, and the AI runs no npm command until you write "Y-T01a merged" in its chat. Write checkpoint 1 now; Yuvraj may ask you to approve Y-T01a in the meantime (see the approval bullet below).
-- You, not the AI, in PowerShell, right after a checkpoint commit (`git status` clean). When Y-T01a is merged (09:30): `git fetch origin`, `git merge --no-edit origin/main`, `npm ci`, `npm run typecheck` (exit 0), `npm test -w @btm/shared` (only the fingerprint tests fail), `git push`; then write "Y-T01a merged" in the AI chat (if the AI is waiting at a checkpoint, in one message: `committed. Y-T01a merged`). If the AI has uncommitted edits in `fingerprint.ts` at 09:30, merge anyway: Y-T01a does not touch that file, so `git merge` works with the edits in place. Then run only `npm ci` and `git push`; the AI runs the typecheck and the tests. When Y-T01b is merged (10:00): the same, `npm ci` included (you run it after every merge from 09:30); then write "Y-T01b merged" in the AI chat. You need not run `npm run check` before the index step: its test step fails while the stubs throw, which is expected. Y-T01b brings the fixture samples and five more `index.ts` lines: F23 and F24 fail with a file-not-found error until then, which is expected.
-- If Yuvraj asks you to approve Y-T01a (about 09:25) or Y-T01b (about 09:55), approve in the browser right after your current checkpoint. You are the first approver; Sachin approves only if you do not answer within 2 minutes. This is the quick check of the "skeleton PRs" note in REVIEW-CHECKLIST 9, not the full section 9: approve when `check` and `guard` are green and, for Y-T01a only, the PR description lists the two install-script packages (esbuild, fsevents) and the versions; for Y-T01b, green `check` and `guard` are enough. `"preview"` in `apps/web/package.json` is expected.
-- From 10:00 to 11:00 Yuvraj reviews no PR. Sachin may ask you to approve A-T01a (about 10:05): do the REVIEW-CHECKLIST 9 check right after your current checkpoint.
-- Fallback: if Y-T01a is not merged at 09:45, post "B-T01a waiting on Y-T01a" in the team chat (A-T03b and Y-T04b wait for you) and keep the AI drafting rules 1 to 7: it writes "waiting for Y-T01a merged" and posts no checkpoint until you write "Y-T01a merged". Still not merged at 10:15: ask Yuvraj for a time in the team chat and tell Sachin that B-T01a will merge after 11:00.
-
-**Files (touch only these):**
-- `packages/shared/src/fingerprint.ts` (new)
-- `packages/shared/test/fingerprint.test.ts` (new)
-- `packages/shared/src/index.ts` (append exactly one line, CONTRACTS 1.4: `export * from './fingerprint.ts';`)
-
-**Interfaces:**
-- Consumes: CONTRACTS 3.2 `FieldKind`, `CasePattern`, `Grouping`, `Fingerprint`; 3.12 `GROUPING_RES`, `SCRIPT_NAMES`, `NBSP_CHARS`, `ZERO_WIDTH_CHARS`. Import them relatively inside the package, and each one only in the checkpoint that first uses it (`noUnusedLocals` is on, CONTRACTS 2.3). The stub has a type-only import of `Fingerprint` and `FieldKind` from `./types.ts`. Add `NBSP_CHARS` and `ZERO_WIDTH_CHARS` from `./constants.ts` with rule 2, `SCRIPT_NAMES` with rule 5 and `GROUPING_RES` with rule 8. The two character lists are readonly tuples: test membership with a `Set<string>` built once at module load (TypeScript rejects `.includes` with a plain `string`).
-- Produces (CONTRACTS 4.1, exact):
-
-  ```ts
-  // packages/shared/src/fingerprint.ts
-  export function fingerprint(value: string, kind: FieldKind): Fingerprint;
-  export function fingerprintsMatch(a: Fingerprint, b: Fingerprint): boolean;
-  ```
-  Nothing else is exported. Consumers: B-T01b, A-T03b (FK5), A-T04a (as-reported label), Y-T04b slice 4, B-T03a.
-
-**Behaviour:** (the full grammar is CONTRACTS 3.2 and 3.2.1; these rules say how to build it)
-1. **Counts.** `codePoints` = `[...value].length`; `utf16` = `value.length`; `utf8Bytes` = `new TextEncoder().encode(value).length`; `graphemes` = the number of segments of one module-level `new Intl.Segmenter('en', { granularity: 'grapheme' })`; `letters` = code points matching `/\p{L}/u`; `capitals` = `/[\p{Lu}\p{Lt}]/u`; `digits` = `/\p{Nd}/u`. Example: `'Jose\u0301'` → codePoints 5, graphemes 4, utf8Bytes 6 (F17).
-2. **Spaces.** A space is a code point matching `/\s/u` that is not U+FEFF (JavaScript's `\s` includes U+FEFF; we count it as zero-width instead). `leadingSpaces` counts spaces from the start; `trailingSpaces` from the end, and is 0 when the whole value is spaces; `innerSpaces` = all spaces − leading − trailing. `nbsp` counts the code points in `NBSP_CHARS`; `zeroWidth` counts those in `ZERO_WIDTH_CHARS`. Examples: `'  '` → 2 / 0 / 0 (F21); `'\u00A0tanvi@example.com'` → 1 / 0 / 0, nbsp 1 (FE16); `'\uFEFFtanvi@example.com'` → 0 / 0 / 0, zeroWidth 1 (FE17).
-3. **Shape** (3.2.1). Map each code point, first match wins: `\p{Lu}` or `\p{Lt}` → `X`; `\p{Ll}` → `x`; other `\p{L}` → `a`; `\p{M}` → `m`; `\p{Nd}` → `9`; a space (rule 2) → `_`; `\p{Cf}` → `z`; anything else is copied as is, except `_` → `\_`, `+` → `\+`, `\` → `\\`. Then a run of 2 or more identical **class symbols** becomes the symbol plus `+`. Literals are never collapsed. Examples: `'Tanvi.Rathod@Outlook.com'` → `Xx+.Xx+@Xx+.x+`; `'राहुल'` → `amama`; the family emoji with two U+200D joiners → `👨z👩z👧` (FE33).
-4. **casePattern**, checks in this order: no `\p{Lu}`, `\p{Lt}` or `\p{Ll}` code point → `'none'`; `capitals === 0` → `'lower'`; no `\p{Ll}` and `capitals >= 2` → `'UPPER'`; every capital at a word start → `'Title'`; else `'mixed'`. Word start = index 0, or the previous code point is neither `\p{L}` nor `\p{M}`. Examples: `'r2D2'` → Title (FE11, `D` follows a digit); `'AB@example.com'` → mixed (FE7); `'McDonald'` → mixed (FE10).
-5. **scripts.** For each `\p{L}` code point, the first `SCRIPT_NAMES` entry whose `\p{Script=<name>}` matches (build each regex once with `new RegExp('\\p{Script=' + name + '}', 'u')` at module load), else `'Other'`. Unique names in order of first appearance. `mixedScript` = `scripts.length > 1`. Example: `'p\u0430ypal@example.com'` → `["Latin","Cyrillic"]` (F8).
-6. **normalization:** `maxCodePoint <= 0x7F` → `'ascii'`; `value === value.normalize('NFC')` → `'NFC'`; `value === value.normalize('NFD')` → `'NFD'`; else `'neither'`. **maxCodePoint**: the highest code point, 0 for `''`. **codePointClass**: `<= 0x7F` ascii, `<= 0xFF` latin1, else above-latin1. Example: `'Jose\u0301 Ram\u00EDrez'` → `'neither'` (FE21).
-7. **commas, dots:** the counts of `,` and `.`.
-8. **number-like only**, three more keys after `dots`: `grouping` (take `value.trim()`, remove `/^₹\s*/`, test `GROUPING_RES` in the order indian, western, spaces; otherwise `'irregular'` if it contains `,`, else `'none'`); `numberResult` = `String(Number(value))`; `parseFloatResult` = `String(parseFloat(value))`, both on the untrimmed value. For `email` and `text` these three keys are absent (not `undefined`: not present at all).
-9. **Key order** is exactly the order of the 3.2 interface: `v, kind, graphemes, codePoints, utf16, utf8Bytes, letters, capitals, digits, casePattern, shape, leadingSpaces, trailingSpaces, innerSpaces, nbsp, zeroWidth, scripts, mixedScript, normalization, maxCodePoint, codePointClass, commas, dots`, then the three number-like keys. Build one object literal in that order (F24 compares `JSON.stringify`).
-10. **fingerprintsMatch:** true when, for every key present in `a` or `b` except `maxCodePoint` and `graphemes`, both have the key and the values are equal; `scripts` compares element by element. A key present in one and absent in the other → false.
-
-**Tests:**
-- `packages/shared/test/fingerprint.test.ts`: rows **F1 to F22** (every column), **F23, F24** and **M1 to M5** of CONTRACTS 4.1, copied exactly, plus FE1 to FE46 and ME1 to ME12 below. F23 reads `fixtures/capsules/hero.sample.json` as UTF-8 text with `node:fs`, from a path built from the test file's own URL (`../../../fixtures/capsules/hero.sample.json`, turned into a file path with `fileURLToPath`; tests may use `node:*`; AGENTS R4 limits test libraries, not Node modules). Give the parsed file a type assertion to an object whose `fingerprints` field maps strings to `Fingerprint`, so the typescript-eslint no-unsafe rules pass. Read the file inside the F23 test and again inside the F24 test, or in one helper function that only those two tests call. Never read it at module top level: until Y-T01b lands the file is missing, and a top-level read fails every row in the file, not just F23 and F24. M5 is a fast-check property over `fc.string` with the option `unit: 'binary'`. FE1 to FE5 are case variants of the plan's fictional persona on purpose (CONTRACTS 0); copy them exactly.
-- `fingerprint.test.ts` imports `fingerprint` and `fingerprintsMatch` from `../src/fingerprint.ts` and types from `../src/types.ts`, never from `@btm/shared`.
-- One `test()` per row, named by the row id (`'F1'`, `'FE12'`). Each F and FE row asserts every column with `assert.equal` or `assert.deepEqual`. Write each value exactly as the JS literal shown, escapes included. Only the `value` column and the call columns are JS literals. The `shape` column is plain text: each `\` in it is one backslash character, so double it in the test source. F2's shape is the JS literal `'x+\\_x+\\+x+@x+.x+'`, and F22's is `'\\+9+_9+_9+'`. F9's shape is the empty string `''`. Test callbacks are plain synchronous functions; F23 uses `readFileSync`.
-- Every FE and ME value below was computed with Node 24.22 from the rules above. If one disagrees with your code, the code is wrong; if you are sure the row is wrong, stop and ask (R4).
-
-FE rows (columns as F1 to F22; `mixedScript` is `true` only for FE24):
-
-| # | value (JS literal) | kind | codePoints | graphemes | utf16 | utf8Bytes | letters | capitals | digits | casePattern | shape | lead / trail / inner | nbsp | zeroWidth | scripts | normalization | maxCodePoint | codePointClass | commas | dots | grouping / numberResult / parseFloatResult |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| FE1 | `'Tanvi.rathod@outlook.com'` | email | 24 | 24 | 24 | 24 | 21 | 1 | 0 | Title | `Xx+.x+@x+.x+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 118 | ascii | 0 | 2 | (absent) |
-| FE2 | `'tanvi.Rathod@outlook.com'` | email | 24 | 24 | 24 | 24 | 21 | 1 | 0 | Title | `x+.Xx+@x+.x+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 118 | ascii | 0 | 2 | (absent) |
-| FE3 | `'tanvi.rathod@Outlook.com'` | email | 24 | 24 | 24 | 24 | 21 | 1 | 0 | Title | `x+.x+@Xx+.x+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 118 | ascii | 0 | 2 | (absent) |
-| FE4 | `'Tanvi.Rathod@Outlook.Com'` | email | 24 | 24 | 24 | 24 | 21 | 4 | 0 | Title | `Xx+.Xx+@Xx+.Xx+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 118 | ascii | 0 | 2 | (absent) |
-| FE5 | `'TaNvi.rathod@outlook.com'` | email | 24 | 24 | 24 | 24 | 21 | 2 | 0 | mixed | `XxXx+.x+@x+.x+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 118 | ascii | 0 | 2 | (absent) |
-| FE6 | `'A@example.com'` | email | 13 | 13 | 13 | 13 | 11 | 1 | 0 | Title | `X@x+.x+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 120 | ascii | 0 | 1 | (absent) |
-| FE7 | `'AB@example.com'` | email | 14 | 14 | 14 | 14 | 12 | 2 | 0 | mixed | `X+@x+.x+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 120 | ascii | 0 | 1 | (absent) |
-| FE8 | `'Test.User@Example.com'` | email | 21 | 21 | 21 | 21 | 18 | 3 | 0 | Title | `Xx+.Xx+@Xx+.x+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 120 | ascii | 0 | 2 | (absent) |
-| FE9 | `"O'Brien"` | text | 7 | 7 | 7 | 7 | 6 | 2 | 0 | Title | `X'Xx+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 114 | ascii | 0 | 0 | (absent) |
-| FE10 | `'McDonald'` | text | 8 | 8 | 8 | 8 | 8 | 2 | 0 | mixed | `XxXx+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 111 | ascii | 0 | 0 | (absent) |
-| FE11 | `'r2D2'` | text | 4 | 4 | 4 | 4 | 2 | 1 | 2 | Title | `x9X9` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | ascii | 114 | ascii | 0 | 0 | (absent) |
-| FE12 | `'Jose\u0301Luis'` | text | 9 | 8 | 9 | 10 | 8 | 2 | 0 | mixed | `Xx+mXx+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | NFD | 769 | above-latin1 | 0 | 0 | (absent) |
-| FE13 | `'\u01C5emal'` | text | 5 | 5 | 5 | 6 | 5 | 1 | 0 | Title | `Xx+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | NFC | 453 | above-latin1 | 0 | 0 | (absent) |
-| FE14 | `'  Tanvi@Example.com '` | email | 20 | 20 | 20 | 20 | 15 | 2 | 0 | Title | `_+Xx+@Xx+.x+_` | 2 / 1 / 0 | 0 | 0 | ["Latin"] | ascii | 120 | ascii | 0 | 1 | (absent) |
-| FE15 | `'tanvi@example.com\t'` | email | 18 | 18 | 18 | 18 | 15 | 0 | 0 | lower | `x+@x+.x+_` | 0 / 1 / 0 | 0 | 0 | ["Latin"] | ascii | 120 | ascii | 0 | 1 | (absent) |
-| FE16 | `'\u00A0tanvi@example.com'` | email | 18 | 18 | 18 | 19 | 15 | 0 | 0 | lower | `_x+@x+.x+` | 1 / 0 / 0 | 1 | 0 | ["Latin"] | NFC | 160 | latin1 | 0 | 1 | (absent) |
-| FE17 | `'\uFEFFtanvi@example.com'` | email | 18 | 18 | 18 | 20 | 15 | 0 | 0 | lower | `zx+@x+.x+` | 0 / 0 / 0 | 0 | 1 | ["Latin"] | NFC | 65279 | above-latin1 | 0 | 1 | (absent) |
-| FE18 | `' '` | text | 1 | 1 | 1 | 1 | 0 | 0 | 0 | none | `_` | 1 / 0 / 0 | 0 | 0 | [] | ascii | 32 | ascii | 0 | 0 | (absent) |
-| FE19 | `'Kiran  Rao'` | text | 10 | 10 | 10 | 10 | 8 | 2 | 0 | Title | `Xx+_+Xx+` | 0 / 0 / 2 | 0 | 0 | ["Latin"] | ascii | 114 | ascii | 0 | 0 | (absent) |
-| FE20 | `'Ame\u0301lie'` | text | 7 | 6 | 7 | 8 | 6 | 1 | 0 | Title | `Xx+mx+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | NFD | 769 | above-latin1 | 0 | 0 | (absent) |
-| FE21 | `'Jose\u0301 Ram\u00EDrez'` | text | 13 | 12 | 13 | 15 | 11 | 2 | 0 | Title | `Xx+m_Xx+` | 0 / 0 / 1 | 0 | 0 | ["Latin"] | neither | 769 | above-latin1 | 0 | 0 | (absent) |
-| FE22 | `'Jose\u0301@example.com'` | email | 17 | 16 | 17 | 18 | 14 | 1 | 0 | Title | `Xx+m@x+.x+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | NFD | 769 | above-latin1 | 0 | 1 | (absent) |
-| FE23 | `'राहुल'` | text | 5 | 3 | 5 | 15 | 3 | 0 | 0 | none | `amama` | 0 / 0 / 0 | 0 | 0 | ["Devanagari"] | NFC | 2369 | above-latin1 | 0 | 0 | (absent) |
-| FE24 | `'Tanvi राहुल'` | text | 11 | 9 | 11 | 21 | 8 | 1 | 0 | Title | `Xx+_amama` | 0 / 0 / 1 | 0 | 0 | ["Latin","Devanagari"] | NFC | 2369 | above-latin1 | 0 | 0 | (absent) |
-| FE25 | `'सुनीता देवी'` | text | 11 | 6 | 11 | 31 | 5 | 0 | 0 | none | `amamam_amam` | 0 / 0 / 1 | 0 | 0 | ["Devanagari"] | NFC | 2375 | above-latin1 | 0 | 0 | (absent) |
-| FE26 | `'தமிழ்'` | text | 5 | 3 | 5 | 15 | 3 | 0 | 0 | none | `a+mam` | 0 / 0 / 0 | 0 | 0 | ["Tamil"] | NFC | 3021 | above-latin1 | 0 | 0 | (absent) |
-| FE27 | `'கவிதா'` | text | 5 | 3 | 5 | 15 | 3 | 0 | 0 | none | `a+mam` | 0 / 0 / 0 | 0 | 0 | ["Tamil"] | NFC | 3007 | above-latin1 | 0 | 0 | (absent) |
-| FE28 | `'M\u00FCller'` | text | 6 | 6 | 6 | 7 | 6 | 1 | 0 | Title | `Xx+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | NFC | 252 | latin1 | 0 | 0 | (absent) |
-| FE29 | `'Jos\u00E9 Ma\u00F1as'` | text | 10 | 10 | 10 | 12 | 9 | 2 | 0 | Title | `Xx+_Xx+` | 0 / 0 / 1 | 0 | 0 | ["Latin"] | NFC | 241 | latin1 | 0 | 0 | (absent) |
-| FE30 | `'Dvo\u0159\u00E1k'` | text | 6 | 6 | 6 | 8 | 6 | 1 | 0 | Title | `Xx+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | NFC | 345 | above-latin1 | 0 | 0 | (absent) |
-| FE31 | `'\u015Eahin'` | text | 5 | 5 | 5 | 6 | 5 | 1 | 0 | Title | `Xx+` | 0 / 0 / 0 | 0 | 0 | ["Latin"] | NFC | 350 | above-latin1 | 0 | 0 | (absent) |
-| FE32 | `'\u{1F642}'` | text | 1 | 1 | 2 | 4 | 0 | 0 | 0 | none | `🙂` | 0 / 0 / 0 | 0 | 0 | [] | NFC | 128578 | above-latin1 | 0 | 0 | (absent) |
-| FE33 | `'\u{1F468}\u200D\u{1F469}\u200D\u{1F467}'` | text | 5 | 1 | 8 | 18 | 0 | 0 | 0 | none | `👨z👩z👧` | 0 / 0 / 0 | 0 | 2 | [] | NFC | 128105 | above-latin1 | 0 | 0 | (absent) |
-| FE34 | `'\u20B9 1,00,000'` | number-like | 10 | 10 | 10 | 12 | 0 | 0 | 6 | none | `₹_9,9+,9+` | 0 / 0 / 1 | 0 | 0 | [] | NFC | 8377 | above-latin1 | 2 | 0 | indian / "NaN" / "NaN" |
-| FE35 | `'\u20B9100'` | number-like | 4 | 4 | 4 | 6 | 0 | 0 | 3 | none | `₹9+` | 0 / 0 / 0 | 0 | 0 | [] | NFC | 8377 | above-latin1 | 0 | 0 | none / "NaN" / "NaN" |
-| FE36 | `'10,00,000'` | number-like | 9 | 9 | 9 | 9 | 0 | 0 | 7 | none | `9+,9+,9+` | 0 / 0 / 0 | 0 | 0 | [] | ascii | 49 | ascii | 2 | 0 | indian / "NaN" / "10" |
-| FE37 | `'7,21,794'` | number-like | 8 | 8 | 8 | 8 | 0 | 0 | 6 | none | `9,9+,9+` | 0 / 0 / 0 | 0 | 0 | [] | ascii | 57 | ascii | 2 | 0 | indian / "NaN" / "7" |
-| FE38 | `'1,00,00,000'` | number-like | 11 | 11 | 11 | 11 | 0 | 0 | 8 | none | `9,9+,9+,9+` | 0 / 0 / 0 | 0 | 0 | [] | ascii | 49 | ascii | 3 | 0 | indian / "NaN" / "1" |
-| FE39 | `'1,000'` | number-like | 5 | 5 | 5 | 5 | 0 | 0 | 4 | none | `9,9+` | 0 / 0 / 0 | 0 | 0 | [] | ascii | 49 | ascii | 1 | 0 | western / "NaN" / "1" |
-| FE40 | `'1,00,000.50'` | number-like | 11 | 11 | 11 | 11 | 0 | 0 | 8 | none | `9,9+,9+.9+` | 0 / 0 / 0 | 0 | 0 | [] | ascii | 53 | ascii | 2 | 1 | indian / "NaN" / "1" |
-| FE41 | `' 1,00,000 '` | number-like | 10 | 10 | 10 | 10 | 0 | 0 | 6 | none | `_9,9+,9+_` | 1 / 1 / 0 | 0 | 0 | [] | ascii | 49 | ascii | 2 | 0 | indian / "NaN" / "1" |
-| FE42 | `'1,0,000'` | number-like | 7 | 7 | 7 | 7 | 0 | 0 | 5 | none | `9,9,9+` | 0 / 0 / 0 | 0 | 0 | [] | ascii | 49 | ascii | 2 | 0 | irregular / "NaN" / "1" |
-| FE43 | `'\u0967,\u0966\u0966,\u0966\u0966\u0966'` | number-like | 8 | 8 | 8 | 20 | 0 | 0 | 6 | none | `9,9+,9+` | 0 / 0 / 0 | 0 | 0 | [] | NFC | 2407 | above-latin1 | 2 | 0 | irregular / "NaN" / "NaN" |
-| FE44 | `'12 34 567'` | number-like | 9 | 9 | 9 | 9 | 0 | 0 | 7 | none | `9+_9+_9+` | 0 / 0 / 2 | 0 | 0 | [] | ascii | 55 | ascii | 0 | 0 | spaces / "NaN" / "12" |
-| FE45 | `'100000.00'` | number-like | 9 | 9 | 9 | 9 | 0 | 0 | 8 | none | `9+.9+` | 0 / 0 / 0 | 0 | 0 | [] | ascii | 49 | ascii | 0 | 1 | none / "100000" / "100000" |
-| FE46 | `'1,00,000'` | text | 8 | 8 | 8 | 8 | 0 | 0 | 6 | none | `9,9+,9+` | 0 / 0 / 0 | 0 | 0 | [] | ascii | 49 | ascii | 2 | 0 | (absent) |
-
-ME rows (`fp` = `fingerprint`):
-
-| # | Call | Expected |
-|---|---|---|
-| ME1 | `fingerprintsMatch(fp('Test.User@Example.com','email'), fp('Ashok.Bhadra@Example.com','email'))` | `false` |
-| ME2 | `fingerprintsMatch(fp('1,00,000','number-like'), fp('7,21,794','number-like'))` (`parseFloatResult` "1" vs "7" and `maxCodePoint` 49 vs 57 differ; rule 10 ignores `maxCodePoint`, so `parseFloatResult` makes it `false`) | `false` |
-| ME3 | `fingerprintsMatch(fp('1,00,000','number-like'), fp('2,00,000','number-like'))` | `false` |
-| ME4 | `fingerprintsMatch(fp('Tanvi.Rathod@Outlook.com','email'), fp(' Tanvi.Rathod@Outlook.com','email'))` | `false` |
-| ME5 | `fingerprintsMatch(fp('राहुल शर्मा','text'), fp('सुनीता देवी','text'))` | `false` |
-| ME6 | `fingerprintsMatch(fp('Jos\u00E9 Ma\u00F1as','text'), fp('Ren\u00E9 Pe\u00F1as','text'))` | `true` |
-| ME7 | `fingerprintsMatch(fp('Kiran Rao','text'), fp('Asha Menon','text'))` | `false` |
-| ME8 | `fingerprintsMatch(fp('Kiran Rao','text'), fp('Arjun Das','text'))` (only `maxCodePoint` differs) | `true` |
-| ME9 | `fingerprintsMatch(fp('test.user@example.com','email'), fp('kiran.rao2@example.com','email'))` | `false` |
-| ME10 | `fingerprintsMatch(fp('Test.User@Example.com','email'), fp('Kiran.Rao@Example.com','email'))` | `true` |
-| ME11 | `fingerprintsMatch(fp('Test.User@Example.com','email'), fp('Test.User@Example.com','text'))` | `false` |
-| ME12 | `fingerprintsMatch(fp('Ame\u0301lie','text'), fp('Am\u00E9lie','text'))` | `false` |
-
-**Steps:**
-- [ ] Deleted: the V24 tag test. There is no tags ruleset (only ruleset `main`), so a tag push is not refused; never push a tag. Branch (Before you start) and open a fresh AI chat with the prompt below.
-- [ ] Write `fingerprint.test.ts` from the F, M, FE and ME tables, and `fingerprint.ts` as a **stub**: both exports have their exact signatures and the body `throw new Error('not implemented');`. Before Y-T01a is merged in nothing can run; after it is merged in, `npm test -w @btm/shared` must show these tests failing with `not implemented` and nothing else (F23 and F24 fail with file-not-found until Y-T01b). **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1 of B-T01a: fingerprint tests and stubs
-Changed:
-- packages/shared/test/fingerprint.test.ts: F1–F24, M1–M5, FE1–FE46, ME1–ME12
-- packages/shared/src/fingerprint.ts: fingerprint and fingerprintsMatch stubs with the contract signatures
-Checked: git status --untracked-files=all -> the 2 files under "Untracked files"; before Y-T01a merges: checked by reading; after Y-T01a merges: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/shared -> these tests fail with not implemented only (F23, F24: file not found until Y-T01b merges)
-Please run:
-  git add packages/shared/src/fingerprint.ts packages/shared/test/fingerprint.test.ts
-  git status
-  git commit -m "test(shared): B-T01a pin fingerprint and fingerprintsMatch"
-  git push -u origin b/B-T01a-fingerprint
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Only if needed, right after you write "Y-T01a merged": if the AI's first `npm run lint` reports a problem in `fingerprint.test.ts`, it fixes only that file before any rule is committed. A lint fix that changes no test name, input or expected value is allowed (R4 is about results). Lint problems in `fingerprint.ts` are fixed inside the checkpoint that writes that code. **COMMIT 1b (only if needed). AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1b of B-T01a: lint and types
-Changed:
-- packages/shared/test/fingerprint.test.ts: lint fixes only; no test name, input or expected value changed
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/shared -> the same rows pass and fail as before the fix
-Please run:
-  git add packages/shared/test/fingerprint.test.ts
-  git status
-  git commit -m "chore(shared): B-T01a lint and types"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You merge `main` with Y-T01a into the branch (Before you start). Rules 1 to 7 (counts, spaces, shape, casePattern, scripts, normalization, maxCodePoint, codePointClass, commas, dots). These short rules are one slice of about 45 lines, under AGENTS R25's 100-line limit; this card sets the slice, so it is not a conflict. Every F and FE row whose kind is `email` or `text` passes: F1 to F9, F16 to F22, FE1 to FE33 and FE46. The number-like rows (F10 to F15, FE34 to FE45), M, ME, F23 and F24 still fail. `npm run typecheck` and `npm run lint` pass. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 2 of B-T01a: counts, spaces, shape, case and scripts
-Changed:
-- packages/shared/src/fingerprint.ts: rules 1 to 7 (counts, spaces, shape, casePattern, scripts, normalization, maxCodePoint, codePointClass, commas, dots)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/shared -> F1–F9, F16–F22, FE1–FE33, FE46 pass; number-like, M, ME, F23, F24 still fail
-Please run:
-  git add packages/shared/src/fingerprint.ts
-  git status
-  git commit -m "feat(shared): B-T01a counts, spaces, shape, case and scripts"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 8 to 10 (number-like keys, key order, `fingerprintsMatch`). Do not wait for Y-T01b: every row passes except F23 and F24, which need its fixture. **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 3 of B-T01a: number-like fields and fingerprintsMatch
-Changed:
-- packages/shared/src/fingerprint.ts: rules 8 to 10 (number-like keys, key order, fingerprintsMatch)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0, no problems; npm test -w @btm/shared -> all F, FE, M and ME rows pass except F23 and F24 (file not found until Y-T01b)
-Please run:
-  git add packages/shared/src/fingerprint.ts
-  git status
-  git commit -m "feat(shared): B-T01a number-like fields and fingerprintsMatch"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] When Y-T01b is merged, you merge `main` with Y-T01b into the branch and run `npm ci` (Before you start); F23 and F24 now pass. Append `export * from './fingerprint.ts';` as the last line of `index.ts` (after Y-T01b's lines; on a merge conflict in that file keep every line from both sides); run `npm run check`. **COMMIT 4. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 4 of B-T01a: export fingerprint
-Changed:
-- packages/shared/src/index.ts: one line, export * from './fingerprint.ts';
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm run check -> exit 0, ℹ fail 0
-Please run:
-  git add packages/shared/src/index.ts
-  git status
-  git commit -m "feat(shared): B-T01a export fingerprint"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Only if needed: if `npm run check` still shows a lint problem, fix it as a last checkpoint with only those files. **COMMIT 5 (only if needed). AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 5 of B-T01a: lint and types
-Changed:
-- <only the files the lint fix touches>: lint fixes only; no test name, input or expected value changed
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm run check -> exit 0, ℹ fail 0
-Please run:
-  git add <those paths>
-  git status
-  git commit -m "chore(shared): B-T01a lint and types"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, not the AI: open the PR "B-T01a fingerprint" by about 10:20 (`gh pr create --base main --web`). Ask Sachin to review (REPO-SETUP 6.5: the other teammate; Yuvraj reviews no PR from 10:00 to 11:00). It must merge by 11:00; tell Sachin and Yuvraj when it merges.
-
-**Done when:**
-- `npm run check` exits 0; the `@btm/shared` test output lists F1 to F24, FE1 to FE46, M1 to M5 and ME1 to ME12, all passing, and `ℹ fail 0`.
-- `git diff --stat origin/main...HEAD` lists only `packages/shared/src/fingerprint.ts`, `packages/shared/test/fingerprint.test.ts` and `packages/shared/src/index.ts`.
-- `Select-String -CaseSensitive -Path packages/shared/src/fingerprint.ts -Pattern 'node:|Buffer|process\.'` prints nothing.
-
-**Do NOT:**
-- Import `node:*`, use `Buffer` or `process` in `src` (CONTRACTS 4.1 Do NOT); use `.length` where a field says code points or graphemes.
-- Re-declare `Fingerprint` or any constant (R13); hard-code any table string in `src` (R4); edit a table value to make a test pass.
-- Touch any other line of `index.ts`, or any file Y-T01a or Y-T01b owns; create `describe.ts` (B-T01b).
-
-**If stuck (after 2 failed attempts):**
-- A Unicode count disagrees: the AI stops (R44). You, not the AI, check the value in PowerShell: `node -e "console.log([...'<value>'].length)"` and `node -e "console.log([...new Intl.Segmenter('en',{granularity:'grapheme'}).segment('<value>')].length)"`. Write `<value>` with the table's `\u` escapes; for a value that holds a quote, ask Yuvraj. Compare with the table before changing code. If the table looks wrong, ask Yuvraj; never edit the table (CONTRACTS 4.1 If stuck).
-- F24 fails but F23 passes: the key order differs; compare `Object.keys` of both objects (rule 9).
-- Y-T01a is late or `npm ci` fails on Windows: post the first 20 lines of the error to Yuvraj; fallback in "Before you start".
-- Y-T01b not merged at 10:10: post "B-T01a waiting on Y-T01b" in the team chat, do checkpoint 4 anyway (F23 and F24 still fail), and open the PR at 10:20. As soon as Y-T01b merges, you merge `main` in (keep both sides of `index.ts`), run `npm ci` and push; the PR merges only when CI is green.
-
-**Prompt for your AI (paste as is):**
-
-```text
-Task B-T01a from docs/PLAN-B-frontend.md (card "B-T01a: fingerprint").
-Read AGENTS.md, the "Global constraints" section of docs/PLAN-B-frontend.md and .github/instructions/browser-web.instructions.md (the same rules as .agents/rules/browser-web.md). Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.4, 2.3, 2.4, 3.2, 3.2.1, 3.12, 4.1 (fingerprint.ts and its F and M rows), 8.1 (the capsule F23 reads) and the "B-T01a and B-T01b" part of 10.4. Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on Y-T01a's packages/shared/src/types.ts, constants.ts and index.ts (on this branch once Y-T01a is merged in) and Y-T01b's fixtures/capsules/hero.sample.json (once Y-T01b is merged in).
-Touch only the three files in the card's "Files" list. Do not create describe.ts (that is B-T01b).
-First write fingerprint.test.ts from the F, M, FE and ME tables, plus stub exports that throw new Error('not implemented').
-Until I write 'Y-T01a merged', run no npm command. The editor will show errors such as 'Cannot find module'; ignore them. Never create package.json, tsconfig, types.ts, constants.ts, a fixture, a local copy of a type or constant, or a @ts-ignore.
-F23 and F24 fail until I write 'Y-T01b merged'.
-Post checkpoint 1 as soon as the tests and stubs are written (its Checked line says 'before Y-T01a merges: checked by reading'). If you finish a later slice before I write 'Y-T01a merged', stop, write 'waiting for Y-T01a merged', and post no checkpoint. When I write it, run the three commands and then post the checkpoint. If that first npm run lint reports a problem in fingerprint.test.ts, post checkpoint 1b first (the card's Steps).
-Then implement one checkpoint at a time, in the order of the card's Steps and Behaviour rules. Stubs keep the contract parameter names; unused parameters pass lint (CONTRACTS 2.4).
-From 'Y-T01a merged' on, before each checkpoint run npm run typecheck, npm run lint and npm test -w @btm/shared, show the output, and put each result on the Checked line.
-At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
-Run only git status, diff, log, show, grep and ls-files, Select-String, and the npm scripts this card lists. Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28). Never run any other network, account or AWS command.
-At the end run the Done-when commands and draft the PR description with their real output.
-If the same error survives 2 attempts, stop and post the R44 summary.
-```
-
-### B-T01b: describe and stepText (Thu 10:10–10:45 · ~35 min · PR title "B-T01b describe and stepText")
-
-**Why:** the ticket, the consent preview and the GitHub issue show a fingerprint only as the text these functions make, and every step line comes from `stepText`. The capture wrapper (Y-T04b) puts `describeShort` in its `BTM_CRASH` line. Open the PR by 10:45 (before B-C02); it must merge by 12:00. Its first users are Yuvraj's Y-T04b slice 4 at about 12:45 and Sachin's A-T04a (its slice 2, about 15:15).
-
-**Before you start:**
-- You, not the AI: B-T01a is done (its PR is open or merged). `git fetch origin`. If B-T01a is merged: `git switch -c b/B-T01b-describe origin/main`, then `npm ci`.
-- Stacked part (AGENTS R23): B-T01b may branch from B-T01a's branch while B-T01a's PR is still open: `git switch -c b/B-T01b-describe b/B-T01a-fingerprint`, then `npm ci`. This PR still targets `main`. Once B-T01a merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`; if the AI is waiting at a checkpoint, reply in one message: `committed. B-T01a merged`. Never rebase. Only then open this PR. Stay on this branch: skip START-HERE 11's `git switch main` cleanup for B-T01a. Delete the old branch from here with `git branch -d b/B-T01a-fingerprint`.
-
-**Files (touch only these):**
-- `packages/shared/src/describe.ts` (new)
-- `packages/shared/test/describe.test.ts` (new; it imports `fingerprint` from `../src/fingerprint.ts`, which B-T01a wrote)
-- `packages/shared/src/index.ts` (append exactly one line, CONTRACTS 1.4: `export * from './describe.ts';`)
-
-**Interfaces:**
-- Consumes: CONTRACTS 3.2 `Fingerprint`, 3.2.2 (the 17 segments); 3.3 `Step` and its members. Import them relatively: a type-only import of `Fingerprint` and `Step` from `./types.ts`.
-- Produces (CONTRACTS 4.1, exact):
-
-  ```ts
-  // packages/shared/src/describe.ts
-  export function describe(fp: Fingerprint): string;
-  export function describeShort(fp: Fingerprint): string;
-  export function stepText(step: Step): string;
-  ```
-  Nothing else is exported. Consumers: Y-T04b slice 4 (the `BTM_CRASH` fingerprints), A-T04a (as-reported label), B-T07, B-T08, B-T12.
-
-**Behaviour:** (the full grammar is CONTRACTS 3.2.2; these rules say how to build it)
-1. **describe / describeShort** follow the 17 segments of 3.2.2 in order, joined with `' · '` (space, U+00B7, space). Empty value (`codePoints === 0`) → `'<kind> · empty'` and `'<kind>: empty'`. Hex in segment 14 is uppercase with at least 4 digits: `U+00A0`, `U+1F44B`. Plurals: singular only for exactly 1.
-2. **describeShort detail:** email, or text with `casePattern !== 'none'` → `no capitals` / `1 capital` / `N capitals`; text with `'none'` → segment 13's text without the word "script" (`Devanagari`, `mixed scripts: A + B`, `no letters`); number-like → segment 4's text.
-3. **stepText** (exact, arrow U+2192): nav → `Opened <route>`; click → `Clicked "<label>" (<role>)`; input → `Entered "<label>" (<describeShort(fp)>)`, or `Entered "<label>" (secret: filled)` / `(secret: empty)` when `secret` is not null, plus ` · pasted` when `pasted > 0`; request → `<METHOD> <route> → <status> in <ms> ms`, or `<METHOD> <route> → network error in <ms> ms` when status is 0; flag → `App flagged <code>`; report → `Reported a problem`. Internal choice (Samarth's; not in CONTRACTS: a choice made inside this card, not a missing contract item, so do not stop to ask about it): an input step with both `fp` and `secret` null (cannot happen under 3.3) gives `Entered "<label>"`.
-
-**Tests:**
-- `packages/shared/test/describe.test.ts`: **D1 to D24** and **ST1 to ST10** of CONTRACTS 4.1, plus DE1 to DE46 below. From `node:test` import only `test`; its `describe` clashes with ours. `describe.test.ts` imports `describe`, `describeShort` and `stepText` from `../src/describe.ts`, `fingerprint` from `../src/fingerprint.ts` and types from `../src/types.ts`, never from `@btm/shared` (its export line comes at checkpoint 3).
-- One `test()` per row, named by the row id (`'D1'`, `'DE12'`, `'ST3'`). Assert each string with `assert.equal`. Write each value exactly as shown, `·` (U+00B7) and `→` (U+2192) included. Only the call columns are JS literals. The `describe` and `describeShort` strings are plain text: each `\` in them is one backslash character, so double it in the test source. The `describe` string of row D2, written as a JS literal, ends `shape x+\\_x+\\+x+@x+.x+'`.
-- ST rows: fields an ST row does not name take these values: `t: 0`; target role `textbox` for inputs, with `name: null` and `testId: null`; `pasted: 0`; `edits: 1`; `spanId: '00f067aa0ba902b7'`; `ref: null`. `HERO_FP` is `fingerprint('Tanvi.Rathod@Outlook.com', 'email')` (it deep-equals 8.1, F23).
-- Every DE value below was computed with Node 24.22 from the rules of B-T01a and this card. If one disagrees with your code, the code is wrong; if you are sure the row is wrong, stop and ask (R4).
-
-DE rows: `describe(fingerprint(value, kind))` and `describeShort(...)` for the value and kind of the FE row with the same number in `packages/shared/test/fingerprint.test.ts` (B-T01a's test file, already on this branch; DE1 uses FE1's value and kind, and so on; copy each value exactly as that file writes it):
-
-| # | `describe` | `describeShort` |
-|---|---|---|
-| DE1 | `email · 24 chars · 1 capital (at word start) · no edge spaces · Latin script · shape Xx+.x+@x+.x+` | `email: 24 chars · 1 capital` |
-| DE2 | `email · 24 chars · 1 capital (at word start) · no edge spaces · Latin script · shape x+.Xx+@x+.x+` | `email: 24 chars · 1 capital` |
-| DE3 | `email · 24 chars · 1 capital (at word start) · no edge spaces · Latin script · shape x+.x+@Xx+.x+` | `email: 24 chars · 1 capital` |
-| DE4 | `email · 24 chars · 4 capitals (at word starts) · no edge spaces · Latin script · shape Xx+.Xx+@Xx+.Xx+` | `email: 24 chars · 4 capitals` |
-| DE5 | `email · 24 chars · 2 capitals (some inside words) · no edge spaces · Latin script · shape XxXx+.x+@x+.x+` | `email: 24 chars · 2 capitals` |
-| DE6 | `email · 13 chars · 1 capital (at word start) · no edge spaces · Latin script · shape X@x+.x+` | `email: 13 chars · 1 capital` |
-| DE7 | `email · 14 chars · 2 capitals (some inside words) · no edge spaces · Latin script · shape X+@x+.x+` | `email: 14 chars · 2 capitals` |
-| DE8 | `email · 21 chars · 3 capitals (at word starts) · no edge spaces · Latin script · shape Xx+.Xx+@Xx+.x+` | `email: 21 chars · 3 capitals` |
-| DE9 | `text · 7 chars · 2 capitals (at word starts) · Latin · max code point U+0072 (ASCII)` | `text: 7 chars · 2 capitals` |
-| DE10 | `text · 8 chars · 2 capitals (some inside words) · Latin · max code point U+006F (ASCII)` | `text: 8 chars · 2 capitals` |
-| DE11 | `text · 4 chars · 1 capital (at word start) · Latin · max code point U+0072 (ASCII)` | `text: 4 chars · 1 capital` |
-| DE12 | `text · 8 chars · 9 code points · 2 capitals (some inside words) · decomposed accents (NFD) · Latin · max code point U+0301 (above Latin-1)` | `text: 8 chars · 2 capitals` |
-| DE13 | `text · 5 chars · 1 capital (at word start) · Latin · max code point U+01C5 (above Latin-1)` | `text: 5 chars · 1 capital` |
-| DE14 | `email · 20 chars · 2 capitals (at word starts) · edge spaces: 2 at start, 1 at end · Latin script · shape _+Xx+@Xx+.x+_` | `email: 20 chars · 2 capitals` |
-| DE15 | `email · 18 chars · no capitals · edge spaces: 0 at start, 1 at end · Latin script · shape x+@x+.x+_` | `email: 18 chars · no capitals` |
-| DE16 | `email · 18 chars · no capitals · edge spaces: 1 at start, 0 at end · 1 non-breaking space · Latin script · max code point U+00A0 (Latin-1) · shape _x+@x+.x+` | `email: 18 chars · no capitals` |
-| DE17 | `email · 18 chars · no capitals · no edge spaces · 1 zero-width character · Latin script · max code point U+FEFF (above Latin-1) · shape zx+@x+.x+` | `email: 18 chars · no capitals` |
-| DE18 | `text · 1 char · edge spaces: 1 at start, 0 at end · no letters · max code point U+0020 (ASCII)` | `text: 1 char · no letters` |
-| DE19 | `text · 10 chars · 2 capitals (at word starts) · Latin · max code point U+0072 (ASCII)` | `text: 10 chars · 2 capitals` |
-| DE20 | `text · 6 chars · 7 code points · 1 capital (at word start) · decomposed accents (NFD) · Latin · max code point U+0301 (above Latin-1)` | `text: 6 chars · 1 capital` |
-| DE21 | `text · 12 chars · 13 code points · 2 capitals (at word starts) · mixed normalization · Latin · max code point U+0301 (above Latin-1)` | `text: 12 chars · 2 capitals` |
-| DE22 | `email · 16 chars · 17 code points · 1 capital (at word start) · no edge spaces · decomposed accents (NFD) · Latin script · max code point U+0301 (above Latin-1) · shape Xx+m@x+.x+` | `email: 16 chars · 1 capital` |
-| DE23 | `text · 3 chars · 5 code points · Devanagari · max code point U+0941 (above Latin-1)` | `text: 3 chars · Devanagari` |
-| DE24 | `text · 9 chars · 11 code points · 1 capital (at word start) · mixed scripts: Latin + Devanagari · max code point U+0941 (above Latin-1)` | `text: 9 chars · 1 capital` |
-| DE25 | `text · 6 chars · 11 code points · Devanagari · max code point U+0947 (above Latin-1)` | `text: 6 chars · Devanagari` |
-| DE26 | `text · 3 chars · 5 code points · Tamil · max code point U+0BCD (above Latin-1)` | `text: 3 chars · Tamil` |
-| DE27 | `text · 3 chars · 5 code points · Tamil · max code point U+0BBF (above Latin-1)` | `text: 3 chars · Tamil` |
-| DE28 | `text · 6 chars · 1 capital (at word start) · Latin · max code point U+00FC (Latin-1)` | `text: 6 chars · 1 capital` |
-| DE29 | `text · 10 chars · 2 capitals (at word starts) · Latin · max code point U+00F1 (Latin-1)` | `text: 10 chars · 2 capitals` |
-| DE30 | `text · 6 chars · 1 capital (at word start) · Latin · max code point U+0159 (above Latin-1)` | `text: 6 chars · 1 capital` |
-| DE31 | `text · 5 chars · 1 capital (at word start) · Latin · max code point U+015E (above Latin-1)` | `text: 5 chars · 1 capital` |
-| DE32 | `text · 1 char · no letters · max code point U+1F642 (above Latin-1)` | `text: 1 char · no letters` |
-| DE33 | `text · 1 char · 5 code points · 2 zero-width characters · no letters · max code point U+1F469 (above Latin-1)` | `text: 1 char · no letters` |
-| DE34 | `number-like · 10 chars · 2 commas · Indian (lakh) grouping · max code point U+20B9 (above Latin-1) · Number()=NaN · parseFloat()=NaN` | `number-like: 10 chars · 2 commas` |
-| DE35 | `number-like · 4 chars · no commas · no grouping · max code point U+20B9 (above Latin-1) · Number()=NaN · parseFloat()=NaN` | `number-like: 4 chars · no commas` |
-| DE36 | `number-like · 9 chars · 2 commas · Indian (lakh) grouping · Number()=NaN · parseFloat()=10` | `number-like: 9 chars · 2 commas` |
-| DE37 | `number-like · 8 chars · 2 commas · Indian (lakh) grouping · Number()=NaN · parseFloat()=7` | `number-like: 8 chars · 2 commas` |
-| DE38 | `number-like · 11 chars · 3 commas · Indian (lakh) grouping · Number()=NaN · parseFloat()=1` | `number-like: 11 chars · 3 commas` |
-| DE39 | `number-like · 5 chars · 1 comma · Western grouping · Number()=NaN · parseFloat()=1` | `number-like: 5 chars · 1 comma` |
-| DE40 | `number-like · 11 chars · 2 commas · Indian (lakh) grouping · 1 dot · Number()=NaN · parseFloat()=1` | `number-like: 11 chars · 2 commas` |
-| DE41 | `number-like · 10 chars · 2 commas · Indian (lakh) grouping · edge spaces: 1 at start, 1 at end · Number()=NaN · parseFloat()=1` | `number-like: 10 chars · 2 commas` |
-| DE42 | `number-like · 7 chars · 2 commas · irregular commas · Number()=NaN · parseFloat()=1` | `number-like: 7 chars · 2 commas` |
-| DE43 | `number-like · 8 chars · 2 commas · irregular commas · max code point U+0967 (above Latin-1) · Number()=NaN · parseFloat()=NaN` | `number-like: 8 chars · 2 commas` |
-| DE44 | `number-like · 9 chars · no commas · spaces as separators · Number()=NaN · parseFloat()=12` | `number-like: 9 chars · no commas` |
-| DE45 | `number-like · 9 chars · no commas · no grouping · 1 dot · Number()=100000 · parseFloat()=100000` | `number-like: 9 chars · no commas` |
-| DE46 | `text · 8 chars · no letters · max code point U+0031 (ASCII)` | `text: 8 chars · no letters` |
-
-**Steps:**
-- [ ] Write `describe.test.ts` from the D, DE and ST tables, and `describe.ts` as a stub (three exports, bodies `throw new Error('not implemented');`). `npm run typecheck` and `npm run lint` pass; `npm test -w @btm/shared` shows only these new tests failing, with `not implemented`. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1 of B-T01b: describe tests and stubs
-Changed:
-- packages/shared/test/describe.test.ts: D1–D24, DE1–DE46, ST1–ST10
-- packages/shared/src/describe.ts: describe, describeShort and stepText stubs with the contract signatures
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/shared -> only the new D, DE and ST tests fail, with not implemented
-Please run:
-  git add packages/shared/src/describe.ts packages/shared/test/describe.test.ts
-  git status
-  git commit -m "test(shared): B-T01b pin describe, describeShort and stepText"
-  git push -u origin b/B-T01b-describe
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 1 to 3 (`describe`, `describeShort`, `stepText`): D, DE and ST rows pass. These three short rules are one slice of about 75 lines, under AGENTS R25's 100-line limit; this card sets the slice, so it is not a conflict. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 2 of B-T01b: describe, describeShort and stepText
-Changed:
-- packages/shared/src/describe.ts: rules 1 to 3
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0, no problems; npm test -w @btm/shared -> D, DE and ST rows pass
-Please run:
-  git add packages/shared/src/describe.ts
-  git status
-  git commit -m "feat(shared): B-T01b describe, describeShort and stepText"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Append `export * from './describe.ts';` as the last line of `index.ts`; `npm run typecheck`, `npm run lint` and `npm run check` pass. **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 3 of B-T01b: export describe
-Changed:
-- packages/shared/src/index.ts: one line, export * from './describe.ts';
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm run check -> exit 0, ℹ fail 0
-Please run:
-  git add packages/shared/src/index.ts
-  git status
-  git commit -m "feat(shared): B-T01b export describe"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, not the AI: once B-T01a is merged and you have merged `main` into this branch, open the PR "B-T01b describe and stepText" by 10:45 (`gh pr create --base main --web`). Ask Sachin to review (REPO-SETUP 6.5: the other teammate; Yuvraj reviews no PR from 10:00 to 11:00). It must merge by 12:00; tell Sachin and Yuvraj when it merges (they wait for it).
-
-**Done when:**
-- `npm run check` exits 0; the `@btm/shared` test output lists D1 to D24, DE1 to DE46 and ST1 to ST10 (and B-T01a's rows), all passing, and `ℹ fail 0`.
-- `git diff --stat origin/main...HEAD` (once B-T01a is merged and merged into this branch) lists only `packages/shared/src/describe.ts`, `packages/shared/test/describe.test.ts` and `packages/shared/src/index.ts`.
-- `Select-String -CaseSensitive -Path packages/shared/src/describe.ts -Pattern 'node:|Buffer|process\.'` prints nothing.
-
-**Do NOT:**
-- Import `node:*`, use `Buffer` or `process` in `src`; change `fingerprint.ts` (B-T01a is done; a bug there is a `fix(shared): B-T01a ...` PR of its own).
-- Hard-code any table string in `src` (R4); edit a table value to make a test pass; use any separator other than `' · '` (space, U+00B7, space).
-- Touch any other line of `index.ts`, or any file Y-T01a or Y-T01b owns.
-
-**If stuck (after 2 failed attempts):**
-- A `describe` string differs: print both strings with `JSON.stringify` to see the separator (it must be U+00B7) and spaces.
-- A DE row differs only in the count or the max code point: check the FE row with the same number in `fingerprint.test.ts` first; if that FE row passes, the error is in this card's segment rules.
-- At 10:45, whatever the state, the AI stops at its last committed checkpoint; push and go to B-C02. Right after you post the B-C02 deploy line (or the 11:30 hand-over to Sachin): `git switch b/B-T01b-describe`, then `npm ci`; finish any remaining checkpoints in a fresh chat with the Resume prompt (START-HERE 8.4). Once B-T01a is merged: `git fetch origin`, `git merge --no-edit origin/main`, `npm ci`, `git push`, `git branch -d b/B-T01a-fingerprint`, then open this PR. It must merge by 12:00.
-
-**Prompt for your AI (paste as is):**
-
-```text
-Task B-T01b from docs/PLAN-B-frontend.md (card "B-T01b: describe and stepText").
-Read AGENTS.md, the "Global constraints" section of docs/PLAN-B-frontend.md and .github/instructions/browser-web.instructions.md (the same rules as .agents/rules/browser-web.md). Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.4, 2.4, 3.2, 3.2.2, 3.3, 4.1 (describe.ts and its D and ST rows) and the "B-T01a and B-T01b" part of 10.4. Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on packages/shared/src/fingerprint.ts and packages/shared/test/fingerprint.test.ts (B-T01a's), and on types.ts and index.ts.
-Touch only the three files in the card's "Files" list. fingerprint.ts is done (B-T01a): do not change it.
-First write describe.test.ts from the D and ST rows of CONTRACTS 4.1 and the DE table (take each DE row's value and kind from the FE row with the same number in packages/shared/test/fingerprint.test.ts), plus stub exports that throw new Error('not implemented'). Stubs keep the contract parameter names; unused parameters pass lint (CONTRACTS 2.4).
-Then implement one checkpoint at a time, in the order of the card's Steps and Behaviour rules.
-Before each checkpoint, run npm run typecheck, npm run lint and npm test -w @btm/shared, show the output, and put each result on the Checked line.
-At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
-Run only git status, diff, log, show, grep and ls-files, Select-String, and the npm scripts this card lists. Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28). Never run any other network, account or AWS command.
-At the end run the Done-when commands and draft the PR description with their real output.
-If the same error survives 2 attempts, stop and post the R44 summary.
-```
-
 ### B-C02: T1, deploy btm-b from Windows (Thu 10:45–11:30 · ~45 min · no PR)
 
 **Why:** gate T1. Every person needs their own stack before the afternoon, and this is the first real test of SAM on Windows. If it fails for 30 minutes, Sachin deploys `btm-b` from his Mac and you go on with the front end (plan §8).
 
-**Before you start:** B-T01b's last committed checkpoint is pushed. Its PR is open if B-T01a has merged; if not, open it as soon as B-T01a merges and you have merged `main` into it (B-T01b "If stuck", the 10:45 bullet); it must merge by 12:00. Y-T02 (template, `scripts/deploy.ts`) and Y-T03 (`docs/DEPLOY.md`) are on `main`. If Y-T03 is not merged yet, use Y-T02's PR description and START-HERE 4.
+**Before you start:** Y-T02 (template, `scripts/deploy.ts`) and Y-T03 (`docs/DEPLOY.md`) are on `main`. If Y-T03 is not merged yet, use Y-T02's PR description and START-HERE 4.
 
 **Steps** (all in PowerShell; you run them, never the AI, R31):
 - [ ] `git switch main`, `git pull`, `git submodule update --init`, `npm ci`, `git status` (must say "nothing to commit, working tree clean"). `sam build` bundles AppFn from the `darwaza/` folder, so it must be checked out.
 - [ ] One time: `Copy-Item .env.local.example .env.local`; open it with `notepad .env.local`; fill `TEAM_ACCOUNT_ID` (Yuvraj sends it privately) and `BTM_STACK=btm-b`. Save. Never paste this file anywhere (R37).
 - [ ] Sign in to profile `btm` the way you set it up (plan §9 item 11). `aws sts get-caller-identity --profile btm --query Account --output text` must match `TEAM_ACCOUNT_ID` **by eye**. `Get-ChildItem Env:AWS_*` prints nothing.
-- [ ] `npm run deploy`. The first deploy takes a few minutes. **While it runs, do not switch branches or edit files** (it builds from your working tree). If B-T01a merges meanwhile, wait for `Deployed btm-b at <sha>`, then do the B-T01b steps (B-T01b "If stuck", the 10:45 bullet). The last line must be `Deployed btm-b at <sha>`.
+- [ ] `npm run deploy`. The first deploy takes a few minutes. **While it runs, do not switch branches or edit files** (it builds from your working tree). The last line must be `Deployed btm-b at <sha>`.
 - [ ] Post that exact line in the team chat (a commit sha is safe to post).
 - [ ] Read your outputs: `aws cloudformation describe-stacks --profile btm --stack-name btm-b --query "Stacks[0].Outputs" --output table`. Put `ApiUrl` into `.env.local` as `BTM_API_URL=<ApiUrl>`.
 - [ ] Smoke test (DEPLOY.md section 4): `Set-Content -Path "$env:TEMP\smoke.json" -Value '{"email":"a@example.com"}' -NoNewline -Encoding ascii`, then `curl.exe -s -i -X POST "<ApiUrl>/api/app/signin" -H "content-type: application/json" --data-binary "@$env:TEMP\smoke.json"`. Expected now: `404` and `{"code":"NO_SUCH_ID","message":"No account with this email"}`, with no `x-btm-ref` or `x-btm-status` header. AppFn runs Darwaza's own `handler` (`@darwaza/api/lambda`) until Y-T05a (D4), and the new table has no accounts. If `docs/DEPLOY.md` section 4 says `NOT_FOUND`, it is out of date: expect `NO_SUCH_ID`.
@@ -651,7 +233,7 @@ If the same error survives 2 attempts, stop and post the R44 summary.
 
 **Why:** this Vite app serves Darwaza's screens (drawn by `App` from `@darwaza/web/app`, never copied), the consent preview and the ticket page. The dev server's proxy is how the page reaches the mock, your `btm-b` and Yuvraj's `btm-yuvraj` without CORS.
 
-**Before you start:** Y-T01a merged (`apps/web/package.json` with the `typecheck`, `test`, `dev`, `build`, `preview` and `mock` scripts, `apps/web/tsconfig.json`, React and Vite installed; CONTRACTS 2.8). B-T01a and B-T01b do not need to be merged (B-T02 uses neither). Branch: `git fetch origin`, then `git switch -c b/B-T02-web-scaffold origin/main`, then `npm ci`. Open the PR by about 12:05; it should merge by 12:45 (B-T03a stacks on this branch until then). Y-T01a also lists the Darwaza workspaces in the root `package.json`, and `darwaza/` must be checked out in your clone (B-C01 submodule step). After `npm ci`, `Test-Path node_modules/@darwaza/web/package.json` prints `True`; if not, stop and tell Yuvraj.
+**Before you start:** Y-T01a merged (`apps/web/package.json` with the `typecheck`, `test`, `dev`, `build`, `preview` and `mock` scripts, `apps/web/tsconfig.json`, React and Vite installed; CONTRACTS 2.8). B-T01a and B-T01b do not need to be merged (B-T02 uses neither). Branch: `git fetch origin`, then `git switch -c b/B-T02-web-scaffold origin/main`, then `npm ci`. Open the PR by about 12:05; it should merge by 12:45. Y-T01a also lists the Darwaza workspaces in the root `package.json`, and `darwaza/` must be checked out in your clone (B-C01 submodule step). After `npm ci`, `Test-Path node_modules/@darwaza/web/package.json` prints `True`; if not, stop and tell Yuvraj.
 
 **Files (touch only these):** (Y-T01a added the `typecheck`, `test`, `dev`, `build`, `preview` and `mock` scripts to `apps/web/package.json`; check they are there; if not, stop and tell Yuvraj. Never edit that file: CONTRACTS 2.8 "No later card adds them again".)
 - `apps/web/index.html`, `apps/web/vite.config.ts`
@@ -804,222 +386,11 @@ At the end run the Done-when commands you can run, list the browser checks for m
 If the same error survives 2 attempts, stop and post the R44 summary.
 ```
 
-### B-T03a: SDK steps: ring, ids, targets, inputs and clicks (Thu 12:00–13:30 · ~90 min · PR title "B-T03a SDK steps")
-
-**Why:** the browser SDK records what the user did as steps that never hold a typed value. The input step's fingerprint must equal the one the server stores (EF2), and labels must come only from fixed attributes (W3), or a name or email typed on screen ends up in a ticket.
-
-**Before you start:** B-T01a merged (`fingerprint`, due 11:00); Y-T01b merged (`randomHex`). B-T01b need not be merged: this card uses neither `describe` nor `stepText`. B-T02 gives `WEB_ROUTE_PATHS` and `main.tsx`. Branch: `git fetch origin`; if B-T02 is merged, `git switch -c b/B-T03a-sdk-steps origin/main`; if not, **Stack on `b/B-T02-web-scaffold`**: `git switch -c b/B-T03a-sdk-steps b/B-T02-web-scaffold` (AGENTS R23). Then `npm ci`. When B-T02 merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`; if the AI is waiting at a checkpoint, reply in one message: `committed. B-T02 merged`. Open this PR only after B-T02 has merged and you have merged `origin/main` in. If B-T02 is not merged at 12:45, ask Yuvraj and Sachin in the team chat to review it now, and keep going with the checkpoints.
-
-**Files (touch only these):** (Y-T01a added the `typecheck` and `test` scripts to `packages/browser/package.json`; check they are there; if not, stop and tell Yuvraj. Never edit that file.)
-- `packages/browser/src/index.ts`, `ids.ts`, `ring.ts`, `targets.ts`, `inputs.ts`, `clicks.ts` (all new)
-- `packages/browser/test/ids.test.ts`, `ring.test.ts`, `targets.test.ts`, `inputs.test.ts` (new)
-- `apps/web/src/btm.ts` (new; moved here from B-T04 so the page can be checked) and `apps/web/src/main.tsx` (one line: `import './btm.ts';`)
-
-**Interfaces:**
-- Consumes: CONTRACTS 3.1 `TraceId`, `SpanId`; 3.2 `FieldKind`; 3.3 (`Target`, steps); 3.9 `EpisodeAccepted`, `Deleted`, `ReportAccepted` (types in the 4.7 declarations); 4.1 `randomHex`, `fingerprint`; 3.12 `EPISODE_MAX_STEPS`, `SECRET_FIELD_RE`, `FLAG_CODE_RE`; 5.1 `WEB_ROUTE_PATHS` (in `btm.ts`).
-- Produces in `index.ts` (4.7, exact): `InitOptions`, `Capture`, `SendResult`, `BtmClient`, `init`. `routeTemplateOf`, `matchNavRoute` and `trimEpisode` are added by B-T03b and B-T04.
-- Internal choice (Samarth's; not in CONTRACTS: a choice made inside this card, not a missing contract item, so do not stop to ask about it): these module exports (pure, for tests; not re-exported from `index.ts`):
-
-  ```ts
-  // ids.ts
-  export function newTraceId(): TraceId;      // randomHex(16)
-  export function newSpanId(): SpanId;        // randomHex(8)
-  export function newTabId(): string;         // randomHex(8)
-  // ring.ts
-  export interface Ring<T> { push(item: T): void; all(): T[] }
-  export function createRing<T>(max: number): Ring<T>;
-  // targets.ts
-  export interface TargetSource { readonly tagName: string; getAttribute(name: string): string | null }
-  export function targetOf(el: TargetSource): Target;
-  // clicks.ts
-  export const CLICK_SELECTOR = 'button, a, [role=button], input[type=submit], input[type=checkbox]';
-  export const IGNORE_ATTRIBUTE = 'data-btm-ignore';
-  export function clickStepOf(el: TargetSource, t: number): ClickStep;
-  // inputs.ts
-  export function isSecretField(el: TargetSource): boolean;
-  export function fieldKindOf(el: TargetSource): FieldKind;
-  export function inputStepOf(el: TargetSource, value: string, counts: { pasted: number; edits: number }, t: number): InputStep;
-  ```
-- `apps/web/src/btm.ts` (CONTRACTS 1.2 and 7.4 "Web build variable", the app's one SDK client): exports one value `btm` of type `BtmClient`.
-- **Internal choice:** the attribute `data-btm-ignore` on an element turns off click and input recording inside it. The consent preview (B-T07) and the ticket page carry it, so clicking **Send to developers** is not itself a step of the episode it sends (the 9.2 Done when expects exactly 7 steps).
-
-**Behaviour:**
-1. **ids:** `newTraceId` returns `randomHex(16)` (32 hex); `newSpanId` and `newTabId` return `randomHex(8)` (16 hex). Nothing else makes random values (R18).
-2. **ring:** keeps the newest `max` items, oldest first; `all()` returns a new array each time (changing it does not change the ring).
-3. **targetOf** (3.3, W3). An attribute that is missing **or empty** counts as missing (internal choice).
-   - `role`: the `role` attribute; else by lower-cased `tagName`: `input` with lower-cased `type` `submit` → `button`, `checkbox` → `checkbox`, any other `input` → `textbox`; `textarea` → `textbox`; `button` → `button`; `a` → `link`; `select` → `combobox`; anything else → `generic` (internal choice).
-   - `label`: `aria-label`, else `(unlabelled)`. `data-btm-label` is never read (Darwaza has none; every Darwaza control has a fixed-text `aria-label`). Never text content, `value` or `placeholder`: `TargetSource` cannot even reach them.
-   - `name`: the `name` attribute or `null`; `testId`: `data-testid` or `null`.
-   - Key order `role, label, name, testId`.
-4. **clickStepOf** returns a click step: `kind` `'click'`, the given `t`, and `targetOf(el)` as `target`, in that key order.
-5. **isSecretField** (B5): `type` is `password`, or `autocomplete` is `one-time-code` or starts with `cc-`, or `name` matches `SECRET_FIELD_RE`.
-6. **fieldKindOf** (B5): `type` `email` or `autocomplete` `email` → `'email'`; `inputmode` `numeric` or `decimal`, or `data-btm-kind` `number-like` → `'number-like'`; else `'text'`. Attribute values are compared lower-cased and trimmed.
-7. **inputStepOf:** for a secret field, `fp` is null and `secret` is `'empty'` when the value is the empty string, else `'filled'`; otherwise `fp` is the `fingerprint` of the value with the kind `fieldKindOf(el)` gives, and `secret` is null. Key order `kind, t, target, fp, secret, pasted, edits`. The value is read only here, in memory, and never stored (B7, W2).
-8. **init(options)** (B1, B5, B6, B9, B12), DOM code in `index.ts` (checked by hand, not unit-tested):
-   - B1: a module-level client; a second `init` call returns the first client unchanged.
-   - The client keeps one step ring made by `createRing` with room for `EPISODE_MAX_STEPS` steps. `t` is always `Math.round(performance.now())`.
-   - Listeners on `document` for `input` and `change`, in the capture phase: only for `HTMLInputElement`, `HTMLTextAreaElement` and `HTMLSelectElement` targets, never `type` `checkbox`, `submit` or `button`, and never inside `closest('[data-btm-ignore]')`. `input` adds 1 to that field's `edits`, and also to `pasted` when `inputType` is `insertFromPaste` or `insertFromDrop` (counters in a `WeakMap<Element, { pasted, edits }>`). `change` pushes the step `inputStepOf` makes from the element, its current value, its counters (zero `pasted` and zero `edits` when it has none) and `t`, then deletes the counters.
-   - A listener on `document` for `click`, in the capture phase: when the event target is an `Element` not inside `[data-btm-ignore]`, take its closest ancestor-or-self matching `CLICK_SELECTOR`; if there is one, push the step `clickStepOf` makes for it.
-   - `steps()` returns the ring's `all()`. `flag(code)` pushes a flag step (`kind` `'flag'`, `t`, `code`) only when `code` matches `FLAG_CODE_RE`; nothing else (B12). `onCapture(listener)` adds the listener to a `Set` and returns a function that removes it; `options.onCapture`, when given, is added the same way.
-   - `send`, `discard` and `report` are stubs that return a promise rejected with `new Error('not implemented')` until B-T04 and B-T18. They keep the 4.7 parameter names (unused parameters pass lint, CONTRACTS 2.4) and declare nothing else. Nothing calls them before then.
-9. **`apps/web/src/btm.ts`:** `release` is `VITE_GIT_SHA` (read from `import.meta.env`) when that is a non-empty string, else `'dev'`. Read it as `unknown` and narrow it, so there is no `any`. The exported `btm` is the client from `init` with endpoint `/api/btm`, app `darwaza`, that release, and routes `WEB_ROUTE_PATHS`. Internal choice, a dev hook: in dev builds only (`import.meta.env.DEV` is true), also expose the client as `window.btm`, so you can type `btm.steps()` in the DevTools console. Reach `window.btm` through a cast to a type with an optional `btm` field of type `BtmClient`, never through `any`. Vite removes this branch from production builds.
-
-**Tests:** in `packages/browser/test/`. Each test file imports from `../src/<module>.ts`; TG12 and TG13 (in `targets.test.ts`) import `clickStepOf` and `CLICK_SELECTOR` from `../src/clicks.ts`. `src(tag, attrs)` and `EMAIL_SRC` are written into `targets.test.ts` and into `inputs.test.ts`, the two files that use them (each copy is used by its own test file, AGENTS R14); `ids.test.ts` and `ring.test.ts` declare neither (an unused helper fails `noUnusedLocals`, CONTRACTS 2.3). `src(tag, attrs)` returns a `TargetSource` whose `tagName` is `tag` and whose `getAttribute(n)` gives `attrs[n]`, or null when `attrs` has no such key. `E` is the 8.2 sample `fixtures/episodes/hero.sample.json`: TG12 and IK11 each read it inside the test with `readFileSync(fileURLToPath(new URL('../../../fixtures/episodes/hero.sample.json', import.meta.url)), 'utf8')` and parse it with a type assertion to `Episode` (CONTRACTS 2.4); never at module top level. Not a conflict: a helper used by one test file may live in that file (AGENTS R14), and `node:fs` and `node:url` are allowed in tests (AGENTS R4; W1 covers `src` only). `EMAIL_SRC` is `src('INPUT', { type: 'email', autocomplete: 'email', name: 'email', 'aria-label': 'Email', 'data-testid': 'signin-email' })` (the exact attributes of Darwaza's sign-in Email box).
-
-| Test | Input | Exact expected output |
-|---|---|---|
-| ID1 | `newTraceId()` | matches `TRACE_ID_RE` |
-| ID2 | `newSpanId()` and `newTabId()` | each matches `/^[0-9a-f]{16}$/` |
-| ID3 | two calls of `newTraceId()` | different strings |
-| RG1 | `createRing(3)`, push 1, 2, 3, 4, 5, then `all()` | `[3, 4, 5]` |
-| RG2 | `createRing(3)`, push 1; `a = all()`; `a.push(9)`; `all()` | `[1]` |
-| RG3 | `createRing(50)`, push 0 to 49, `all()` | length 50, first `0`, last `49` |
-| RG4 | `createRing(5).all()` | `[]` |
-| TG1 | `targetOf(EMAIL_SRC)` | `{ role: 'textbox', label: 'Email', name: 'email', testId: 'signin-email' }` |
-| TG2 | `targetOf(src('BUTTON', { 'aria-label': 'Sign in', 'data-testid': 'signin-submit' }))` | `{ role: 'button', label: 'Sign in', name: null, testId: 'signin-submit' }` |
-| TG3 | `targetOf(src('A', { href: '#/signin', 'aria-label': 'Sign in', 'data-testid': 'landing-signin' }))` | `{ role: 'link', label: 'Sign in', name: null, testId: 'landing-signin' }` |
-| TG4 | `targetOf(src('INPUT', { type: 'submit' }))` | `{ role: 'button', label: '(unlabelled)', name: null, testId: null }` |
-| TG5 | `targetOf(src('INPUT', { type: 'checkbox', 'aria-label': 'Remember me' }))` | `{ role: 'checkbox', label: 'Remember me', name: null, testId: null }` |
-| TG6 | `targetOf(src('SELECT', { name: 'head', 'aria-label': 'What for', 'data-testid': 'dues-head' }))` | `{ role: 'combobox', label: 'What for', name: 'head', testId: 'dues-head' }` |
-| TG7 | `targetOf(src('DIV', { role: 'button', 'aria-label': 'Close' }))` | `{ role: 'button', label: 'Close', name: null, testId: null }` |
-| TG8 | `targetOf(src('BUTTON', { 'data-btm-label': '', 'aria-label': '' }))` | `{ role: 'button', label: '(unlabelled)', name: null, testId: null }` |
-| TG9 | `targetOf(src('TEXTAREA', {}))` | `{ role: 'textbox', label: '(unlabelled)', name: null, testId: null }` |
-| TG10 | `targetOf(src('SPAN', {}))` | `{ role: 'generic', label: '(unlabelled)', name: null, testId: null }` |
-| TG11 | `targetOf(src('BUTTON', { 'data-btm-label': 'Pay', 'aria-label': 'Pay now' }))` | `label` `'Pay now'` (`data-btm-label` is ignored) |
-| TG12 | `clickStepOf(src('BUTTON', { 'aria-label': 'Sign in', 'data-testid': 'signin-submit' }), 6480)` | deep-equals `E.steps[4]` |
-| TG13 | `CLICK_SELECTOR` | `'button, a, [role=button], input[type=submit], input[type=checkbox]'` |
-| IK1 | `isSecretField(src('INPUT', { type: 'password' }))` | `true` |
-| IK2 | `isSecretField(src('INPUT', { autocomplete: 'one-time-code' }))` | `true` |
-| IK3 | `isSecretField(src('INPUT', { autocomplete: 'cc-number' }))` | `true` |
-| IK4 | `isSecretField(src('INPUT', { name: 'otp' }))` | `true` |
-| IK5 | `isSecretField(EMAIL_SRC)` | `false` |
-| IK6 | `isSecretField(src('INPUT', { name: 'passId' }))` | `true` (`SECRET_FIELD_RE` matches "pass") |
-| IK7 | `fieldKindOf(src('INPUT', { type: 'email' }))` | `'email'` |
-| IK8 | `fieldKindOf(src('INPUT', { autocomplete: 'email' }))` | `'email'` |
-| IK9 | `fieldKindOf(src('INPUT', { inputmode: 'decimal', 'data-btm-kind': 'number-like' }))` | `'number-like'` |
-| IK10 | `fieldKindOf(src('INPUT', { autocomplete: 'name' }))` | `'text'` |
-| IK11 | `inputStepOf(EMAIL_SRC, 'Tanvi.Rathod@Outlook.com', { pasted: 0, edits: 1 }, 6020)` | deep-equals `E.steps[3]` (EF2) |
-| IK12 | `JSON.stringify` of IK11's result | contains none of `Tanvi`, `tanvi`, `Rathod`, `rathod`, `Outlook`, `outlook` |
-| IK13 | `inputStepOf(src('INPUT', { type: 'password', 'aria-label': 'Password' }), 'hunter2', { pasted: 0, edits: 7 }, 100)` | `{ kind: 'input', t: 100, target: { role: 'textbox', label: 'Password', name: null, testId: null }, fp: null, secret: 'filled', pasted: 0, edits: 7 }` |
-| IK14 | the same with value `''` | `secret: 'empty'`, `fp: null` |
-| IK15 | `Object.keys` of IK11's result | `['kind', 't', 'target', 'fp', 'secret', 'pasted', 'edits']` |
-
-**Steps:**
-- [ ] Write the four test files and the five pure modules as stubs (exact signatures, bodies `throw new Error('not implemented')`; `CLICK_SELECTOR` and `IGNORE_ATTRIBUTE` already hold their values). Stubs keep the parameter names and import only the types their signatures use; each value import (`randomHex`, `fingerprint`, `SECRET_FIELD_RE`, `targetOf`) arrives with the rule that first uses it (`noUnusedLocals`). `npm run typecheck` and `npm run lint` pass; `npm test -w @btm/browser` fails with `not implemented` only, except TG13 (a constant), which passes. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1 of B-T03a: ids, ring, targets and input tests and stubs
-Changed:
-- packages/browser/test/ids.test.ts, ring.test.ts, targets.test.ts, inputs.test.ts: ID, RG, TG and IK rows
-- packages/browser/src/ids.ts, ring.ts, targets.ts, clicks.ts, inputs.ts: stubs with the card's signatures
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/browser -> the new tests fail with not implemented, except TG13 (constant), which passes
-Please run:
-  git add packages/browser/src/ids.ts packages/browser/src/ring.ts packages/browser/src/targets.ts packages/browser/src/clicks.ts packages/browser/src/inputs.ts packages/browser/test/ids.test.ts packages/browser/test/ring.test.ts packages/browser/test/targets.test.ts packages/browser/test/inputs.test.ts
-  git status
-  git commit -m "test(browser): B-T03a pin ids, ring, targets and input steps"
-  git push -u origin b/B-T03a-sdk-steps
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 1 and 2: ID and RG rows pass. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 2 of B-T03a: ids and step ring
-Changed:
-- packages/browser/src/ids.ts: newTraceId, newSpanId, newTabId (rule 1)
-- packages/browser/src/ring.ts: createRing (rule 2)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/browser -> ID1–ID3 and RG1–RG4 pass
-Please run:
-  git add packages/browser/src/ids.ts packages/browser/src/ring.ts
-  git status
-  git commit -m "feat(browser): B-T03a ids and step ring"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 3 and 4: TG rows pass. **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 3 of B-T03a: targets and click steps
-Changed:
-- packages/browser/src/targets.ts: targetOf (rule 3)
-- packages/browser/src/clicks.ts: clickStepOf (rule 4)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/browser -> TG1–TG13 pass
-Please run:
-  git add packages/browser/src/targets.ts packages/browser/src/clicks.ts
-  git status
-  git commit -m "feat(browser): B-T03a targets and click steps"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 5 to 7: IK rows pass. **COMMIT 4. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 4 of B-T03a: secret fields, kinds and input steps
-Changed:
-- packages/browser/src/inputs.ts: isSecretField, fieldKindOf, inputStepOf (rules 5 to 7)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/browser -> IK1–IK15 pass
-Please run:
-  git add packages/browser/src/inputs.ts
-  git status
-  git commit -m "feat(browser): B-T03a secret fields, kinds and input steps"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 8 and 9 (`main.tsx` and `routes.ts` come from B-T02 and are on this branch); `npm run typecheck`, `npm run lint` and `npm run check` pass; hand check below. **COMMIT 5. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 5 of B-T03a: init with input and click listeners
-Changed:
-- packages/browser/src/index.ts: init and the 4.7 exports (rule 8)
-- apps/web/src/btm.ts: the app's btm client (rule 9)
-- apps/web/src/main.tsx: one line, import './btm.ts';
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm run check -> exit 0, ℹ fail 0; the hand check is listed for you
-Please run:
-  git add packages/browser/src/index.ts apps/web/src/btm.ts apps/web/src/main.tsx
-  git status
-  git commit -m "feat(browser): B-T03a init with input and click listeners"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, not the AI: do the hand check, then open the PR "B-T03a SDK steps" by 13:10 (`gh pr create --base main --web`), after B-T02 has merged and you merged `origin/main` in. Ask Yuvraj or Sachin to review. It must merge by 13:30 (CONTRACTS 10.3). Then start B-T02M from `origin/main` until lunch.
-
-**Done when:**
-- `npm run check` exits 0; `npm test -w @btm/browser` lists ID1 to ID3, RG1 to RG4, TG1 to TG13, IK1 to IK15, all passing.
-- Hand check (you run `npm run dev` in a second terminal; the AI never runs it; no API needed): open `http://localhost:5173/`, click **Sign in**, then in the DevTools console run `btm.steps()`. It shows exactly one `click` step with `target` `{ role: 'link', label: 'Sign in', name: null, testId: 'landing-signin' }`. Run `btm.flag('NO_SUCH_ID')`, `btm.flag('bad code')`, then `btm.steps()`: one new `flag` step only.
-- `Select-String -CaseSensitive -Path packages/browser/src/*.ts -Pattern 'innerText|textContent|\.placeholder|localStorage|sessionStorage|document\.cookie|sendBeacon|Math\.random|Date\.now'` prints nothing.
-
-**Do NOT:**
-- Read `innerText`, `textContent`, `placeholder`, cookies or storage; store `value` anywhere (B7, W2, W3).
-- Send anything over the network in this task (B14); add `sendBeacon` or a `pagehide` handler.
-- Use `Date.now()` or `Math.random()` (R8, R18); import `node:*` in `packages/browser/src` (W1).
-
-**If stuck (after 2 failed attempts):**
-- IK11 differs from `E.steps[3]`: compare `JSON.stringify` of both; the difference is almost always key order (rule 7) or a missing `autocomplete` in `EMAIL_SRC`.
-- `window.btm` is undefined in the console: check that `main.tsx` imports `./btm.ts` and that you are on the dev server, not `npm run preview`.
-- `tsc` complains about `import.meta.env` in `btm.ts`: the `@btm/web` tsconfig has `"types": ["vite/client"]` (CONTRACTS 2.3); ask Yuvraj if it does not.
-
-**Prompt for your AI (paste as is):**
-
-```text
-Task B-T03a from docs/PLAN-B-frontend.md (card "B-T03a: SDK steps: ring, ids, targets, inputs and clicks").
-Files under darwaza/ are read-only: never create, edit or delete anything there and never run a command inside darwaza/; the only submodule command you may run is git submodule status.
-Read AGENTS.md, the "Global constraints" section of docs/PLAN-B-frontend.md and .github/instructions/browser-web.instructions.md (the same rules as .agents/rules/browser-web.md, W1 to W10). Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 2.3, 2.4, 3.1, 3.2, 3.3, 3.9 (EpisodeAccepted, Deleted and ReportAccepted, which the 4.7 declarations name), 3.12, 4.1 (ids.ts and fingerprint.ts), 4.7 (the index.ts declarations and rules B1 to B14), 5.1, 7.4 ("Web build variable", for btm.ts) and 8.2. Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on packages/shared (types.ts, constants.ts, ids.ts, fingerprint.ts), Y-T01a's packages/browser/package.json and tsconfig.json, and B-T02's apps/web/src/main.tsx and routes.ts, which are on this branch. If main.tsx is missing when you reach checkpoint 5, stop and tell me.
-Touch only the files in the card's "Files" list.
-First write the four test files from the card's table, plus stub modules that throw new Error('not implemented'). Stubs keep the parameter names (unused parameters pass lint, CONTRACTS 2.4) and import only the types their signatures use; each value import comes with the rule that first uses it. Run npm test -w @btm/browser and show the failures.
-Then do one checkpoint at a time, in the order of the card's Steps and Behaviour rules.
-Before each checkpoint, run npm run typecheck, npm run lint and npm test -w @btm/browser, show the output, and put each result on the Checked line.
-At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
-Run only git status, diff, log, show, grep and ls-files, Select-String, and the npm scripts this card lists. Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28). Never run any other network, account or AWS command.
-Never run npm run dev, npm run mock or npm run preview; I run them in a second terminal.
-At the end run the Done-when commands you can run, list the browser checks for me, and draft the PR description.
-If the same error survives 2 attempts, stop and post the R44 summary.
-```
-
 ### B-T02M: mock API, Thursday routes (Thu 14:15–15:00 · ~45 min · PR title "B-T02M mock API")
 
 **Why:** you build the consent preview and the ticket page against this mock on Thursday, before any stack has real data, and never wait for anyone's deploy (CONTRACTS 9.2). The mock answers `/api/btm/*` itself from the sample fixtures and forwards every `/api/app/*` request to Darwaza's real local API on `127.0.0.1:8780` (`npm run local -w @darwaza/api`), adding the `x-btm-*` headers a BTM stack would add. Saturday tasks add only `/api/btm/*` rows (reports, playground); the `/api/app/*` rows that B-T19, B-T20 and B-T21b used to add are answered by Darwaza through the forward.
 
-**Before you start:** B-T02 merged (`vite.config.ts` proxy, used by the Done-when browser check). Y-T01b merged (the three `hero.sample.json` files). Branch: `git fetch origin`, then `git switch -c b/B-T02M-mock origin/main` (the `<ID>-<slug>` pattern of REPO-SETUP 6.1; CONTRACTS 10.2), then `npm ci`. Start it as soon as B-T03a's PR is open (about 13:10), while B-T03a is in review, and finish it after lunch. Due **merged at 15:00** (CONTRACTS 10.3): open the PR by 14:40 and ask the reviewer at once. B-T03b stacks on this branch while the PR is open; B-T04's hand check needs the mock. The Done-when browser check also needs Darwaza's local API: you run `npm run local -w @darwaza/api` in its own terminal; it prints `Darwaza local API on http://127.0.0.1:8780 (in-memory table, 2 seeded residents)`. The AI never runs it.
+**Before you start:** B-T02's PR open (the Done-when browser check needs B-T02 merged: its `vite.config.ts` proxy). Y-T01b merged (the three `hero.sample.json` files). Branch: `git fetch origin`, then `git switch -c b/B-T02M-mock origin/main` (the `<ID>-<slug>` pattern of REPO-SETUP 6.1; CONTRACTS 10.2), then `npm ci`. Start it as soon as B-T02's PR is open, and finish it after lunch; once B-T02 merges, merge `origin/main` in before the Done-when browser check. Due **merged at 15:00** (CONTRACTS 10.3): open the PR by 14:40 and ask the reviewer at once. B-T03b stacks on this branch while the PR is open; B-T04's hand check needs the mock. The Done-when browser check also needs Darwaza's local API: you run `npm run local -w @darwaza/api` in its own terminal; it prints `Darwaza local API on http://127.0.0.1:8780 (in-memory table, 2 seeded residents)`. The AI never runs it.
 
 **Files (touch only these):**
 - `apps/web/mock/server.ts` (new): the `node:http` listener
@@ -1174,7 +545,7 @@ If the same error survives 2 attempts, stop and post the R44 summary.
 
 **Why:** the fetch wrapper adds the `traceparent` header that joins the browser's steps to the server's capsule, and records each `/api/app/*` request as a step with the `x-btm-ref` it got back. It must never touch other origins or the BTM API itself (B2).
 
-**Before you start:** B-T03a merged (due 13:30). B-T02M need not be merged: every test here is pure (fakes, no network); only the Done-when hand check needs the mock. Branch: `git fetch origin`; if B-T02M is merged, `git switch -c b/B-T03b-fetch-wrapper origin/main`; if its PR is still open, **Stack on `b/B-T02M-mock`**: `git switch -c b/B-T03b-fetch-wrapper b/B-T02M-mock` (AGENTS R23), then `git merge --no-edit origin/main` so B-T03a's merge is in. Then `npm ci`. If B-T03a is not merged at 15:00: post "B-T03b waits for B-T03a" in the team chat, ask Yuvraj or Sachin to review it at once, and stack on `b/B-T03a-sdk-steps` instead (the lettered-part rule of AGENTS R23). When the card you stacked on merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`; if the AI is waiting at a checkpoint, reply in one message, for example `committed. B-T02M merged`. Open this PR only after that card has merged. Do the hand check once B-T02M is merged into this branch.
+**Before you start:** B-T03a (Yuvraj) merged. B-T02M need not be merged: every test here is pure (fakes, no network); only the Done-when hand check needs the mock. Branch: `git fetch origin`; if B-T02M is merged, `git switch -c b/B-T03b-fetch-wrapper origin/main`; if its PR is still open, **Stack on `b/B-T02M-mock`**: `git switch -c b/B-T03b-fetch-wrapper b/B-T02M-mock` (AGENTS R23), then `git merge --no-edit origin/main` so B-T03a's merge is in. Then `npm ci`. If B-T03a is not merged at 15:00: post "B-T03b waits for B-T03a" in the team chat and stack on Yuvraj's `b/B-T03a-sdk-steps` instead (the lettered-part rule of AGENTS R23). When the card you stacked on merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`; if the AI is waiting at a checkpoint, reply in one message, for example `committed. B-T02M merged`. Open this PR only after that card has merged. Do the hand check once B-T02M is merged into this branch.
 
 **Files (touch only these):**
 - `packages/browser/src/fetch-wrapper.ts` (new), `packages/browser/src/index.ts`
@@ -1587,7 +958,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] You, not the AI: once checkpoint 2 is committed, B-T04 has merged and you merged `origin/main` in, open the PR "B-T05 Darwaza screens" (`gh pr create --base main --web`) by 17:40 at the latest. In the description write: `Darwaza's screens are pre-built in darwaza/ (read-only); this PR adds only apps/web/src/api.ts and its tests.` Ask the reviewer of the day. It must merge by 18:00 (CONTRACTS 10.3). Then start B-T06a from `origin/main` (it does not stack on this branch).
+- [ ] You, not the AI: once checkpoint 2 is committed, B-T04 has merged and you merged `origin/main` in, open the PR "B-T05 Darwaza screens" (`gh pr create --base main --web`) by 17:40 at the latest. In the description write: `Darwaza's screens are pre-built in darwaza/ (read-only); this PR adds only apps/web/src/api.ts and its tests.` Ask the reviewer of the day. It must merge by 18:00 (CONTRACTS 10.3). Then go on with B-T07 (see its "Before you start").
 
 **Done when:**
 - `npm run check` exits 0; AR and MS rows pass.
@@ -1620,309 +991,11 @@ At the end run the Done-when commands you can run, list the browser checks for m
 If the same error survives 2 attempts, stop and post the R44 summary.
 ```
 
-### B-T06a: ticket visibility rules (Thu 18:00–18:30 · ~30 min · PR title "B-T06a ticketFromItems")
-
-**Why:** one pure function decides what a ticket shows: the newest visible capsule, its episode and analysis, and nothing expired or hidden. BtmApiFn (B-T06b) and AnalyzeFn (A-T09a) both use it, so a mistake here shows deleted or hidden data, or hides a real ticket.
-
-**Before you start:** nothing to wait for: this card uses only `packages/shared` types and the Y-T01b fixtures. It does not stack on B-T05 (it uses nothing from it). Branch: `git fetch origin`, then `git switch -c b/B-T06a-ticket origin/main`, then `npm ci`. Start it as soon as B-T05's PR is open (about 17:40), while B-T05 is in review. Open the PR by 18:10; it must merge by 18:30 (CONTRACTS 10.3). While it is in review, start B-T06b stacked on this branch.
-
-**Files (touch only these):**
-- `packages/shared/src/ticket.ts` (new)
-- `packages/shared/src/index.ts` (append exactly one line, CONTRACTS 1.4: `export * from './ticket.ts';`)
-- `packages/shared/test/ticket.test.ts` (new), `packages/shared/test/fixtures/items.ts` (new, CONTRACTS 1.2 test helper)
-
-**Interfaces:**
-- Consumes: CONTRACTS 3.1 `Item`, 3.5 `Capsule`, 3.9 `Ticket`, 6.2 BT1 to BT4, 6.3 T1 to T7.
-- Produces (4.1, exact): `export function ticketFromItems(items: readonly Item[], nowEpochSeconds: number): Ticket | null;` Consumers: B-T06b, A-T09a.
-- Test helper (new, CONTRACTS 1.2, `test/fixtures/items.ts`): `capItem(c: Capsule): Item`, `episodeItem(traceId: TraceId, e: Episode, expiresAt: number): Item`, `analysisItem(traceId: TraceId, spanId: SpanId, r: CauseReport, expiresAt: number): Item`, `reportItem(traceId: TraceId, expiresAt: number): Item`.
-
-**Behaviour:**
-1. Never throws. Parse each item's `json` with `JSON.parse` inside `try`, into a value typed `unknown`; a failure, or a result that is not a non-null object, makes that item absent. A non-null object gets a type assertion to `Capsule`, `Episode` or `CauseReport` by item kind (CONTRACTS 2.4).
-2. An item counts only when its `expiresAt` is a number and `expiresAt > now`. Internal choice (Samarth's; not in CONTRACTS: a choice made inside this card, not a missing contract item, so do not stop to ask about it): a missing or non-number `expiresAt` makes it absent.
-3. Item kinds by `type`: `'CAP'` (and `sk` starts with `CAP#`), `'EPISODE'`, `'ANALYSIS'`, `'REPORT'`. Any other type (`PIN`, counters) is ignored.
-4. T2: a CAP item is visible when rule 2 holds and (it has no `hiddenAfter` attribute, or `hiddenAfter > now`, or a counting REPORT item exists).
-5. T1: sort visible CAP items by `createdAt` descending, then `sk` descending (plain string comparison); the first one's parsed `json` is `capsule`. T3: none → `null`. T4: `otherCapsules` is the visible count minus 1.
-6. T5: `episode` is the parsed EPISODE item, else `null`. T6: `analysis` is the parsed ANALYSIS item whose `sk` is `ANALYSIS#` followed by the capsule's `spanId`, else `null`. T7: `reported` is true when a counting REPORT item exists.
-7. The result has these keys, in this order (8.4): `v` 1, `id` (the capsule's `traceId`), `capsule`, `otherCapsules`, `episode`, `analysis`, `reported`.
-8. Helpers in `test/fixtures/items.ts`. Each returns an item with these attributes, in this order (6.2). `pk` is `TRACE#` followed by the trace id; `json` is `JSON.stringify` of the object passed in; `bytes` is the UTF-8 length of `json`.
-
-   | Helper | Attributes, in order |
-   |---|---|
-   | `capItem(c)` | `pk`, `sk` (`CAP#` followed by `c.spanId`), `type` `'CAP'`, `status`, `createdAt` and `expiresAt` from `c`, `bytes`, `json`; then `hiddenAfter` from `c`, only when it is not `null` |
-   | `episodeItem(traceId, e, expiresAt)` | `pk`, `sk` `'EPISODE'`, `type` `'EPISODE'`, `createdAt` `'2026-12-17T14:31:40.000Z'`, `expiresAt`, `bytes`, `json` |
-   | `analysisItem(traceId, spanId, r, expiresAt)` | `pk`, `sk` (`ANALYSIS#` followed by `spanId`), `type` `'ANALYSIS'`, `createdAt` and `verdict` from `r`, `expiresAt`, `bytes`, `json` |
-   | `reportItem(traceId, expiresAt)` | `pk`, `sk` `'REPORT'`, `type` `'REPORT'`, `createdAt` `'2026-12-17T14:35:00.000Z'`, `expiresAt` (no `bytes` or `json`) |
-
-**Tests:** `packages/shared/test/ticket.test.ts`; it imports `ticketFromItems` from `../src/ticket.ts` and the helpers from `./fixtures/items.ts`. `S`, `E`, `R` and `T` are the 8.1, 8.2, 8.3 and 8.4 samples. Each test that uses one reads it inside the test with `readFileSync(fileURLToPath(new URL('../../../fixtures/<folder>/hero.sample.json', import.meta.url)), 'utf8')` (folders `capsules`, `episodes`, `reports`, `tickets`; the path is relative to `packages/shared/test/`) and parses it with a type assertion to `Capsule`, `Episode`, `CauseReport` or `Ticket` (CONTRACTS 2.4); never at module top level. `CAP(x)` is a small helper in the test file: it reads `S` the same way and returns `capItem` of `S` with the fields of `x` laid over it (`capItem({ ...S, ...x })`); `CAP()` is `capItem(S)`. `ref` is `'4bf92f3577b34da6a3ce929d0e0e4736'`. `now` is 1797517900 unless stated. Not a conflict: `CAP` lives in this test file (AGENTS R14); `node:fs` and `node:url` are allowed in tests (AGENTS R4; W1 covers `src` only). Rows TK1 to TK10 are CONTRACTS 6.3, copied exactly, with these items:
-- TK2: `[CAP(), episodeItem(ref, E, 1798122600), analysisItem(ref, '00f067aa0ba902b7', R, 1798122600)]`.
-- TK4 and TK5: `[CAP({ status: 'pending', hiddenAfter: 1797518700 })]`, with `now` 1797518699 and 1797518700.
-- TK6: `[CAP({ status: 'pending', hiddenAfter: 1797518700 }), reportItem(ref, 1798122600)]`, with `now` 1797518800.
-- TK7: `[CAP(), CAP({ createdAt: '2026-12-17T14:30:05.000Z', spanId: '1111111111111111' })]`.
-- TK8: `[CAP(), analysisItem(ref, '1111111111111111', R, 1798122600)]`.
-- TK9: `[{ ...CAP(), json: '{bad' }]`.
-
-| # | Items | `now` | Expected |
-|---|---|---|---|
-| TK1 to TK10 | as CONTRACTS 6.3 | | as CONTRACTS 6.3 (TK2 deep-equals `T`) |
-| TK11 | `[CAP(), episodeItem(ref, E, 1797517900)]` | default | `episode: null` |
-| TK12 | `[CAP(), reportItem(ref, 1797517800)]` | default | `reported: false` |
-| TK13 | `[CAP(), { pk: 'TRACE#4bf92f3577b34da6a3ce929d0e0e4736', sk: 'PIN', type: 'PIN', bug: 1, expiresAt: 1814313600 }]` | default | deep-equals TK1's expected value |
-| TK14 | `[{ ...CAP(), expiresAt: '1798122600' }]` | default | `null` |
-| TK15 | `[CAP(), analysisItem(ref, '00f067aa0ba902b7', R, 1797517800)]` | default | `analysis: null` |
-| TK16 | `Object.keys` of TK2's result | default | `['v', 'id', 'capsule', 'otherCapsules', 'episode', 'analysis', 'reported']` |
-
-**Steps:**
-- [ ] Tests, helper and a stub (the stub keeps the contract parameter names and imports only the types its signature uses). `npm run typecheck` and `npm run lint` pass; the TK rows fail with `not implemented`. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1 of B-T06a: ticket visibility tests and stub
-Changed:
-- packages/shared/test/ticket.test.ts: TK1–TK16
-- packages/shared/test/fixtures/items.ts: the item-building test helper
-- packages/shared/src/ticket.ts: ticketFromItems stub with the contract signature
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/shared -> TK rows fail with not implemented only
-Please run:
-  git add packages/shared/src/ticket.ts packages/shared/test/ticket.test.ts packages/shared/test/fixtures/items.ts
-  git status
-  git commit -m "test(shared): B-T06a pin ticket visibility rules"
-  git push -u origin b/B-T06a-ticket
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 1 to 7; all TK rows pass; add the `index.ts` line; `npm run typecheck`, `npm run lint` and `npm run check` pass. Rules 1 to 7 are one slice of about 60 lines (one pure function), under AGENTS R25's 100-line limit; this card sets the slice, so it is not a conflict. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 2 of B-T06a: ticketFromItems
-Changed:
-- packages/shared/src/ticket.ts: ticketFromItems (rules 1 to 7)
-- packages/shared/src/index.ts: one line, export * from './ticket.ts';
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm run check -> exit 0, ℹ fail 0; TK1–TK16 pass
-Please run:
-  git add packages/shared/src/ticket.ts packages/shared/src/index.ts
-  git status
-  git commit -m "feat(shared): B-T06a ticketFromItems"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, not the AI: open the PR "B-T06a ticketFromItems" by 18:10 (`gh pr create --base main --web`) and ask the reviewer of the day; it must merge by 18:30 (CONTRACTS 10.3). Tell Sachin when it merges (A-T09a uses it on Friday). Then start B-T06b, stacked on this branch, with its `fake-dynamo.ts` while this PR is in review.
-
-**Done when:** `npm run check` exits 0; TK1 to TK16 pass; after `git fetch origin`, `git diff --stat origin/main...HEAD` shows only the four files.
-
-**Do NOT:** import `node:*` in `src`; change any other line of `index.ts`; compare `createdAt` as dates (it is ISO text; string order is the order).
-
-**If stuck (after 2 failed attempts):** TK2 is not deep-equal: print `Object.keys` of both objects; the usual cause is key order (rule 7) or `analysis` built from the wrong span. Ask Yuvraj if a CONTRACTS row looks wrong; never edit it.
-
-**Prompt for your AI (paste as is):**
-
-```text
-Task B-T06a from docs/PLAN-B-frontend.md (card "B-T06a: ticket visibility rules").
-Read AGENTS.md, the "Global constraints" section of docs/PLAN-B-frontend.md and .github/instructions/browser-web.instructions.md (the same rules as .agents/rules/browser-web.md; packages/shared/src is browser code). Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.2, 1.4, 2.4, 3.1, 3.3, 3.5, 3.7, 3.9, 4.1 (ticket.ts), 6.2, 6.3 and 8.1 to 8.4. Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on packages/shared/src/types.ts and index.ts, and on Y-T01b's fixtures/capsules, episodes, reports and tickets hero.sample.json.
-Touch only the four files in the card's "Files" list.
-First write the TK1 to TK16 tests and the test helper, plus a stub that throws new Error('not implemented') (it keeps the parameter names; unused parameters pass lint, CONTRACTS 2.4); run npm test -w @btm/shared and show the failures.
-Then implement the card's Behaviour rules.
-Before each checkpoint, run npm run typecheck, npm run lint and npm test -w @btm/shared, show the output, and put each result on the Checked line. Before the second checkpoint also run npm run check.
-At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
-Run only git status, diff, log, show, grep and ls-files, Select-String, and the npm scripts this card lists. Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28). Never run any other network, account or AWS command.
-At the end draft the PR description with the real output of the Done-when commands.
-If the same error survives 2 attempts, stop and post the R44 summary.
-```
-
-### B-T06b: BtmApiFn: episodes and tickets routes (Thu 18:30–19:15 · ~45 min · PR title "B-T06b BtmApiFn episodes and tickets")
-
-**Why:** this is the server half of consent: the episode is stored only when the user clicks Send, it joins the capsule of the same trace, and "Delete now" removes everything except pinned playground samples. Yuvraj's hero export (Y-T08, 19:45) sends an episode through it.
-
-**Before you start:** Y-T04a (`safeHandler`, merged 12:15) and Y-T06a (`takeDailySlot`, `btmDocumentClient`, due merged 17:00) on `main`. **Stack on `b/B-T06a-ticket`**: start as soon as B-T06a's PR opens (about 18:10): `git fetch origin`, then `git switch -c b/B-T06b-btm-api b/B-T06a-ticket` (AGENTS R23); if B-T06a is already merged, `git switch -c b/B-T06b-btm-api origin/main` instead. Then `npm ci`. The AI writes `test/fixtures/fake-dynamo.ts` first, while B-T06a is in review. When B-T06a merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`; if the AI is waiting at a checkpoint, reply in one message: `committed. B-T06a merged`. Open this PR only after B-T06a has merged, by 18:55; it must merge by 19:15 (CONTRACTS 10.3). If it slips, finish during dinner, merged by 19:40 at the latest, because Yuvraj deploys `btm-yuvraj` from `main` at 19:45 (Y-T08). If Y-T06a is not merged at 18:45, follow "If stuck".
-
-**Files (touch only these):**
-- `services/btm-api/src/handler.ts` (replaces Y-T02's placeholder), `src/store.ts`, `src/routes/episodes.ts`, `src/routes/tickets.ts` (new)
-- `services/btm-api/test/episodes.test.ts`, `tickets.test.ts`, `store.test.ts` (new)
-- `services/btm-api/test/fixtures/fake-dynamo.ts`, `test/fixtures/events.ts` (new test helpers)
-
-**Interfaces:**
-- Consumes: CONTRACTS 4.9 BtmApiFn, 5.0, 5.3.7 to 5.3.9, 5.4, 6.2 rule 4, 6.4 AP11 to AP13; `safeHandler`, `takeDailySlot`, `btmDocumentClient` from `@btm/node`; `ticketFromItems`, `readJsonBody`, `jsonResult`, `AppError`, `isTraceId` from `@btm/shared`.
-- Produces (4.9, exact): `handler`, `isEpisode`, `queryTrace`, `putEpisode`, `deleteTrace`, `isPinned` (`listPins` is added by B-T21a). Internal choice (Samarth's; not in CONTRACTS: a choice made inside this card, not a missing contract item, so do not stop to ask about it): these additions:
-
-  ```ts
-  // store.ts
-  export interface BtmStore {
-    queryTrace(traceId: TraceId): Promise<Item[]>;
-    putEpisode(traceId: TraceId, episode: Episode, expiresAt: number, nowEpochMs: number): Promise<void>;
-    deleteTrace(traceId: TraceId): Promise<number>;
-    isPinned(traceId: TraceId): Promise<boolean>;
-    takeSlot(kind: 'episodes', nowEpochMs: number): Promise<boolean>;
-  }
-  export function makeStore(doc: DynamoDBDocumentClient, tableName: string): BtmStore;
-  export function defaultStore(): BtmStore;                 // one per process: makeStore(btmDocumentClient(), BTM_TABLE)
-  // routes/episodes.ts
-  export function postEpisode(event: HttpApiEvent, nowEpochMs: number, store?: BtmStore): Promise<HttpResult>;   // may throw AppError
-  // routes/tickets.ts
-  export function getTicket(event: HttpApiEvent, nowEpochMs: number, store?: BtmStore): Promise<HttpResult>;     // may throw AppError
-  export function deleteTicket(event: HttpApiEvent, nowEpochMs: number, store?: BtmStore): Promise<HttpResult>;  // may throw AppError
-  // handler.ts
-  export const ROUTES: Record<RouteKey, (event: HttpApiEvent) => Promise<HttpResult>>;
-  ```
-  The CONTRACTS module functions `queryTrace`, `putEpisode`, `deleteTrace`, `isPinned` call the same methods on `defaultStore()`. Yuvraj's Y-T13 later adds the `POST /api/btm/reports` route key to `ROUTES`.
-  Note: keep `DynamoDBDocumentClient` and `QueryCommand`/`PutCommand`/`GetCommand`/`DeleteCommand` sent with `.send(...)` in services/btm-api (`store.ts` and its tests). This is BTM's own BtmTable client from `btmDocumentClient()` (@btm/node, Y-T06a). The rule "Darwaza's `doc` is a `DynamoDBDocument` with `.get`/`.put`; there is no `baseClient`" applies only to code that imports `doc`/`ddb` from `@darwaza/api/db` (apps/darwaza-btm, scripts/seed.ts), never here. `fake-dynamo.ts` attaches to BTM's own test `DynamoDBClient`, never to Darwaza's `ddb`.
-
-**Behaviour:**
-1. **isEpisode** (4.9), true only when all hold; every "object" check means a non-null, non-array object whose **sorted key list equals** the one given (unknown or missing keys → false); every number must be finite:
-   - top level keys `v, app, release, tabId, traceId, trigger, steps, env`; `v` is 1; `app` and `release` non-empty strings; `tabId` matches `/^[0-9a-f]{16}$/`; `isTraceId(traceId)`;
-   - `trigger` is a valid `request` or `report` step (rule below);
-   - `steps` is an array of at most `EPISODE_MAX_STEPS` valid steps;
-   - `env` keys `lang, tz, viewport`; `lang` and `tz` strings; `viewport` keys `w, h`, both numbers.
-   - Steps: `nav` has keys `kind, t, route` (string route); `click` has `kind, t, target`; `input` has `kind, t, target, fp, secret, pasted, edits`, with `secret` one of `'filled'`, `'empty'`, `null`, `fp` `null` exactly when `secret` is not `null`, `pasted` and `edits` numbers; `request` has `kind, t, method, route, status, ms, spanId, ref` (strings, numbers, `spanId` 16 lowercase hex, `ref` a trace id or `null`); `flag` has `kind, t, code`, with `code` matching `FLAG_CODE_RE`; `report` has `kind, t`.
-   - `target` keys `role, label, name, testId`; `role` and `label` strings; `name` and `testId` string or `null`.
-   - `fp` (when not null): `v` is 1; every key is one of the 26 `Fingerprint` keys of 3.2; each value is a string, number, boolean or array of strings. (This stops a raw value riding in an extra key.)
-2. **postEpisode** (5.3.7, in this order): read the body with `readJsonBody(event, EPISODE_MAX_BYTES)` (it throws `TOO_LARGE` or `BAD_JSON`); when `isEpisode` is false, or the trigger is a `request` step whose `ref` is not the episode's `traceId`, throw an `AppError` with code `BAD_EPISODE` and status 400; when `ticketFromItems` of the store's `queryTrace(traceId)` items, at `now` in whole seconds (rounded down), is null → `NO_SUCH_TICKET` 404; when the store's `takeSlot('episodes', now)` is false → `DEMO_QUOTA` 429; then call the store's `putEpisode` with the trace id, the body, the ticket capsule's `expiresAt` and `now`, and return `jsonResult(201, { ok: true, ticket: traceId })`.
-3. **getTicket** (5.3.8): the id is the `id` of `event.pathParameters` (which may be missing); when `isTraceId` is false for it → `BAD_ID` 400; when `ticketFromItems` of the store's items for that id, at `now` in whole seconds, is null → `NO_SUCH_TICKET` 404; else build the 200 result directly: `statusCode` 200, `headers` `{ 'content-type': 'application/json; charset=utf-8' }` (the same headers `jsonResult` gives) and `body` the `JSON.stringify` of the ticket. This avoids a cast of the `Ticket` interface.
-4. **deleteTicket** (5.3.9): `BAD_ID` as in rule 3; then `jsonResult(200, { deleted })`, where `deleted` is the count the store's `deleteTrace(id)` returns.
-   - Rules 2 to 4 check the body (`readJsonBody`, then `isEpisode`) or the id before any store call. They use the `store` argument, or `defaultStore()` when it is not given, only at the first store call; never as a default parameter value (the tests, RT13 included, run without `BTM_TABLE`).
-5. **makeStore(doc, table)** (6.4):
-   - `queryTrace`: `QueryCommand` `{ TableName, KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': 'TRACE#' + id }, ConsistentRead: true }`; follow `LastEvaluatedKey` with `ExclusiveStartKey` until it is absent; return all `Items`.
-   - `putEpisode`: `PutCommand` `{ TableName, Item: { pk: 'TRACE#' + id, sk: 'EPISODE', type: 'EPISODE', createdAt: new Date(now).toISOString(), expiresAt, bytes, json } }`, where `json` is `JSON.stringify(episode)` and `bytes` its UTF-8 length; keys in that order. A second episode replaces the first (same key).
-   - `isPinned`: `GetCommand` `{ TableName, Key: { pk: 'TRACE#' + id, sk: 'PIN' }, ConsistentRead: true }` → `Item` present.
-   - `deleteTrace` (AP13): `isPinned` true → return 0 and stop. Else the query of `queryTrace` plus `ProjectionExpression: 'pk, sk'`, all pages; one `DeleteCommand` `{ TableName, Key: { pk, sk } }` per item, one at a time; return the count.
-   - `takeSlot(kind, now)` returns what `takeDailySlot(kind, now, doc, table)` returns.
-   - `defaultStore()`: made on first use from `btmDocumentClient()` and the table name in `process.env.BTM_TABLE`; when that variable is undefined it throws `new Error('BTM_TABLE is not set')` (fixed text, the same as `takeDailySlot`). Later calls return the same store.
-6. **handler.ts:** `ROUTES` maps the three route keys `POST /api/btm/episodes`, `GET /api/btm/tickets/{id}` and `DELETE /api/btm/tickets/{id}` to `postEpisode`, `getTicket` and `deleteTicket`, each called with the event and the current epoch ms (`Date.now()`, server time). `handler` is what `safeHandler('BtmApiFn', inner)` returns; `inner` looks up the event's `routeKey` in `ROUTES` and throws an `AppError` with code `NOT_FOUND` and status 404 when there is none (5.0 rule 9). `safeHandler` turns an `AppError` into its 4xx body and anything else into the 500 body with a `BTM_ERROR` line; nothing here logs (R16).
-
-**Tests:** in `services/btm-api/test/`. Test files import from `../src/<module>.ts` and `./fixtures/<helper>.ts`. `E`, `S`, `R` and `T` are the 8.2, 8.1, 8.3 and 8.4 samples. Each test that uses one reads it inside the test with `readFileSync(fileURLToPath(new URL('../../../fixtures/<folder>/hero.sample.json', import.meta.url)), 'utf8')` (folders `episodes`, `capsules`, `reports`, `tickets`; the path is relative to `services/btm-api/test/`) and parses it with a type assertion to `Episode`, `Capsule`, `CauseReport` or `Ticket` (CONTRACTS 2.4); never at module top level. `ev(routeKey, body?, id?)` (in `fixtures/events.ts`) builds an `HttpApiEvent` with `version: '2.0'`, `rawPath` from the route key with `{id}` replaced, `rawQueryString: ''`, `headers: { 'content-type': 'text/plain;charset=UTF-8' }`, `pathParameters: id ? { id } : {}`, `body`, `isBase64Encoded: false`, `requestContext: { routeKey, requestId: 'test-1', timeEpoch: 1797517900000, http: { method, path: rawPath } }`. `fakeStore(over)` (in `fixtures/events.ts`, because two test files use it) returns a `BtmStore` whose methods record their arguments and return `over`'s values (defaults: `queryTrace` → `[]`, `takeSlot` → `true`, `deleteTrace` → 0, `isPinned` → false). `fixtures/events.ts` also exports `capItem`, `episodeItem`, `analysisItem` and `reportItem`, copied from `packages/shared/test/fixtures/items.ts` (a test cannot import another package's test files, CONTRACTS 1.5). `ITEMS2` is the item list `[capItem(S), episodeItem(ref, E, 1798122600), analysisItem(ref, '00f067aa0ba902b7', R, 1798122600)]`, with `ref` `'4bf92f3577b34da6a3ce929d0e0e4736'`. `NOW` is 1797517900000. `fake-dynamo.ts` is written fresh in this package: a middleware named `testFakeDynamo`, added to the base `DynamoDBClient` at `step` `'initialize'` with `priority` `'low'`; it records each call as `{ op, input }`, where `op` is the low-level command name without `Command` (`Query`, `PutItem`, `GetItem`, `DeleteItem`), and returns the test's answer for that call as the output without calling `next`. The file exports `interface FakeCall { op: string; input: Record<string, unknown> }`, `interface FakeDynamo { calls: FakeCall[]; answer: (call: FakeCall) => Record<string, unknown> }` and `function attachFakeDynamo(client: DynamoDBClient): FakeDynamo`. The call resolves with the fields that `answer` returns plus an empty `$metadata`; if `answer` throws, the call rejects with that error; the default `answer` returns an empty object. Each test empties `fake.calls` and sets `fake.answer` as it needs. The base client has region `ap-southeast-2` and the dummy credentials `accessKeyId` `test` and `secretAccessKey` `test`, with the fake attached; `doc` is `DynamoDBDocumentClient.from` that base client. Not a conflict: helpers used by two test files live in `test/fixtures/` (AGENTS R14); `node:fs` and `node:url` are allowed in tests (AGENTS R4). Assert every "rejects `AppError` <CODE>, <status>" row (RT2 to RT6, RT8, RT9, RT11) structurally: `await assert.rejects(<call>, { name: 'AppError', code: '<CODE>', status: <status> })`. Never use `instanceof AppError`. The routes still throw `new AppError(...)` imported from `@btm/shared`.
-
-| Test | Input | Exact expected output |
-|---|---|---|
-| EP1 | `isEpisode(E)` | `true` (EF6) |
-| EP2 | `{ ...E, v: 2 }` | `false` |
-| EP3 | `{ ...E, tabId: 'XYZ' }` | `false` |
-| EP4 | `{ ...E, traceId: '00000000000000000000000000000000' }` | `false` |
-| EP5 | `{ ...E, trigger: { kind: 'flag', t: 1, code: 'X' } }` | `false` |
-| EP6 | `{ ...E, steps: <51 copies of E.steps[0]> }` | `false` |
-| EP7 | E with `steps[3]` given an extra key `value: 'x'` | `false` |
-| EP8 | E with `env.viewport.w` = `'1280'` | `false` |
-| EP9 | `{ ...E, ua: 'x' }` | `false` |
-| EP10 | `{ ...E, trigger: { kind: 'report', t: 7000 }, steps: [] }` | `true` |
-| EP11 | E with `steps[1].target.label` = 42 | `false` |
-| EP12 | `{ ...E, app: '' }` | `false` |
-| EP13 | E with `steps[3].fp` given an extra key `raw: 'x'` | `false` |
-| RT1 | `postEpisode(ev('POST /api/btm/episodes', JSON.stringify(E)), NOW, fakeStore({ queryTrace: [capItem(S)] }))` | `statusCode` 201; `body` `'{"ok":true,"ticket":"4bf92f3577b34da6a3ce929d0e0e4736"}'`; `putEpisode` called once with `('4bf92f3577b34da6a3ce929d0e0e4736', <deep-equal E>, 1798122600, 1797517900000)` |
-| RT2 | body of 8,193 ASCII bytes | rejects `AppError` `TOO_LARGE`, 413 |
-| RT3 | body `'{bad'` | rejects `BAD_JSON`, 400 |
-| RT4 | E with `trigger.ref` = `'ffffffffffffffffffffffffffffffff'` | rejects `BAD_EPISODE`, 400 |
-| RT5 | E; store `queryTrace` → `[]` | rejects `NO_SUCH_TICKET`, 404; `takeSlot` not called |
-| RT6 | E; `queryTrace` → `[capItem(S)]`, `takeSlot` → `false` | rejects `DEMO_QUOTA`, 429; `putEpisode` not called |
-| RT7 | `getTicket(ev('GET /api/btm/tickets/{id}', undefined, '4bf92f3577b34da6a3ce929d0e0e4736'), NOW, fakeStore({ queryTrace: ITEMS2 }))` | `statusCode` 200; `headers` `{ 'content-type': 'application/json; charset=utf-8' }`; `JSON.parse(body)` deep-equals `T` |
-| RT8 | `getTicket` with id `'XYZ'` | rejects `BAD_ID`, 400; `queryTrace` not called |
-| RT9 | `getTicket` hero id, `queryTrace` → `[]` | rejects `NO_SUCH_TICKET`, 404 |
-| RT10 | `deleteTicket` hero id, `deleteTrace` → 4 | `statusCode` 200, `body` `'{"deleted":4}'` |
-| RT11 | `deleteTicket` with id `'4BF92F3577B34DA6A3CE929D0E0E4736'` | rejects `BAD_ID`, 400 |
-| RT12 | `handler(ev('GET /api/btm/nothing'), { awsRequestId: 'r', functionName: 'f' })` | `statusCode` 404, `body` `'{"code":"NOT_FOUND","message":"No such route"}'` |
-| RT13 | `handler(ev('POST /api/btm/episodes', 'a'.repeat(8193)), <ctx>)` | `statusCode` 413, `body` `'{"code":"TOO_LARGE","message":"The request body is too large"}'` |
-| SQ1 | `makeStore(doc, 'btm-b-btm').queryTrace('4bf92f3577b34da6a3ce929d0e0e4736')`, answer `{ Items: [{ pk: 'TRACE#4bf92f3577b34da6a3ce929d0e0e4736', sk: 'EPISODE' }] }` | that one item; one call, `op` `'Query'`, `input` deep-equals `{ TableName: 'btm-b-btm', KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': 'TRACE#4bf92f3577b34da6a3ce929d0e0e4736' }, ConsistentRead: true }` |
-| SQ2 | the first answer adds `LastEvaluatedKey: { pk: 'TRACE#4bf92f3577b34da6a3ce929d0e0e4736', sk: 'EPISODE' }`, the second has `Items: [{ pk: 'TRACE#4bf92f3577b34da6a3ce929d0e0e4736', sk: 'REPORT' }]` | both items in order; the second call's `input.ExclusiveStartKey` equals that key |
-| SQ3 | `putEpisode('4bf92f3577b34da6a3ce929d0e0e4736', E, 1798122600, 1797517900000)` | one call, `op` `'PutItem'`, `input` deep-equals `{ TableName: 'btm-b-btm', Item: { pk: 'TRACE#4bf92f3577b34da6a3ce929d0e0e4736', sk: 'EPISODE', type: 'EPISODE', createdAt: '2026-12-17T14:31:40.000Z', expiresAt: 1798122600, bytes: 1380, json: JSON.stringify(E) } }` |
-| SQ4 | `isPinned(hero)`, answer `{}`; then answer `{ Item: { pk: 'TRACE#4bf92f3577b34da6a3ce929d0e0e4736', sk: 'PIN' } }` | `false`, then `true`; `op` `'GetItem'`, `input` `{ TableName: 'btm-b-btm', Key: { pk: 'TRACE#4bf92f3577b34da6a3ce929d0e0e4736', sk: 'PIN' }, ConsistentRead: true }` |
-| SQ5 | `deleteTrace(hero)`; `GetItem` → `{}`; `Query` → `Items` with sks `CAP#00f067aa0ba902b7` and `EPISODE` | resolves 2; ops in order `['GetItem', 'Query', 'DeleteItem', 'DeleteItem']`; the `Query` input has `ProjectionExpression: 'pk, sk'`; the deletes' `Key.sk` are `'CAP#00f067aa0ba902b7'` then `'EPISODE'` |
-| SQ6 | `deleteTrace(hero)`; `GetItem` → `{ Item: { pk: 'TRACE#4bf92f3577b34da6a3ce929d0e0e4736', sk: 'PIN', type: 'PIN', bug: 1 } }` | resolves 0; exactly one call |
-
-**Steps:**
-- [ ] Test files and helpers, `fake-dynamo.ts` first; stubs for every export (handler keeps Y-T02's placeholder until checkpoint 4). Stubs keep the parameter names and import only the types their signatures use; each value import arrives with the rule that first uses it (`noUnusedLocals`). `npm run typecheck` and `npm run lint` pass; the new rows fail with `not implemented`, except RT12 (it passes on the placeholder) and RT13 (404 instead of 413 until checkpoint 4). **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1 of B-T06b: isEpisode, route and store tests and stubs
-Changed:
-- services/btm-api/test/episodes.test.ts, tickets.test.ts, store.test.ts: EP, RT and SQ rows
-- services/btm-api/test/fixtures/fake-dynamo.ts, events.ts: test helpers
-- services/btm-api/src/store.ts, routes/episodes.ts, routes/tickets.ts: stubs with the card's signatures
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/btm-api -> the new rows fail with not implemented, except RT12 (passes on the placeholder) and RT13 (404 instead of 413 until checkpoint 4)
-Please run:
-  git add services/btm-api/src/store.ts services/btm-api/src/routes/episodes.ts services/btm-api/src/routes/tickets.ts services/btm-api/test/episodes.test.ts services/btm-api/test/tickets.test.ts services/btm-api/test/store.test.ts services/btm-api/test/fixtures/fake-dynamo.ts services/btm-api/test/fixtures/events.ts
-  git status
-  git commit -m "test(btm-api): B-T06b pin isEpisode, routes and store commands"
-  git push -u origin b/B-T06b-btm-api
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 1 and 5: EP and SQ rows pass. The two rules are pure and independent; this card puts them in one slice to fit its 45 minutes, so that is not a conflict with AGENTS R25. Rule 5 needs Y-T06a (`takeDailySlot`, `btmDocumentClient`); if it is not merged yet, follow "If stuck". **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 2 of B-T06b: isEpisode and BtmTable store
-Changed:
-- services/btm-api/src/routes/episodes.ts: isEpisode (rule 1)
-- services/btm-api/src/store.ts: makeStore and defaultStore (rule 5)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/btm-api -> EP and SQ rows pass
-Please run:
-  git add services/btm-api/src/routes/episodes.ts services/btm-api/src/store.ts
-  git status
-  git commit -m "feat(btm-api): B-T06b isEpisode and BtmTable store"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 2 to 4: RT1 to RT11 pass. These three short route rules are one slice of about 40 lines, under AGENTS R25's 100-line limit; this card sets the slice, so it is not a conflict. **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 3 of B-T06b: episodes, ticket and delete routes
-Changed:
-- services/btm-api/src/routes/episodes.ts: postEpisode route (rule 2)
-- services/btm-api/src/routes/tickets.ts: getTicket and deleteTicket routes (rules 3 and 4)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/btm-api -> RT1–RT11 pass
-Please run:
-  git add services/btm-api/src/routes/episodes.ts services/btm-api/src/routes/tickets.ts
-  git status
-  git commit -m "feat(btm-api): B-T06b episodes, ticket and delete routes"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rule 6: RT12, RT13 pass; `npm run typecheck`, `npm run lint` and `npm run check` pass. **COMMIT 4. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 4 of B-T06b: handler and route map
-Changed:
-- services/btm-api/src/handler.ts: the route map and handler, replacing Y-T02's placeholder (rule 6)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm run check -> exit 0, ℹ fail 0; RT12 and RT13 pass
-Please run:
-  git add services/btm-api/src/handler.ts
-  git status
-  git commit -m "feat(btm-api): B-T06b handler and route map"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, not the AI: open the PR "B-T06b BtmApiFn episodes and tickets" by 18:55 (`gh pr create --base main --web`), once B-T06a has merged and you merged `origin/main` in. Ask Yuvraj to review it first (he deploys `btm-yuvraj` from `main` at 19:45). It must merge by 19:15 (CONTRACTS 10.3), 19:40 at the latest.
-
-**Done when:**
-- `npm run check` exits 0; EP1 to EP13, RT1 to RT13, SQ1 to SQ6 pass.
-- **19:45 call with Yuvraj (Y-T08; you run all of this, never the AI):** after he deploys `btm-yuvraj` from `main` and posts a fresh hero ref `<ref>`, read his stack's `ApiUrl` yourself (describe-stacks for `btm-yuvraj`), then in PowerShell:
-  - `(Get-Content fixtures/episodes/hero.sample.json -Raw).Replace('4bf92f3577b34da6a3ce929d0e0e4736', '<ref>') | Set-Content -Path "$env:TEMP\ep.json" -NoNewline -Encoding ascii` (the sample is ASCII only; `-Encoding ascii` avoids the byte-order mark that `utf8` adds in Windows PowerShell);
-  - `curl.exe -s -i -X POST "<ApiUrl>/api/btm/episodes" -H "content-type: text/plain;charset=UTF-8" --data-binary "@$env:TEMP\ep.json"` → `201` and `{"ok":true,"ticket":"<ref>"}`;
-  - `curl.exe -s "<ApiUrl>/api/btm/tickets/<ref>"` → the body contains `"episode":{"v":1`.
-  - Then `Remove-Item "$env:TEMP\ep.json"`. (Tonight's B-T07 replaces this with the real **Send** button.)
-
-**Do NOT:** `Scan`; log anything (R16; `safeHandler` writes the only line); return `err.message`; delete a pinned trace; build `TableName` from anything but `BTM_TABLE`; add an AWS SDK package (they are already in 2.8).
-
-**If stuck (after 2 failed attempts):**
-- The fake middleware sees marshalled input (`{ S: ... }`): it must be added to the base `DynamoDBClient` at `step` `'initialize'`, `priority` `'low'` (Tests).
-- On `btm-yuvraj` the GET answers 500: `aws logs tail /aws/lambda/<BtmApiFn log group> --profile btm --since 10m` (name pattern in DEPLOY.md section 5) and read the `BTM_ERROR` signature; `AccessDeniedException` means the template's IAM lines: post it to Yuvraj.
-- Y-T06a not merged at 18:45: every store method needs it (`btmDocumentClient`, `takeDailySlot`), so no route can go live without it. Post "B-T06b waits for Y-T06a" in the team chat. The AI does rule 1 (the EP rows), writes 'waiting for Y-T06a merged' and posts no checkpoint. When Y-T06a merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`, and write `Y-T06a merged`; the AI adds rule 5, posts CHECKPOINT 2 and goes on. At 19:15, if Y-T06a is still not merged, tell Yuvraj: his 19:45 deploy needs both; B-T06b must merge by 19:40.
-
-**Prompt for your AI (paste as is):**
-
-```text
-Task B-T06b from docs/PLAN-B-frontend.md (card "B-T06b: BtmApiFn: episodes and tickets routes").
-Read AGENTS.md and the "Global constraints" section of docs/PLAN-B-frontend.md (no .github/instructions file covers services/btm-api). Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.5, 2.4, 3.1, 3.2, 3.3, 3.9, 3.12, 4.1 (errors.ts, http.ts, ids.ts, ticket.ts), 4.2 (safe-handler.ts, counters.ts, capsule-writer.ts), 4.9 (BtmApiFn), 5.0, 5.3.7 to 5.3.9, 5.4, 6.2, 6.3, 6.4 and 8.1 to 8.4. Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on Y-T02's services/btm-api/src/handler.ts placeholder, Y-T01a's services/btm-api/package.json and tsconfig.json, @btm/shared (ticket.ts, http.ts, errors.ts, ids.ts), @btm/node (safeHandler; takeDailySlot and btmDocumentClient from Y-T06a), and packages/shared/test/fixtures/items.ts, whose helpers you copy into test/fixtures/events.ts.
-Touch only the files in the card's "Files" list.
-First write test/fixtures/fake-dynamo.ts, then the EP, RT and SQ tests and test/fixtures/events.ts, plus stubs (they keep the parameter names; unused parameters pass lint, CONTRACTS 2.4); run npm test -w @btm/btm-api and show the failures.
-Then do one checkpoint at a time, in the order of the card's Steps and Behaviour rules. No logging anywhere.
-Rule 5 needs takeDailySlot and btmDocumentClient from @btm/node (Y-T06a). If they are missing when you reach checkpoint 2, do rule 1, write 'waiting for Y-T06a merged' and post no checkpoint; when I write 'Y-T06a merged', add rule 5 and post checkpoint 2.
-Before each checkpoint, run npm run typecheck, npm run lint and npm test -w @btm/btm-api, show the output, and put each result on the Checked line.
-At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
-Run only git status, diff, log, show, grep and ls-files, Select-String, and the npm scripts this card lists. Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28). Never run any other network, account or AWS command.
-At the end run the Done-when commands you can run and draft the PR description.
-If the same error survives 2 attempts, stop and post the R44 summary.
-```
-
 ### B-T07: consent preview with Send, and ticket page v0 (Thu 20:00–21:00 · ~60 min · PR title "B-T07 consent preview and ticket v0")
 
 **Why:** this is plan §2.1 step 3: the user sees exactly what developers will get before anything of theirs is sent, and only a click on **Send to developers** sends the steps. It is gate T2 part (3). The ticket page v0 named in this card's title is now B-T08's first checkpoint (CONTRACTS 10.1 rule 7); this card writes the ticket's text helpers (`ticket/view.ts`), which the consent preview and the ticket page both use. The PR title stays exactly as in the heading.
 
-**Before you start:** B-T05 merged (due 18:00; this card builds on its api.ts: messageOf and apiRequest). App.tsx (the BTM Shell, which renders Darwaza's App from @darwaza/web/app) and copy.ts come from B-T02. B-T06b need not be merged: this card's checks use the mock, and the live check is B-C03. The 19:45 call with Yuvraj is done (B-T06b Done when). Branch: `git fetch origin`, then `git switch -c b/B-T07-consent-ticket origin/main`, then `npm ci`. If B-T05 is still open at 20:00, ask the reviewer of the day to review it at once; the AI does checkpoints 1 and 2 meanwhile (they need only `@btm/shared`), and checkpoint 3 waits for your `committed. B-T05 merged` (you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`). Not merged by 20:30: tell Yuvraj, because T2 (3) at 22:30 needs it. Open this PR by 20:40; it must merge by 21:00 (B-T08 stacks on this branch until then).
+**Before you start:** B-T05 merged (due 18:00; this card builds on its api.ts: messageOf and apiRequest). App.tsx (the BTM Shell, which renders Darwaza's App from @darwaza/web/app) and copy.ts come from B-T02. B-T06b need not be merged: this card's checks use the mock, and the live check is B-C03. Branch: `git fetch origin`, then `git switch -c b/B-T07-consent-ticket origin/main`, then `npm ci`. If B-T05 is still open at 20:00, ask the reviewer of the day to review it at once; the AI does checkpoints 1 and 2 meanwhile (they need only `@btm/shared`), and checkpoint 3 waits for your `committed. B-T05 merged` (you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`). Not merged by 20:30: tell Yuvraj, because T2 (3) at 22:30 needs it. Open this PR by 20:40; it must merge by 21:00 (B-T08 stacks on this branch until then).
 
 **Files (touch only these):**
 - `apps/web/src/ticket/view.ts` (new, CONTRACTS 1.2: pure text helpers), `apps/web/test/view.test.ts` (new)
@@ -2263,14 +1336,14 @@ If the same error survives 2 attempts, stop and post the R44 summary.
 
 ### B-C03: T2 handoff call, gate part (3) (Thu 22:30–23:00 · ~30 min · no PR)
 
-- [ ] Before the call: B-T06a, B-T06b and B-T07 merged; B-T08 merged or its PR open.
+- [ ] Before the call: B-T07 merged (and Yuvraj's B-T06a and B-T06b); B-T08 merged or its PR open.
 - [ ] **Gate T2 (3), live on `btm-yuvraj`** (share your screen; you run every command in this card, no AI): first stop any dev server still running from B-T08's live check (Ctrl+C in its terminal; Vite's `strictPort` makes a second one fail instead of moving to 5174), then in that terminal `$env:BTM_API_URL = "<btm-yuvraj ApiUrl>"`, then `npm run dev` (it keeps running until you close it), a new InPrivate window at `http://localhost:5173/`.
   1. Sign up as `test.user@example.com`, name `Test User` (409 `This email is already registered` is fine: it exists from earlier runs).
   2. Close that window and open a new InPrivate window at `http://localhost:5173/` (or, in the same window, go to `http://localhost:5173/` and press F5), so the SDK's step ring is empty and the start screen shows; then click **Sign in**.
   3. Sign in as `Test.User@Example.com` → `No account with this email` and the consent preview opens with 7 steps.
   4. **Send to developers** → Network shows `episodes` 201.
   5. `curl.exe -s "<ApiUrl>/api/btm/tickets/<ref>"` (the ref is in the dialog's ticket link) → the body contains `"episode":{"v":1` and `"kind":"flag"`.
-  6. Also show the Y-T08 ref's ticket page (its episode came from the 19:45 curl).
+  6. Also show the Y-T08 ref's ticket page (its episode came from Yuvraj's 19:45 curl).
 - [ ] Post in the team chat: `T2 (3): pass` or `T2 (3): fail: <one line>`. **If fail:** the fallback is fixed now, not debated: Friday 09:15–10:30 goes to `b/B-T07-fix-send` before B-T09a, and Sachin hears it at the 09:00 standup. If the fix runs past 09:45, tell Sachin at once (Yuvraj is offline on Friday): B-T09a and B-T09b may merge by about 12:45 instead of 12:30; F1 itself stays at 13:00.
 - [ ] Confirm Friday's review pairing: Sachin reviews your PRs, you review his (REPO-SETUP 6.5). Only Yuvraj merges (ruleset `main` lets only him update `main`); on Friday he merges in the evening or on a break. Note Sachin's Friday hours.
 - [ ] Close the dev server; `Remove-Item Env:BTM_API_URL` (so a new terminal does not point at `btm-yuvraj`). Sleep by 00:00: Friday starts 09:00.
@@ -2281,7 +1354,7 @@ If the same error survives 2 attempts, stop and post the R44 summary.
 
 - [ ] `git switch main`, `git pull`, `npm ci`, `npm run check` → exit 0. If `main` is red, say which check in the chat before anything else.
 - [ ] Read `docs/HANDOFF-FRI.md` (Yuvraj, Y-T09): the status table, the "who to call" lines and anything marked for Samarth. Yuvraj is at his day job and offline most of the day: no reviews, no deploys from him. He merges Friday's PRs in the evening or on a break, so a merge time in today's cards is only a guide. Until your PR merges, start your next card stacked on your own unmerged branch (AGENTS R23 stacking rules); when it merges, run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push` on the stacked branch.
-- [ ] Post in the team chat, three lines: `Done: <merged task IDs>`; `Today: B-T09a, B-T09b (F1 12:30), B-T10, B-T11a, B-T11b, B-T13, B-T14, B-T12, B-T15, web build + F2`; `Blocked: <none or what>`.
+- [ ] Post in the team chat, three lines: `Done: <merged task IDs>`; `Today: B-T09a, B-T09b (F1 12:30), B-T10, B-T12, web build + F2`; `Blocked: <none or what>`.
 - [ ] Ask Sachin when the analyze route will be on `btm-a` (A-T09b, Fri 10:30–11:30), and agree a time to test "Find causes" together before 13:00.
 
 **Done when:** the three lines are posted and `main` is green on your machine.
@@ -2547,38 +1620,39 @@ At the end list the mock and F1 checks for me and draft the PR description.
 If the same error survives 2 attempts, stop and post the R44 summary.
 ```
 
-### B-T10: Delete in the consent preview, "Delete now" on the ticket (Fri 11:30–13:00 · ~90 min · PR title "B-T10 delete flows")
+### B-T10: "Delete now" on the ticket (Fri 11:30–13:00 · ~90 min · PR title "B-T10 delete flows")
 
-**Why:** plan §2.1 steps 3 and 7: the user can remove the saved copy at once, and the developer view can delete the whole ticket. A pinned playground sample must survive (AP13).
+Rules 2 and 3 (Delete in the consent preview) and their rule 6 keys are done by Yuvraj; this card is the rest. If his part is on `main` (before you branch, or while this branch is open), `delete.ts` and `delete.test.ts` already exist: add to them; on a merge conflict keep both sides.
+
+**Why:** plan §2.1 step 7: the developer view can delete the whole ticket. A pinned playground sample must survive (AP13).
 
 **Before you start:** **Stack on `b/B-T09b-causes-summary`** while B-T09b's PR is open (it is due merged at 12:30; both cards edit `TicketPage.tsx` and `copy.ts`): `git fetch origin`, then `git switch -c b/B-T10-delete b/B-T09b-causes-summary` (AGENTS R23); if B-T09b is already merged, `git switch -c b/B-T10-delete origin/main` instead. Then `npm ci`. When B-T09b merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`; if the AI is waiting at a checkpoint, reply in one message: `committed. B-T09b merged`. If B-T09b is not merged at 12:30, ask Sachin in the team chat to review it at once. Open this PR only after B-T09b has merged, by 12:40; Yuvraj merges it on a break or in the evening (Friday, B-C05), target 13:00.
 
 **Files (touch only these):**
-- `apps/web/src/ticket/delete.ts` (new, CONTRACTS 1.2: pure helpers), `apps/web/test/delete.test.ts` (new)
-- `apps/web/src/consent/ConsentPreview.tsx`, `apps/web/src/ticket/TicketPage.tsx`
+- `apps/web/src/ticket/delete.ts` (new unless Yuvraj's part is merged, CONTRACTS 1.2: pure helpers), `apps/web/test/delete.test.ts` (new unless Yuvraj's part is merged)
+- `apps/web/src/ticket/TicketPage.tsx`
 - `apps/web/src/api.ts` (add `deleteTicket`), `apps/web/src/copy.ts`
 
 **Interfaces:**
-- Consumes: CONTRACTS 3.1 `TraceId`; 3.9 `Deleted`; 4.7 B11 (`discard`), `ApiResult` and the `api.ts` helper names; 5.1 `consent-delete` and `ticket-delete`; 5.3.9. From the repo: `ConsentPreview.tsx`; `TicketPage.tsx` (its header section and its not-found view); `btm` from `src/btm.ts`; `messageOf` and `apiRequest` in `api.ts` (B-T05: `apiRequest<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<ApiResult<T>>`; it sends no `x-darwaza-user` header).
+- Consumes: CONTRACTS 3.1 `TraceId`; 3.9 `Deleted`; 4.7 `ApiResult` and the `api.ts` helper names; 5.1 `ticket-delete`; 5.3.9. From the repo: `TicketPage.tsx` (its header section and its not-found view); `messageOf` and `apiRequest` in `api.ts` (B-T05: `apiRequest<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<ApiResult<T>>`; it sends no `x-darwaza-user` header).
 - Produces: `api.ts`: `export function deleteTicket(id: TraceId): Promise<ApiResult<Deleted>>;`, exactly `return apiRequest<Deleted>('DELETE', '/api/btm/tickets/' + id);`. Internal choice (Samarth's; not in CONTRACTS: a choice made inside this card, not a missing contract item, so do not stop to ask about it), `ticket/delete.ts`:
 
   ```ts
   export type AfterDelete = 'gone' | 'pinned' | 'refreshed' | 'error';
   export function afterDelete(deleted: number, refetchStatus: number): AfterDelete;
-  export function consentDeleteText(result: Deleted | null): string;
   ```
 
 **Behaviour:**
 1. `afterDelete(deleted, status)`: status 404 → `'gone'`; status 200 and `deleted === 0` → `'pinned'`; status 200 → `'refreshed'`; anything else → `'error'`.
-2. `consentDeleteText(result)`: `null` → `Could not delete. Try again.`; `deleted > 0` → `Deleted.`; `deleted === 0` → `Nothing was deleted. It is pinned for the playground or already gone.`
-3. **ConsentPreview:** next to Send, a button with `data-testid` `consent-delete` and `aria-label` `Delete` (no `data-btm-label`), text `Delete` (text `Deleting…`, and both buttons disabled, while waiting). A click calls `btm.discard(capture.ref)` (B11), then shows `consentDeleteText(result)` in a paragraph with `role` `status` (role `alert` for the error text). After `Deleted.` or the `Nothing was deleted` text, Send and Delete go away; Close stays. After an error, both come back. After a successful Send, Delete stays (the user may still remove everything).
+2. Yuvraj's (the consent preview's Delete text).
+3. Yuvraj's (the consent preview's Delete button).
 4. **TicketPage:** in the header section, a button with `data-testid` `ticket-delete` and `aria-label` `Delete now` (no `data-btm-label`), text `Delete now` (`Deleting…` while waiting). A click calls `deleteTicket(id)`. Not ok → a paragraph with `role` `alert` holding `messageOf(error)`. Ok → fetch the ticket again, and pass the response's `deleted` and the status of that fetch to `afterDelete`:
    - `'gone'` → the page shows its not-found view (`No such ticket. It may have been deleted.` and `Go to the start`);
    - `'pinned'` → a paragraph with `role` `status`: `This ticket is pinned for the playground and cannot be deleted.`, and the ticket stays;
    - `'refreshed'` → the refreshed ticket (a newer capture of the same trace);
    - `'error'` → `messageOf` of the fetch error and `Try again`.
 5. **The send rate limit is visible:** a second Send from the same tab within 60 s shows `You can send one report per minute. Try again shortly.` (`TOO_SOON` from B10 through `messageOf`). Nothing new to build: check it by hand.
-6. New `COPY` keys: for rule 2, `deleted`, `deleteFailed`, `nothingDeleted` (added with rule 2, because `consentDeleteText` reads them); for rule 3, `deleteButton`, `deleting`; for rule 4, `deleteNow`, `pinnedNoDelete`.
+6. New `COPY` keys: for rule 4, `deleteNow`, `pinnedNoDelete` (the rule 2 and 3 keys are Yuvraj's).
 
 **Tests:** `apps/web/test/delete.test.ts` (first line `/// <reference types="node" />`); it imports from `../src/ticket/delete.ts`. The rows need no fixture.
 
@@ -2589,18 +1663,15 @@ If the same error survives 2 attempts, stop and post the R44 summary.
 | DL3 | `afterDelete(2, 200)` | `'refreshed'` |
 | DL4 | `afterDelete(0, 404)` | `'gone'` |
 | DL5 | `afterDelete(3, 500)` | `'error'` |
-| DL6 | `consentDeleteText({ deleted: 3 })` | `'Deleted.'` |
-| DL7 | `consentDeleteText({ deleted: 0 })` | `'Nothing was deleted. It is pinned for the playground or already gone.'` |
-| DL8 | `consentDeleteText(null)` | `'Could not delete. Try again.'` |
 
 **Steps:**
-- [ ] Tests and stubs (the stubs keep the parameter names and import only the types their signatures use). `npm run typecheck` and `npm run lint` pass; DL1 to DL8 fail with `not implemented`. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
+- [ ] Tests and the stub (the stub keeps the parameter names and imports only the types its signature uses). `npm run typecheck` and `npm run lint` pass; DL1 to DL5 fail with `not implemented`. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
 CHECKPOINT 1 of B-T10: delete outcome tests and stubs
 Changed:
-- apps/web/test/delete.test.ts: DL1–DL8
-- apps/web/src/ticket/delete.ts: afterDelete and consentDeleteText stubs
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/web -> DL1 to DL8 fail with not implemented only
+- apps/web/test/delete.test.ts: DL1–DL5
+- apps/web/src/ticket/delete.ts: afterDelete stub
+Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/web -> DL1 to DL5 fail with not implemented only
 Please run:
   git add apps/web/src/ticket/delete.ts apps/web/test/delete.test.ts
   git status
@@ -2609,39 +1680,23 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] Rules 1 and 2, with the three rule 2 keys of rule 6: DL1 to DL8 pass. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
+- [ ] Rule 1: DL1 to DL5 pass. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
-CHECKPOINT 2 of B-T10: delete outcome helpers
+CHECKPOINT 2 of B-T10: delete outcome helper
 Changed:
-- apps/web/src/ticket/delete.ts: afterDelete, consentDeleteText (rules 1 and 2)
-- apps/web/src/copy.ts: deleted, deleteFailed, nothingDeleted (rule 6)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/web -> DL1–DL8 pass
+- apps/web/src/ticket/delete.ts: afterDelete (rule 1)
+Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/web -> DL1–DL5 pass
 Please run:
-  git add apps/web/src/ticket/delete.ts apps/web/src/copy.ts
+  git add apps/web/src/ticket/delete.ts
   git status
-  git commit -m "feat(web): B-T10 delete outcome helpers"
+  git commit -m "feat(web): B-T10 delete outcome helper"
   git push
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] Rule 3, with its rule 6 keys. **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
+- [ ] Rule 4, with its rule 6 keys. **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
-CHECKPOINT 3 of B-T10: delete in the consent preview
-Changed:
-- apps/web/src/consent/ConsentPreview.tsx: the Delete button (rule 3)
-- apps/web/src/copy.ts: deleteButton, deleting (rule 6)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/web -> all rows pass; the hand check is listed for you
-Please run:
-  git add apps/web/src/consent/ConsentPreview.tsx apps/web/src/copy.ts
-  git status
-  git commit -m "feat(web): B-T10 delete in the consent preview"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rule 4, with its rule 6 keys. **COMMIT 4. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 4 of B-T10: delete now on the ticket page
+CHECKPOINT 3 of B-T10: delete now on the ticket page
 Changed:
 - apps/web/src/api.ts: deleteTicket
 - apps/web/src/ticket/TicketPage.tsx: the Delete now button (rule 4)
@@ -2658,26 +1713,25 @@ Reply "committed" when done.
 - [ ] You, not the AI: open the PR "B-T10 delete flows" by 12:40 (`gh pr create --base main --web`), only after B-T09b has merged (see Before you start), with the mock checks; request Sachin. Yuvraj merges it on a break or in the evening (Friday, B-C05), target 13:00. If B-T09b is not merged by 12:40, push your branch, keep working on your next card, and open this PR as soon as B-T09b merges (AGENTS R23).
 
 **Done when:**
-- `npm run check` exits 0; DL1 to DL8 pass.
+- `npm run check` exits 0; DL1 to DL5 pass.
 - Mock check (you run these, never the AI; three terminals: `npm run local -w @darwaza/api` (start it once; the mock forwards `/api/app/*` to it), `npm run mock` (restart it before each numbered check), and in the third `$env:BTM_API_URL = "http://127.0.0.1:8787"`, then `npm run dev`; an InPrivate window; DevTools Network with Preserve log):
-  1. Capitals sign-in → dialog → **Delete** → `Deleted.`; Network: one `DELETE …/tickets/4bf9…` with 200 and **no** `episodes` request.
-  2. Capitals sign-in → **Close** → Network shows no `episodes` and no `DELETE` request (nothing is sent without a click).
-  3. `#/ticket/4bf92f3577b34da6a3ce929d0e0e4736` → **Delete now** → `No such ticket. It may have been deleted.`
-  4. Capitals sign-in → **Send** → 201; sign in with capitals again after more than 10 s but within 60 s (a second trigger within 10 s opens no dialog) → **Send** → `You can send one report per minute. Try again shortly.`
+  1. Capitals sign-in → **Close** → Network shows no `episodes` and no `DELETE` request (nothing is sent without a click).
+  2. `#/ticket/4bf92f3577b34da6a3ce929d0e0e4736` → **Delete now** → `No such ticket. It may have been deleted.`
+  3. Capitals sign-in → **Send** → 201; sign in with capitals again after more than 10 s but within 60 s (a second trigger within 10 s opens no dialog) → **Send** → `You can send one report per minute. Try again shortly.`
 - On `btm-b` (your stack; you run this check and the deploy, never the AI; after `npm run deploy` of `main` with B-T06b): one capitals sign-in → **Delete now** on its ticket → the not-found view; `curl.exe -s "<ApiUrl>/api/btm/tickets/<ref>"` → `{"code":"NO_SUCH_TICKET",…}`.
 
-**Do NOT:** ask "Are you sure?" (plan: deletes immediately); delete from anywhere but these two buttons; treat `deleted: 0` as success on the ticket page.
+**Do NOT:** ask "Are you sure?" (plan: deletes immediately); delete from anywhere but **Delete now** and the consent preview's **Delete**; treat `deleted: 0` as success on the ticket page.
 
-**If stuck (after 2 failed attempts):** the consent Delete does nothing: `discard` returns `null` on any error (CONTRACTS 4.7 B11); check Network for the `DELETE` and its status. The pinned case cannot be tried before Saturday (no pins yet): DL2 covers it; the live check is in B-C11. Checkpoint 4 not committed by 12:40: open the PR with what is committed and say so; finish checkpoint 4 on this branch so the PR can merge by 13:00.
+**If stuck (after 2 failed attempts):** the pinned case cannot be tried before Saturday (no pins yet): DL2 covers it; the live check is in B-C11. Checkpoint 3 not committed by 12:40: open the PR with what is committed and say so; finish checkpoint 3 on this branch so the PR can merge by 13:00.
 
 **Prompt for your AI (paste as is):**
 
 ```text
-Task B-T10 from docs/PLAN-B-frontend.md (card "B-T10: Delete in the consent preview, "Delete now" on the ticket").
-Read AGENTS.md, the "Global constraints" section of docs/PLAN-B-frontend.md and .github/instructions/browser-web.instructions.md (the same rules as .agents/rules/browser-web.md, W1 to W10). Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.2, 2.4, 3.1, 3.9, 4.7 (B10, B11, ApiResult and the api.ts helper names), 5.1 and 5.3.9. Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on apps/web/src/consent/ConsentPreview.tsx, apps/web/src/ticket/TicketPage.tsx (its header section and its not-found view), apps/web/src/api.ts (messageOf and apiRequest), apps/web/src/btm.ts and apps/web/src/copy.ts.
+Task B-T10 from docs/PLAN-B-frontend.md (card "B-T10: "Delete now" on the ticket").
+Read AGENTS.md, the "Global constraints" section of docs/PLAN-B-frontend.md and .github/instructions/browser-web.instructions.md (the same rules as .agents/rules/browser-web.md, W1 to W10). Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.2, 2.4, 3.1, 3.9, 4.7 (B10, ApiResult and the api.ts helper names), 5.1 and 5.3.9. Open another section of docs/CONTRACTS.md only if this card names it.
+The card builds on apps/web/src/ticket/TicketPage.tsx (its header section and its not-found view), apps/web/src/api.ts (messageOf and apiRequest) and apps/web/src/copy.ts.
 Touch only the files in the card's "Files" list. Copy every UI string, attribute and element order exactly from the card.
-First write the DL1 to DL8 tests and the delete.ts stubs (they keep the parameter names; unused parameters pass lint, CONTRACTS 2.4); run npm test -w @btm/web and show the failures.
+First write the DL1 to DL5 tests and the delete.ts stub (it keeps the parameter names; unused parameters pass lint, CONTRACTS 2.4); run npm test -w @btm/web and show the failures.
 Then do one checkpoint at a time, in the order of the card's Steps. React function components only, no new packages.
 Before each checkpoint, run npm run typecheck, npm run lint and npm test -w @btm/web, show the output, and put each result on the Checked line.
 At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
@@ -2687,475 +1741,12 @@ At the end list the mock and btm-b checks for me and draft the PR description.
 If the same error survives 2 attempts, stop and post the R44 summary.
 ```
 
-### B-T11a: CloudFront and the web bucket in the template (Fri 14:00–15:00 · ~60 min · PR title "B-T11a CDN block")
-
-**Why:** judges open one `*.cloudfront.net` URL that serves the page and `/api/*` from the same origin, so there is no CORS and the SDK's same-origin rule (B2) holds (CONTRACTS 5.0 rule 2). Only `btm-live` and `btm-fixed` get it (`WithCdn=true`).
-
-**Before you start:** no card dependency (this card touches only the CDN markers of `template.yaml`). Branch: `git fetch origin`, then `git switch -c b/B-T11a-cdn origin/main` (AGENTS R23; CONTRACTS 10.2 scope `cdn`), then `npm ci`. Y-T02's `template.yaml` already has the `WithCdn` parameter, the `UseCdn` condition and the two empty marker pairs. Open the PR by 14:40; Yuvraj merges it on a break or in the evening (Friday, B-C05), target 15:00 (B-T11b and A-T13a use it).
-
-**Files (touch only these):** `template.yaml`, **only** between `# --- CDN (owner B) start ---` and `# --- CDN (owner B) end ---` (both pairs). Nothing else in the file: not the markers, not `Conditions`, not `Parameters`.
-
-**Interfaces:**
-- Consumes: CONTRACTS 1.4, 5.0 rule 2, 7.1 (`UseCdn`), 7.3, the "B-T11a and B-T11b" part of 10.4 (slices 1 to 5); the logical id `HttpApi` in `template.yaml` (Y-T02).
-- Produces (7.3, exact output names): `WebBucketName`, `DistributionId`, `WebUrl`, all with `Condition: UseCdn`. Consumers: B-T11b, A-T13a, A-T14b, the README.
-
-**Behaviour (settings; every resource and output below has `Condition: UseCdn`; the logical ids `WebBucket`, `WebBucketPolicy`, `WebOac` and `WebDistribution` are an internal choice (Samarth's; not in CONTRACTS: a choice made inside this card, not a missing contract item, so do not stop to ask about it)):**
-1. **`WebBucket`** (`AWS::S3::Bucket`): no `BucketName` (CloudFormation names it); `PublicAccessBlockConfiguration` with all four flags `true`; `OwnershipControls` rule `ObjectOwnership: BucketOwnerEnforced`; no `WebsiteConfiguration`; no versioning; no lifecycle rules.
-2. **`WebOac`** (`AWS::CloudFront::OriginAccessControl`): `Name` = `!Sub "${AWS::StackName}-web"`; `OriginAccessControlOriginType: s3`; `SigningBehavior: always`; `SigningProtocol: sigv4`.
-3. **`WebBucketPolicy`** (`AWS::S3::BucketPolicy`): `Bucket` = the bucket; one statement: `Effect: Allow`, `Principal: { Service: cloudfront.amazonaws.com }`, `Action: s3:GetObject`, `Resource` = `!Sub "${WebBucket.Arn}/*"`, `Condition: { StringEquals: { "AWS:SourceArn": !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}" } }`. Nothing else is allowed (no `s3:ListBucket`, no `*` principal).
-4. **`WebDistribution`** (`AWS::CloudFront::Distribution`), `DistributionConfig`:
-   - `Enabled: true`; `DefaultRootObject: index.html`; `Comment` = `!Sub "${AWS::StackName} web"`; no `Aliases`, no `ViewerCertificate`, no `WebACLId`, no `Logging`, `PriceClass` left out (default);
-   - origin `web`: `DomainName` = `!GetAtt WebBucket.RegionalDomainName`; `S3OriginConfig: { OriginAccessIdentity: "" }`; `OriginAccessControlId` = `!GetAtt WebOac.Id`;
-   - origin `api`: `DomainName` = `!Sub "${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"`; `CustomOriginConfig: { OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv1.2] }`; no `OriginPath` (the API uses the `$default` stage, 7.3 `ApiUrl` has no stage path);
-   - `DefaultCacheBehavior`: `TargetOriginId: web`; `ViewerProtocolPolicy: redirect-to-https`; `AllowedMethods: [GET, HEAD]`; `CachedMethods: [GET, HEAD]`; `Compress: true`; `CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6` (managed `CachingOptimized`);
-   - `CacheBehaviors`, one entry: `PathPattern: /api/*`; `TargetOriginId: api`; `ViewerProtocolPolicy: redirect-to-https`; `AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]`; `CachedMethods: [GET, HEAD]`; `Compress: false`; `CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad` (managed `CachingDisabled`); `OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac` (managed `AllViewerExceptHostHeader`);
-   - no custom error responses (hash routes need none, 10.4).
-   The three managed policy ids are AWS's published ids (UNVERIFIED here; you checked them in pre-event item 20; compare with the "Managed cache policies" and "Managed origin request policies" pages of the CloudFront docs before you commit).
-5. **Outputs** (second marker pair): `WebBucketName` = `!Ref WebBucket`; `DistributionId` = `!Ref WebDistribution`; `WebUrl` = `!Sub "https://${WebDistribution.DomainName}"`. Each with `Condition: UseCdn` and a one-line `Description`.
-
-**Tests** (by hand in PowerShell; there is no unit test for a template):
-
-| Check | Input | Exact expected output |
-|---|---|---|
-| CDN1 | `sam validate --lint --profile btm --region ap-southeast-2` | `…template.yaml is a valid SAM Template` and no lint error lines |
-| CDN2 | `git diff origin/main -- template.yaml` | every `+` and `-` line sits between a start and an end marker |
-| CDN3 | `Select-String -Path template.yaml -Pattern "CDN \(owner B\)"` | exactly 4 lines (2 start, 2 end), unchanged |
-| CDN4 | after merge (you, never the AI): `git switch main`, `git pull`, `npm ci`, `npm run deploy` (your `btm-b`, `WithCdn=false`) | `Deployed btm-b at <sha>`; `aws cloudformation describe-stacks --profile btm --stack-name btm-b --query "Stacks[0].Outputs[].OutputKey"` lists no `WebUrl` |
-| CDN5 | in B-C06, after Sachin's A-T13a deploy of `btm-live`: `aws cloudformation describe-stacks --profile btm --stack-name btm-live --query "Stacks[0].Outputs[].OutputKey"` | lists `WebBucketName`, `DistributionId` and `WebUrl` |
-
-**Steps:**
-- [ ] Rules 1 and 2 (bucket, OAC). The AI runs `npm run typecheck` and `npm run lint` (this card changes no TypeScript; both must still pass); you run CDN1, and it passes. No test-first commit: this card has no unit tests, so its first commit is `feat`; that is not a conflict (AGENTS R25 item 1, REVIEW-CHECKLIST 6); say so in the PR. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1 of B-T11a: private web bucket and origin access control
-Changed:
-- template.yaml (inside the CDN markers only): WebBucket, WebOac (rules 1 and 2)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; you ran CDN1 (sam validate --lint --profile btm --region ap-southeast-2) -> valid SAM Template, no lint error lines
-Please run:
-  git add template.yaml
-  git status
-  git commit -m "feat(cdn): B-T11a private web bucket and origin access control"
-  git push -u origin b/B-T11a-cdn
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 3 and 4 (the bucket policy names the distribution, so they go in together). You run CDN1; it passes. This card sets the checkpoints: the five items of the 10.4 part are the settings list, grouped here as rules 1–2, 3–4 and 5 because the bucket policy cannot validate without the distribution; that is not a conflict with 10.4. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 2 of B-T11a: bucket policy and CloudFront distribution with the api behaviour
-Changed:
-- template.yaml (inside the CDN markers only): WebBucketPolicy, WebDistribution (rules 3 and 4)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; you ran CDN1 -> valid SAM Template, no lint error lines
-Please run:
-  git add template.yaml
-  git status
-  git commit -m "feat(cdn): B-T11a bucket policy and CloudFront distribution"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rule 5. CDN1 to CDN3 pass (you run CDN1; the AI may run CDN2 and CDN3). **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 3 of B-T11a: web outputs
-Changed:
-- template.yaml (second CDN marker pair only): WebBucketName, DistributionId, WebUrl outputs (rule 5)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; you ran CDN1 -> valid SAM Template, no lint error lines; CDN2 git diff origin/main -- template.yaml -> every changed line is between markers; CDN3 -> exactly 4 marker lines
-Please run:
-  git add template.yaml
-  git status
-  git commit -m "feat(cdn): B-T11a web outputs"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, not the AI: open the PR "B-T11a CDN block" by 14:40 (`gh pr create --base main --web`) with the CDN1 to CDN3 output; Sachin approves (it is not a protected path). Yuvraj merges it on a break or in the evening (Friday, B-C05), target 15:00.
-
-**Done when:** CDN1 to CDN4 pass (you run CDN1 and CDN4, never the AI). If T1 failed and you cannot deploy `btm-b` from Windows, ask Sachin to run CDN4's deploy of `main` to `btm-b` and post the output-key list. CDN5 is not part of this PR: CloudFront is first created on `btm-live`, the first `WithCdn=true` stack, which Sachin deploys in A-T13a (Fri 19:00–20:30); you check CDN5 in B-C06.
-
-**Do NOT:** make the bucket public or add website hosting; add a custom domain, certificate, WAF or logging bucket (cost and plan §13.3); add `CustomErrorResponses`; edit anything outside the markers (Yuvraj's review will flag it; `guard` does not check `template.yaml`); run `sam deploy` (R32).
-
-**If stuck (after 2 failed attempts):** CDN1 complains about `HttpApi`: read the API's logical id in `template.yaml` (`Type: AWS::Serverless::HttpApi`) and use that name; if it is not `HttpApi`, post it to Sachin (CONTRACTS 7.3 says `HttpApi`). Sachin's `btm-live` deploy (A-T13a) fails with `CREATE_FAILED` on the distribution: you run `aws cloudformation describe-stack-events --profile btm --stack-name btm-live --max-items 30` (read-only; never the AI) and post the first reason. CloudFront blocked on the account: the fallback is Amplify Hosting on the Basic plan, with auto-build off, at most about 15 builds, and CORS `*` on the API (no cookies); tell Sachin at once.
-
-**Prompt for your AI (paste as is):**
-
-```text
-Task B-T11a from docs/PLAN-B-frontend.md (card "B-T11a: CloudFront and the web bucket in the template").
-Read AGENTS.md and the "Global constraints" section of docs/PLAN-B-frontend.md (no .github/instructions file covers template.yaml). Then read docs/CONTRACTS.md section 0 and sections 1.4, 2.4, 5.0 (rule 2), 7.1, 7.3 and the "B-T11a and B-T11b" part of 10.4. Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on template.yaml from Y-T02: the WithCdn parameter, the UseCdn condition, the HttpApi resource and the two CDN marker pairs.
-Edit template.yaml ONLY between the "# --- CDN (owner B) start ---" and "# --- CDN (owner B) end ---" lines, both pairs.
-Write exactly the resources, properties and outputs the card lists, with Condition: UseCdn on each; nothing more.
-Do one checkpoint at a time, in the order of the card's Steps. This card has no unit tests; its first commit is a feat commit, as the card says. When a checkpoint's edits are done, print the CDN1 command, stop, and wait until I paste its output; then post the CHECKPOINT block with that result on the Checked line.
-Before each checkpoint, run npm run typecheck and npm run lint, show the output, and put each result and my CDN1 result on the Checked line.
-At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
-Run only git status, diff, log, show, grep and ls-files, Select-String, and the npm scripts this card lists. Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28). Never run any other network, account or AWS command.
-Never run npm run deploy; I run CDN1 and CDN4.
-At the end draft the PR description with my CDN1 to CDN3 output.
-If the same error survives 2 attempts, stop and post the R44 summary.
-```
-
-### B-T11b: `npm run deploy-web` (Fri 15:00–16:00 · ~60 min · PR title "B-T11b deploy-web script")
-
-**Why:** one command builds the web app with the right commit id and puts it behind CloudFront. Sachin's A-T13a and the judging redeploys depend on it.
-
-**Before you start:** branch from `main`: `git fetch origin`, then `git switch -c b/B-T11b-deploy-web origin/main` (AGENTS R23), then `npm ci`. Only the live run (DW6) needs B-T11a's template deployed; the script itself needs only `scripts/guard.ts` (Y-T01b, Thu 10:00), which is on `main`. Open the PR by 15:40; Yuvraj merges it on a break or in the evening (Friday, B-C05), target 16:00 (A-T13a uses it).
-
-**Files (touch only these):** `scripts/deploy-web.ts` (new). Y-T01a added the root `deploy-web` script (CONTRACTS 2.7); check it is there; if not, stop and tell Sachin (Yuvraj is offline on Friday).
-
-**Interfaces:**
-- Consumes: `scripts/guard.ts` (`loadEnvLocal`, `stackFrom`, `accountGuard`, `run`, `stackOutputs`, `fail`), CONTRACTS 2.7, 7.3, 7.4 ("Web build variable" and the `deploy-web.ts` paragraph), the "B-T11a and B-T11b" part of 10.4 (step 6).
-- Produces: `npm run deploy-web -- [--stack <name>]`, ending with `Web deployed: <WebUrl>`.
-
-**Behaviour** (`scripts/deploy-web.ts`, Node built-ins and `./guard.ts` only; `console` allowed; every failure goes through `fail` with the prefix `deploy-web`, which prints `deploy-web: <message>` and exits 1):
-1. Load `.env.local` with `loadEnvLocal`; read the stack name with `stackFrom`, passing the process arguments.
-2. Read `git status --porcelain` through `run`; when the output is not empty, fail with `the working tree is not clean; commit or stash your changes first` (the build must match a commit).
-3. Call `accountGuard`.
-4. Read the stack's outputs with `stackOutputs`. When `WebBucketName`, `DistributionId` or `WebUrl` is missing, fail with `the stack has no web bucket; deploy-web works only on btm-live and btm-fixed (WithCdn=true)` (CONTRACTS 7.4, exact). This check comes **before** the build, so a wrong stack wastes no time.
-5. Read the commit sha with `git rev-parse HEAD` through `run`. (This is the BTM repo's commit: `VITE_GIT_SHA` becomes the episode's `release`, CONTRACTS 3.3, 7.4. The Lambda functions' `GitSha` parameter, `git -C darwaza rev-parse HEAD`, is a different value and does not apply to this script.)
-6. **Build:** run `npm run build -w @btm/web` through `execFileSync` with an argument array (R40), with inherited stdio and with the parent's environment plus `VITE_GIT_SHA` set to the sha (in the child's environment only). On Windows `npm` is `npm.cmd`, which Node cannot start directly: when the platform is `win32`, start `cmd.exe` with the fixed arguments `/d`, `/s`, `/c`, `npm`, `run`, `build`, `-w`, `@btm/web` (the same pattern `guard.ts` uses for `sam`); elsewhere start `npm` with `run`, `build`, `-w`, `@btm/web`. A throw → fail with `web build failed (see the output above)`.
-7. **Upload:** the dist folder is `apps/web/dist`, found from the script's own URL (`../apps/web/dist`, turned into a path with `fileURLToPath`, W10). Through `run` with inherited output, run `aws` with the arguments `s3`, `sync`, the dist folder, `s3://` followed by the bucket name, `--delete`, `--profile`, `btm` (10.4 step 6.2). Then, as an internal choice (Samarth's; not in CONTRACTS: a choice made inside this card, not a missing contract item, so do not stop to ask about it), copy `index.html` again: `aws` with the arguments `s3`, `cp`, the dist folder's `index.html` (joined with `join`), `s3://` followed by the bucket name and `/index.html`, `--cache-control`, `no-cache`, `--content-type`, `text/html; charset=utf-8`, `--profile`, `btm`, also with inherited output. So browsers always re-check `index.html` and never ask for deleted asset files.
-8. **Invalidate:** through `run`, `aws` with the arguments `cloudfront`, `create-invalidation`, `--distribution-id`, the `DistributionId` output, `--paths`, `/*`, `--profile`, `btm`.
-9. Print `Web deployed: <WebUrl>`.
-10. A throw from step 7 or 8 → fail with `upload failed (see the output above)` or `invalidation failed (see the output above)`. Never print the account id, the bucket policy or credentials (R37).
-
-**Tests** (by hand in PowerShell, like Y-T02's DP rows; `scripts/` has no unit tests):
-
-| Check | Input | Exact expected output |
-|---|---|---|
-| DW1 | `npm run deploy-web -- --stack btm-x` | `deploy-web: unknown stack "btm-x"; use btm-yuvraj, btm-a, btm-b, btm-live or btm-fixed`; `$LASTEXITCODE` 1 |
-| DW2 | `New-Item scratch.txt -ItemType File`; `npm run deploy-web -- --stack btm-b`; `Remove-Item scratch.txt` | `deploy-web: the working tree is not clean; commit or stash your changes first` |
-| DW3 | `$env:AWS_REGION = "us-east-1"`; `npm run deploy-web -- --stack btm-b`; `Remove-Item Env:AWS_REGION` | `deploy-web: unset these variables first: AWS_REGION` |
-| DW4 | (clean tree) `npm run deploy-web -- --stack btm-b` | `deploy-web: the stack has no web bucket; deploy-web works only on btm-live and btm-fixed (WithCdn=true)`; no Vite output before it |
-| DW5 | `npm run typecheck`, `npm run lint` | exit 0 (the root `tsconfig.json` checks `scripts/`) |
-| DW6 | on `btm-live` in B-C06 (the first `WithCdn=true` stack; Sachin deploys it in A-T13a): `npm run deploy-web -- --stack btm-live` | Vite build output, the sync lines, then `Web deployed: https://<id>.cloudfront.net` |
-
-**Steps:**
-- [ ] Rules 1 to 4. DW5 passes. No test-first commit: `scripts/` has no unit tests, so this card's first commit is `feat`; that is not a conflict (AGENTS R25 item 1, REVIEW-CHECKLIST 6). These four short rules are one slice of about 30 lines, under AGENTS R25's 100-line limit; this card sets the slice, so it is not a conflict. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1 of B-T11b: deploy-web guards and stack outputs
-Changed:
-- scripts/deploy-web.ts: env, stack, clean-tree, account and web-output checks (rules 1 to 4)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0 (DW5)
-Please run:
-  git add scripts/deploy-web.ts
-  git status
-  git commit -m "feat(scripts): B-T11b deploy-web guards and stack outputs"
-  git push -u origin b/B-T11b-deploy-web
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, on the committed (clean) tree, before you reply `committed`: run DW1 to DW4 in PowerShell, then reply `committed` with their output pasted in the same message (the AI changes no file until then; an edited file makes DW3 and DW4 stop at the clean-tree check). The AI never runs `npm run deploy-web` (R31). If the arguments after `--` do not reach the script (DW1 then complains about a missing or other stack instead of `btm-x`), run the same line with `npm.cmd` instead of `npm` (START-HERE 4). Unverified: whether PowerShell's `npm` passes the arguments after `--` on every npm version; `npm.cmd` is the fallback.
-- [ ] Rules 5 to 10. DW5 passes. These six short rules are one slice of about 50 lines, under AGENTS R25's 100-line limit; this card sets the slice, so it is not a conflict. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 2 of B-T11b: build, upload and invalidate
-Changed:
-- scripts/deploy-web.ts: sha, build, upload, invalidation and the final line (rules 5 to 10)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0 (DW5)
-Please run:
-  git add scripts/deploy-web.ts
-  git status
-  git commit -m "feat(scripts): B-T11b build, upload and invalidate"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, not the AI: open the PR "B-T11b deploy-web script" by 15:40 (`gh pr create --base main --web`) with the DW1 to DW5 output; request Sachin. Yuvraj merges it on a break or in the evening (Friday, B-C05), target 16:00 (A-T13a).
-
-**Done when:** DW1 to DW5 pass (this PR; you run DW1 to DW4, the AI may run DW5). DW6 is checked later, in B-C06 (or by Sachin in A-T13a step 5 if he runs it). After DW6 (you, not the AI): open `WebUrl` in an InPrivate window → the Darwaza landing page; DevTools Console has no errors; `curl.exe -sI "<WebUrl>/"` shows `HTTP/1.1 200` (or `HTTP/2 200`) and `content-type: text/html`; one `.js` file under `/assets/` shows `content-type: text/javascript` or `application/javascript`.
-
-**Do NOT:** use `shell: true` or a command string (R40); build from a dirty tree; print the account id; make the AI run this script (R31: you run it).
-
-**If stuck (after 2 failed attempts):**
-- The page is blank and the console says "Expected a JavaScript module script but the server responded with a MIME type of text/plain": the AWS CLI on Windows took the type of `.js` from the Windows registry (UNVERIFIED but a known Windows effect). You fix the registry value `HKEY_CLASSES_ROOT\.js` → `Content Type` = `text/javascript` (PowerShell as administrator: `Set-ItemProperty -Path "Registry::HKEY_CLASSES_ROOT\.js" -Name "Content Type" -Value "text/javascript"`), then run `npm run deploy-web` again. Tell Sachin; his Mac does not have this problem.
-- `npm` cannot be found by `execFileSync` on Windows: check that rule 6 uses the `cmd.exe` route.
-- 403 on `WebUrl/`: the bucket policy's `AWS:SourceArn` must be the distribution ARN (the CDN block of `template.yaml`); tell Sachin with the stack name only.
-- npm prints `Unknown cli config "--stack"` (and the output does not match the stack you typed): PowerShell dropped the `--` before npm saw it. Run the same line with `npm.cmd` instead of `npm` (START-HERE 4). Unverified: whether `npm.ps1` keeps `--` in Samarth's PowerShell (npm 11.19.1's `npm.ps1` re-reads the typed line to keep it); `npm.cmd` is the fallback.
-- deploy-web: the working tree is not clean, but your own files are committed: run `git status --porcelain`. If the only line names `darwaza`, the submodule is not at its pinned commit or has local changes. Run `git submodule status`: a leading `+` means another commit is checked out; you run `git submodule update --init darwaza` and try again. If `git -C darwaza status --short` lists files, stop and tell Sachin (Yuvraj is offline on Friday): nobody edits Darwaza. Never commit a changed `darwaza` pointer. The AI may run only `git submodule status`.
-
-**Prompt for your AI (paste as is):**
-
-```text
-Task B-T11b from docs/PLAN-B-frontend.md (card "B-T11b: npm run deploy-web").
-Read AGENTS.md and the "Global constraints" section of docs/PLAN-B-frontend.md (no .github/instructions file covers scripts/). Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 2.4, 2.7, 7.3, 7.4 and the "B-T11a and B-T11b" part of 10.4. Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on scripts/guard.ts (read it before you write) and on the root deploy-web script in package.json.
-Create only scripts/deploy-web.ts. Use guard.ts helpers and Node built-ins only. execFileSync with argument arrays only, never shell: true.
-Print exactly the card's messages. Follow the card's Behaviour rules in order.
-This card has no unit tests; its first commit is a feat commit, as the card says. Do one checkpoint at a time, in the order of the card's Steps. After checkpoint 1, change no file until my "committed" message with the DW1 to DW4 output arrives.
-Before each checkpoint, run npm run typecheck and npm run lint, show the output, and put each result on the Checked line.
-At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
-Run only git status, diff, log, show, grep and ls-files, Select-String, and the npm scripts this card lists. Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28). Never run any other network, account or AWS command, and never npm run deploy-web: print the DW commands for me.
-At the end draft the PR description with my DW1 to DW5 output.
-If the same error survives 2 attempts, stop and post the R44 summary.
-```
-
-### B-T13: CLI `pull` (Fri 16:00–17:15 · ~75 min · PR title "B-T13 CLI pull")
-
-**Why:** plan §2.1 step 6 starts here: a developer turns a ticket into a replayable Lambda event with one command. Sachin's Finch smoke test (A-T13b, Fri 20:30–22:30) uses it.
-
-**Before you start:** A-T01b (`eventFromCapsule`, `replayBlockOf`, merged Thu 12:15) and Y-T05a (the Darwaza wiring package `apps/darwaza-btm`, package `@btm/darwaza-btm`, merged Thu 15:15; `@btm/cli` uses `@btm/darwaza-btm`, which loads Darwaza's `@darwaza/api` from the read-only `darwaza/` submodule) are on `main`. Branch: `git fetch origin`, then `git switch -c b/B-T13-cli-pull origin/main` (AGENTS R23), then `npm ci`. Open the PR by 16:55; Yuvraj merges it on a break or in the evening (Friday, B-C05), target 17:15 (B-T14 stacks on it; A-T13b uses it).
-
-**Files (touch only these):** (Y-T01a added the `typecheck` and `test` scripts to `tools/cli/package.json`; check they are there; if not, stop and tell Sachin, because Yuvraj is offline on Friday. Never edit that file.)
-- `tools/cli/src/main.ts`, `tools/cli/src/api-url.ts`, `tools/cli/src/pull.ts` (new)
-- `tools/cli/test/api-url.test.ts`, `tools/cli/test/main.test.ts`, `tools/cli/test/pull.test.ts` (new)
-
-**Interfaces:**
-- Consumes: CONTRACTS 4.8; 4.3 `eventFromCapsule`, `replayBlockOf`; 3.1 `Ref`; 3.5 `Capsule`; 3.9 `Ticket`; 3.12 `TRACE_ID_RE`; 7.4 (`.env.local`); 8.4; 8.5.
-- Produces (4.8, exact): `main(argv)`, `apiUrl(flag, env, envLocalText)`, `pull(ref, api, repoRoot)`. Internal choice (Samarth's; not in CONTRACTS: a choice made inside this card, not a missing contract item, so do not stop to ask about it): `pull` takes an optional 4th parameter `fetchFn` of type `typeof fetch`, which defaults to the global `fetch` (tests pass a fake; no network in tests, 2.5).
-
-**Behaviour:**
-1. **`apiUrl(flag, env, envLocalText)`**: the first non-empty of `flag`, `env.BTM_API_URL`, and the value of the first line of `envLocalText` that starts with `BTM_API_URL=` (lines split on `\n`; a trailing `\r` is removed, for `.env.local` files saved with CRLF on Windows). Remove one trailing `/`. Accept only values starting with `https://`, `http://127.0.0.1` or `http://localhost`; otherwise `null`. Nothing found → `null`.
-2. **`main(argv)`** (argv without `node` and the script):
-   - `[]` or `['help']` → print the four command lines of 4.8 (`npm run btm -- pull <ref> [--api <url>]`, `npm run btm -- replay <ref>`, `npm run btm -- replay --browser <ref>            (stretch 5)`, `npm run btm -- help`), return `0` for `help` and `2` for `[]`.
-   - `['pull', ref, ...]`: `ref` failing `TRACE_ID_RE` → stderr `pull: <ref> is not a ticket id (32 lowercase hex characters)`, return 2 (before anything else). Then resolve the API URL with `apiUrl`, passing the value after `--api` (if any), `process.env`, and the text of `<repoRoot>/.env.local` (null when it cannot be read). Null → stderr `pull: no API URL. Set BTM_API_URL in .env.local or pass --api <url>`, return 2. Else return what `pull(ref, api, repoRoot)` resolves.
-   - `['replay', ...]` → B-T14 (until then: stderr `replay: not built yet`, return 2).
-   - anything else → stderr `btm: unknown command "<cmd>". Run: npm run btm -- help` (internal choice), return 2.
-   - `repoRoot` is the repo root, found from the module's own URL (`../../../`, turned into a path with `fileURLToPath`).
-   - **Entry guard (internal choice):** only when the module is the entry point, its last statement runs `main` with the process arguments after the script path and exits the process with the resolved code, so tests can import the module. Use `import.meta.main` (Node 24); if `tsc` does not know it, compare the real path of the script argument (`realpathSync`) with the module's own file path (`fileURLToPath`), lower-cased on Windows.
-3. **`pull(ref, api, repoRoot, fetchFn)`**:
-   - The URL is `` `${api}/api/btm/tickets/${ref}` ``; call `fetchFn` with it. A rejection → stderr `` `pull: could not reach ${url} (${err.name})` `` (the name only, e.g. `TypeError`), return 3.
-   - Status not 200: the code is the body's `code` when the body is JSON with a string `code`, else `HTTP_<status>`; stderr `` `pull: GET ${url} returned ${status} ${code}` ``, return 3.
-   - 200 whose body does not parse or has no `capsule` object → stderr `` `pull: GET ${url} returned 200 BAD_TICKET` `` (internal choice), return 3.
-   - Else write `<repoRoot>/events/<ref>.json` (create `events/` if missing): one object with every field of `eventFromCapsule(capsule)` plus `__btm`, which holds `replayBlockOf(capsule)`, written as JSON with a 2-space indent and one final newline (8.5). Then print exactly four lines and return 0:
-     - `` `Pulled ${ref} (${routeKey}, ${statusCode}${code ? ' ' + code : ''})` ``
-     - `` `Wrote events/${ref}.json: ${n} DB call${n === 1 ? '' : 's'}, ${p} probe${p === 1 ? '' : 's'}, instant ${new Date(instant.timeEpoch).toISOString()}, TZ ${instant.tz}` `` (the path is always written with `/`)
-     - `` `Replay in plain Node:   npm run btm -- replay ${ref}` `` (three spaces after the colon)
-     - `` `Replay in Lambda (Mac): sam build --build-in-source && sam local invoke AppFn -e events/${ref}.json --env-vars replay.env.json` ``
-
-**Tests:** in `tools/cli/test/`. `HERO` is the string `'4bf92f3577b34da6a3ce929d0e0e4736'`. `T` is the 8.4 sample: each test that uses it reads it inside the test with `readFileSync(fileURLToPath(new URL('../../../fixtures/tickets/hero.sample.json', import.meta.url)), 'utf8')` (the path is relative to `tools/cli/test/`) and parses it with a type assertion to `Ticket` (a type-only import from `@btm/shared`, CONTRACTS 2.4); never at module top level. `S` is that test's `T.capsule`. A row that changes the ticket builds its own copy. `URL1` is `` `https://api.example.com/api/btm/tickets/${HERO}` ``. `fake` is a local function in `pull.test.ts` (not in `test/fixtures/`), with the signature `fake(status: number, body: string): typeof fetch`; the fetch stand-in it returns records its argument and resolves a `Response` with that body and status. Output is captured with `t.mock.method(console, 'log')` and `t.mock.method(console, 'error')`. Each pull test uses its own `mkdtempSync(join(tmpdir(), 'btm-cli-'))` folder (`tmp` in the rows) and removes it afterwards. Not a conflict: `node:fs`, `node:os`, `node:path` and `node:url` are allowed in these tests (AGENTS R4: the card names them), and a helper the card names may live in its test file.
-
-| Test | Input | Exact expected output |
-|---|---|---|
-| CL1 | `apiUrl('https://x.example.com/', {}, null)` | `'https://x.example.com'` |
-| CL2 | `apiUrl(undefined, {}, 'TEAM_ACCOUNT_ID=1\nBTM_API_URL=https://abc.execute-api.ap-southeast-2.amazonaws.com\n')` | `'https://abc.execute-api.ap-southeast-2.amazonaws.com'` |
-| CL3 | `apiUrl('ftp://x', {}, null)` | `null` |
-| CL4 | `main(['pull', 'XYZ'])` | resolves `2`; one error line `pull: XYZ is not a ticket id (32 lowercase hex characters)` |
-| AU1 | `apiUrl(undefined, { BTM_API_URL: 'http://127.0.0.1:8787/' }, null)` | `'http://127.0.0.1:8787'` |
-| AU2 | `apiUrl('https://a.example.com', { BTM_API_URL: 'https://b.example.com' }, 'BTM_API_URL=https://c.example.com\n')` | `'https://a.example.com'` |
-| AU3 | `apiUrl(undefined, { BTM_API_URL: 'https://b.example.com' }, 'BTM_API_URL=https://c.example.com\n')` | `'https://b.example.com'` |
-| AU4 | `apiUrl(undefined, { BTM_API_URL: '' }, 'BTM_API_URL=https://c.example.com\r\n')` | `'https://c.example.com'` |
-| AU5 | `apiUrl(undefined, {}, 'BTM_API_URL=\n')`; `apiUrl(undefined, {}, null)` | `null`; `null` |
-| AU6 | `apiUrl('http://example.com', {}, null)` | `null` |
-| MN1 | `main(['help'])`; `main(['frob'])` | `0` with 4 log lines; `2` with the error `btm: unknown command "frob". Run: npm run btm -- help` |
-| PU1 | `pull(HERO, 'https://api.example.com', tmp, fake(200, JSON.stringify(T)))` | resolves `0`; fetch called once with `URL1`; log lines exactly: `Pulled 4bf92f3577b34da6a3ce929d0e0e4736 (POST /api/app/signin, 404 NO_SUCH_ID)`, `Wrote events/4bf92f3577b34da6a3ce929d0e0e4736.json: 1 DB call, 1 probe, instant 2026-12-17T14:30:00.000Z, TZ :UTC`, `Replay in plain Node:   npm run btm -- replay 4bf92f3577b34da6a3ce929d0e0e4736`, `Replay in Lambda (Mac): sam build --build-in-source && sam local invoke AppFn -e events/4bf92f3577b34da6a3ce929d0e0e4736.json --env-vars replay.env.json` |
-| PU2 | PU1's file `tmp/events/<HERO>.json` | text ends with `}\n`; `JSON.parse(text)` deep-equals `{ ...eventFromCapsule(S), __btm: replayBlockOf(S) }` |
-| PU3 | `fake(404, '{"code":"NO_SUCH_TICKET","message":"No such ticket. It may have been deleted."}')` | resolves `3`; error `pull: GET https://api.example.com/api/btm/tickets/4bf92f3577b34da6a3ce929d0e0e4736 returned 404 NO_SUCH_TICKET`; no `events` folder |
-| PU4 | a fetch that rejects with `new TypeError('fetch failed')` | resolves `3`; error `pull: could not reach https://api.example.com/api/btm/tickets/4bf92f3577b34da6a3ce929d0e0e4736 (TypeError)` |
-| PU5 | `fake(502, '{"message":"Internal Server Error"}')`; `fake(200, 'oops')` | `3` with `… returned 502 HTTP_502`; `3` with `… returned 200 BAD_TICKET` |
-| PU6 | T with `capsule.dbTape` = `[]`, `capsule.probes` = 2 copies of the probe, `response.code` = `null`, `response.statusCode` = 500 | log lines 1 and 2: `Pulled 4bf92f3577b34da6a3ce929d0e0e4736 (POST /api/app/signin, 500)`, `Wrote events/4bf92f3577b34da6a3ce929d0e0e4736.json: 0 DB calls, 2 probes, instant 2026-12-17T14:30:00.000Z, TZ :UTC` |
-
-**Steps:**
-- [ ] The three test files and stubs (the stubs keep the parameter names and import only the types their signatures use; `main.ts` has no entry guard yet). `npm run typecheck` and `npm run lint` pass; the new rows fail with `not implemented`. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1 of B-T13: apiUrl, main and pull tests and stubs
-Changed:
-- tools/cli/test/api-url.test.ts, main.test.ts, pull.test.ts: CL1–CL4, AU1–AU6, MN1, PU1–PU6
-- tools/cli/src/main.ts, api-url.ts, pull.ts: stubs with the 4.8 signatures
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/cli -> the new rows fail with not implemented only
-Please run:
-  git add tools/cli/src/main.ts tools/cli/src/api-url.ts tools/cli/src/pull.ts tools/cli/test/api-url.test.ts tools/cli/test/main.test.ts tools/cli/test/pull.test.ts
-  git status
-  git commit -m "test(cli): B-T13 pin apiUrl, main and pull"
-  git push -u origin b/B-T13-cli-pull
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rule 1: CL1 to CL3, AU rows pass. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 2 of B-T13: api url precedence
-Changed:
-- tools/cli/src/api-url.ts: apiUrl (rule 1)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/cli -> CL1–CL3 and AU1–AU6 pass
-Please run:
-  git add tools/cli/src/api-url.ts
-  git status
-  git commit -m "feat(cli): B-T13 api url precedence"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rule 3: PU rows pass. **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 3 of B-T13: pull writes the replay event
-Changed:
-- tools/cli/src/pull.ts: pull (rule 3)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/cli -> PU1–PU6 pass
-Please run:
-  git add tools/cli/src/pull.ts
-  git status
-  git commit -m "feat(cli): B-T13 pull writes the replay event"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rule 2: CL4, MN1 pass. **COMMIT 4. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 4 of B-T13: command parsing and exit codes
-Changed:
-- tools/cli/src/main.ts: main, help, pull branch and the entry guard (rule 2)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/cli -> CL4 and MN1 pass; npm run check -> exit 0, ℹ fail 0
-Please run:
-  git add tools/cli/src/main.ts
-  git status
-  git commit -m "feat(cli): B-T13 command parsing and exit codes"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, not the AI: open the PR "B-T13 CLI pull" by 16:55 (`gh pr create --base main --web`) with the real and mock pull output; request Sachin. Yuvraj merges it on a break or in the evening (Friday, B-C05), target 17:15. Tell Sachin when it merges (his A-T13b Finch smoke test needs it).
-
-**Done when:**
-- `npm run check` exits 0; CL1 to CL4, AU1 to AU6, MN1, PU1 to PU6 pass.
-- Real (you run these two checks, never the AI): `npm run btm -- pull <a live hero ref on btm-b or btm-a>` → the four lines; `Get-Content events\<ref>.json -TotalCount 3` shows `{`, `  "version": "2.0",`, `  "routeKey": "POST /api/app/signin",`. `git status` shows nothing new (`events/*.json` is git-ignored).
-- Mock (you run this, never the AI; `npm run mock` running in a second terminal): `npm run btm -- pull 4bf92f3577b34da6a3ce929d0e0e4736 --api http://127.0.0.1:8787` → the four hero lines of PU1.
-- If the arguments after `--` do not reach the CLI (it prints the help or `no API URL` although you passed `pull` and `--api`), run the same line with `npm.cmd` instead of `npm` (START-HERE 4). Unverified: whether PowerShell's `npm` passes the arguments after `--` on every npm version; `npm.cmd` is the fallback.
-
-**Do NOT:** print the ticket body or a stand-in; write anywhere but `events/`; use `npx btm`; exit the process anywhere but the guarded last statement.
-
-**If stuck (after 2 failed attempts):** a test run ends early with no summary: something exited the process on import; check the entry guard. `import.meta.main` is a type error: use the `realpathSync` fallback of rule 2. PU2 differs: compare with the 8.5 JSON in CONTRACTS; the usual cause is a missing `__btm` or `body` written as an object instead of a string. npm prints `Unknown cli config "--api"` (the pull ignored your `--api`): PowerShell dropped the `--` before npm saw it; run the same line with `npm.cmd` instead of `npm` (START-HERE 4). Unverified: whether `npm.ps1` keeps `--` in Samarth's PowerShell (npm 11.19.1's `npm.ps1` re-reads the typed line to keep it); `npm.cmd` is the fallback.
-
-**Prompt for your AI (paste as is):**
-
-```text
-Task B-T13 from docs/PLAN-B-frontend.md (card "B-T13: CLI pull").
-Read AGENTS.md and the "Global constraints" section of docs/PLAN-B-frontend.md (no .github/instructions file covers tools/cli). Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.5, 2.4, 2.5, 3.1, 3.5, 3.9, 3.12 (TRACE_ID_RE), 4.3 (event.ts), 4.8, 7.4 (.env.local), 8.4 and 8.5. Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on tools/cli/package.json (its typecheck and test scripts; never edit it), eventFromCapsule and replayBlockOf from @btm/replay, and TRACE_ID_RE from @btm/shared.
-Touch only the files in the card's "Files" list. Print exactly the card's lines; errors go to console.error.
-First write the test files and stubs (they keep the parameter names; unused parameters pass lint, CONTRACTS 2.4); run npm test -w @btm/cli and show the failures.
-Then do one checkpoint at a time, in the order of the card's Steps. No network in tests: use the fake fetch. No new packages.
-Before each checkpoint, run npm run typecheck, npm run lint and npm test -w @btm/cli, show the output, and put each result on the Checked line.
-At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
-Run only git status, diff, log, show, grep and ls-files, Select-String, and the npm scripts this card lists. Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28). Never run any other network, account or AWS command, and never npm run btm: print it for me.
-Never run npm run dev or npm run mock; I run them in a second terminal.
-At the end list the real and mock pull checks for me and draft the PR description.
-If the same error survives 2 attempts, stop and post the R44 summary.
-```
-
-### B-T14: CLI `replay` in plain Node (Fri 17:15–18:00 and 19:00–19:45 · ~90 min · PR title "B-T14 CLI replay")
-
-**Why:** the Windows-friendly half of plan §2.1 step 6: `npm run btm -- replay <ref>` reproduces the bug in plain Node on any OS, no containers. The video's laptop scene and the README's "Replay on your laptop" depend on it.
-
-**Before you start:** A-T01b (`runReplay`, `formatReplayLine`, merged Thu 12:15) and Y-T05a (`app` and `btmOptions`, exported by `apps/darwaza-btm/src/handler.ts`, package `@btm/darwaza-btm`, merged Thu 15:15) are on `main`; A-T10 (the real `siteFromStack` body in `site.ts`) is due merged Fri 13:00. **Stack on `b/B-T13-cli-pull`** while B-T13's PR is open (it is due merged at 17:15; this card adds the `replay` branch to its `main.ts`): `git fetch origin`, then `git switch -c b/B-T14-cli-replay b/B-T13-cli-pull` (AGENTS R23); if B-T13 is already merged, `git switch -c b/B-T14-cli-replay origin/main` instead. Then `npm ci`. When B-T13 merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`; if the AI is waiting at a checkpoint, reply in one message: `committed. B-T13 merged`. If B-T13 is not merged at 17:30, ask Sachin in the team chat to review it at once. Part 1 before dinner: checkpoints 1 and 2. Part 2 after dinner: checkpoints 3 and 4. Open this PR only after B-T13 has merged, by 19:25; Yuvraj merges it on a break or in the evening (Friday, B-C05), target 19:45.
-- **CL5 always asserts `0`.** Never write another value, and never mark it `skip`, `only` or `todo` (R15). If A-T10 is not on `main` when you start, CL5 fails with `1` (the stub gives `@ unknown`): that is expected. Do everything else. If A-T10 is still not on `main` at 19:25, open the PR as a **draft** whose first line is `BLOCKED: CL5 waits on A-T10`, and tell Sachin. When A-T10 merges: `git fetch origin`, `git merge --no-edit origin/main`, `npm ci`, `git push` (if the AI is waiting at a checkpoint, reply in one message: `committed. A-T10 merged`); CL5 passes; mark the PR ready for review.
-
-**Files (touch only these):**
-- `tools/cli/src/replay.ts` (new), `tools/cli/src/main.ts` (the `replay` branch)
-- `tools/cli/test/replay.test.ts` (new)
-
-**Interfaces:**
-- Consumes: CONTRACTS 4.8 (replay rules, exit codes, output), 4.3 `runReplay`, `formatReplayLine`, `eventFromCapsule`, `replayBlockOf`; 3.1 `HttpApiEvent`; 3.6 `ReplayBlock`, `ReplayOutcome`; 3.12 `TRACE_ID_RE`; 4.9 AppFn `app`, `btmOptions` (from `@btm/darwaza-btm`; `app` is Darwaza's raw router from `@darwaza/api`, which throws `AppError` for 4xx); 7.4 ("Set in-process by tools"); 8.1. From the repo: `tools/cli/src/main.ts` (its `pull` branch and entry guard).
-- Produces (4.8, exact): `replay(ref, repoRoot): Promise<number>`.
-
-**Behaviour:**
-1. `ref` failing `TRACE_ID_RE` → stderr `replay: <ref> is not a ticket id (32 lowercase hex characters)` (internal choice (Samarth's; not in CONTRACTS: a choice made inside this card, not a missing contract item, so do not stop to ask about it), the same text as pull's), return 2.
-2. **The event file:** when `<repoRoot>/events/<ref>.json` does not exist → stderr `` `replay: events/${ref}.json not found. Run: npm run btm -- pull ${ref}` ``, return 2. At checkpoint 2 the function stops here with `not implemented` and keeps no file text or parsed value: a value nothing reads fails `noUnusedLocals` (CONTRACTS 2.3).
-3. **Before importing the app**, set these five `process.env` values (CONTRACTS 4.8 and 7.4): `BTM_REPLAY_ALLOWED` to `'true'`, `AWS_ENDPOINT_URL_DYNAMODB` to `'http://127.0.0.1:9'`, `AWS_REGION` to `'ap-southeast-2'`, `AWS_ACCESS_KEY_ID` to `'replay'`, `AWS_SECRET_ACCESS_KEY` to `'replay'`. Then load the app with one dynamic import of the BTM wiring package and take `app` and `btmOptions` from it, exactly: `const { app, btmOptions } = await import('@btm/darwaza-btm');`. Loading `@btm/darwaza-btm` (its entry `apps/darwaza-btm/src/handler.ts`) attaches BTM's DynamoDB middleware (replay and recorder) to Darwaza's `ddb` from `@darwaza/api/db`. Never import `app` from `@darwaza/api` directly in `replay.ts`: without the wiring module no replay middleware is attached, so Darwaza's `doc.get` goes to `http://127.0.0.1:9` and fails.
-   **Written exception: AGENTS R36's carve-out** (R36 says "no `AWS_*` variables in code or scripts"; the carve-out is the same sentence as CONTRACTS 4.8, with the values of CONTRACTS 7.4 "Set in-process by tools"): these four `AWS_*` values are dummies, set only inside this replay process, in this file; they point DynamoDB at `127.0.0.1:9`, where nothing listens, and they are never real credentials. This is not a card-versus-AGENTS conflict: do not stop for it. Nowhere else in `tools/cli` sets an `AWS_*` variable, except B-T22b's `run.ts`, which reuses this rule.
-4. Read and parse `<repoRoot>/events/<ref>.json`, with a type assertion so the `no-unsafe-*` lint rules pass; its `__btm` field is the block (the `ReplayBlock`) and the other fields are the event (the `HttpApiEvent`). Print `` `Replaying ${ref}: ${event.routeKey} at ${new Date(block.instant.timeEpoch).toISOString()} (TZ ${block.instant.tz})` ``.
-5. Run `runReplay` with `{ app, btmOptions }`, the event and the block, and keep its outcome.
-6. For `failure` and `pass`: print `` `Response: ${outcome.response.statusCode} ${outcome.response.body ?? ''}` ``, then one `` `Assumed: ${a}` `` line per assumption. For `unknown-key` and `unsupported`: no Response line.
-7. Print `formatReplayLine(outcome, block.signature)` as the last line.
-8. Return: L1 (failure with the recorded signature) → 0; failure with another signature, or pass → 1; `unknown-key`, `unsupported` → 4.
-9. `main(['replay', ref])` → `replay(ref, repoRoot)`; `main(['replay', '--browser', ref])` → stderr `replay --browser: not built yet` and 2 until B-T22b.
-
-**Tests:** `tools/cli/test/replay.test.ts`. Before each test save `BTM_REPLAY_ALLOWED`, `AWS_ENDPOINT_URL_DYNAMODB`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`; restore them after (delete the key when it was unset). `HERO` is the string `'4bf92f3577b34da6a3ce929d0e0e4736'`. `S` is the 8.1 sample: each test that uses it reads it inside the test with `readFileSync(fileURLToPath(new URL('../../../fixtures/capsules/hero.sample.json', import.meta.url)), 'utf8')` (the path is relative to `tools/cli/test/`) and parses it with a type assertion to `Capsule` (a type-only import from `@btm/shared`, CONTRACTS 2.4); never at module top level. A row that changes the capsule builds its own copy. `tmp` and `emptyTmp` are fresh folders that each test makes with `mkdtempSync(join(tmpdir(), 'btm-'))` and removes afterwards; `emptyTmp` never gets an `events/` folder. `writeEvent` is a local function in this test file (not in `test/fixtures/`), with the signature `writeEvent(root: string, capsule: Capsule): void`; it creates `root/events/` and writes to `<ref>.json` there one object with every field of `eventFromCapsule(capsule)` plus `__btm`, which holds `replayBlockOf(capsule)`, as JSON. Not a conflict: `node:fs`, `node:os`, `node:path` and `node:url` are allowed in these tests (AGENTS R4: the card names them), and a helper the card names may live in its test file.
-
-| Test | Input | Exact expected output |
-|---|---|---|
-| CL5 | `writeEvent(tmp, S)`; `replay(HERO, tmp)` | resolves `0` (assert `0`; it passes once A-T10 is on `main`, see "Before you start"); log lines: `Replaying 4bf92f3577b34da6a3ce929d0e0e4736: POST /api/app/signin at 2026-12-17T14:30:00.000Z (TZ :UTC)`, `Response: 404 {"code":"NO_SUCH_ID","message":"No account with this email"}`, `Reproduced: same signature (NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14)` |
-| CL6 | `replay(HERO, emptyTmp)` | resolves `2`; error `replay: events/4bf92f3577b34da6a3ce929d0e0e4736.json not found. Run: npm run btm -- pull 4bf92f3577b34da6a3ce929d0e0e4736` |
-| RP1 | `writeEvent(tmp, S with request.body.email = 'ashok.bhadra@example.com')`; `replay(HERO, tmp)` | resolves `1`; last line starts `Not reproduced: the request passed with status 200` |
-| RP2 | `replay('XYZ', tmp)` | `2`; error `replay: XYZ is not a ticket id (32 lowercase hex characters)` |
-| RP3 | `writeEvent(tmp, S with request.body.email = 'kiran.rao@example.com')`; `replay(HERO, tmp)` | resolves `4`; no `Response:` line; last line starts `Inconclusive: the app read a key the capture never saw (AppTable ACCT#` (RR4) |
-
-**Steps:**
-- [ ] Test file and stub (the stub keeps the parameter names and imports only the types its signature uses). `npm run typecheck` and `npm run lint` pass; the new rows fail with `not implemented`. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1 of B-T14: replay output and exit-code tests and stub
-Changed:
-- tools/cli/test/replay.test.ts: CL5, CL6, RP1–RP3
-- tools/cli/src/replay.ts: replay stub with the 4.8 signature
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/cli -> the new rows fail with not implemented only; the earlier CLI rows still pass
-Please run:
-  git add tools/cli/src/replay.ts tools/cli/test/replay.test.ts
-  git status
-  git commit -m "test(cli): B-T14 pin replay output and exit codes"
-  git push -u origin b/B-T14-cli-replay
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 1 and 2: CL6 and RP2 pass. Then dinner. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 2 of B-T14: replay checks the ref and the event file
-Changed:
-- tools/cli/src/replay.ts: ref check and the missing-file error (rules 1 and 2)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/cli -> CL6 and RP2 pass
-Please run:
-  git add tools/cli/src/replay.ts
-  git status
-  git commit -m "feat(cli): B-T14 replay checks the ref and the event file"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 3, 4, 5, 7 and 8: RP1 and RP3 pass (CL5 still fails until rule 6). These five short rules are one slice of about 35 lines, under AGENTS R25's 100-line limit; this card sets the slice, so it is not a conflict. **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 3 of B-T14: run the replay and print the result
-Changed:
-- tools/cli/src/replay.ts: the five in-process values, app import, event file, runReplay call, last line, exit codes (rules 3, 4, 5, 7 and 8)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/cli -> RP1 and RP3 pass; CL5 still fails (no Response line yet)
-Please run:
-  git add tools/cli/src/replay.ts
-  git status
-  git commit -m "feat(cli): B-T14 run the replay and print the result"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 6 and 9: CL5 passes when A-T10 is on `main` (else CL5 fails with `1` only; see Before you start). **COMMIT 4. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 4 of B-T14: response lines and the replay command
-Changed:
-- tools/cli/src/replay.ts: the Response and Assumed lines (rule 6)
-- tools/cli/src/main.ts: the replay branch (rule 9)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/cli -> CL5 passes with A-T10 on main (else fails with 1 only); npm run check -> exit 0 (with A-T10 on main), ℹ fail 0
-Please run:
-  git add tools/cli/src/replay.ts tools/cli/src/main.ts
-  git status
-  git commit -m "feat(cli): B-T14 response lines and the replay command"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, not the AI: open the PR "B-T14 CLI replay" by 19:25 (`gh pr create --base main --web`), only after B-T13 has merged, with the Windows replay line; request Sachin. Yuvraj merges it on a break or in the evening (Friday, B-C05), target 19:45 (a draft if A-T10 is still missing; see Before you start). If B-T13 is not merged by 19:25, push your branch, keep working on your next card, and open this PR as soon as B-T13 merges (AGENTS R23).
-
-**Done when:** `npm run check` exits 0 with A-T10 on `main`; CL5, CL6, RP1 to RP3 pass; on Windows (you run these, never the AI), after `npm run btm -- pull <ref>`, `npm run btm -- replay <ref>` ends with `Reproduced: same signature (NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14)` and `$LASTEXITCODE` is 0. Use a ref captured after A-T10 was deployed, on `btm-live` or on your `btm-b` after you deploy `main` with A-T10 (its ticket page shows `signin.ts:14`); an older ref ends with a different signature and exit 1. Post that line in the chat (Sachin compares it with his Finch run in A-T13b step 7). If the arguments after `--` do not reach the CLI, run the same line with `npm.cmd` instead of `npm` (START-HERE 4). Unverified: whether PowerShell's `npm` passes the arguments after `--` on every npm version; `npm.cmd` is the fallback.
-
-**Do NOT:** set these variables in your PowerShell profile, your shell or `.env.local`; set any other `AWS_*` variable or a real credential; import `@btm/darwaza-btm` or `@darwaza/api` (or any `@darwaza/api/*` subpath) with a static `import` anywhere in `tools/cli/src/replay.ts` (the only app import is the one dynamic `await import('@btm/darwaza-btm')`, after rule 3); edit anything under `darwaza/`; catch and hide a failure (`formatReplayLine` decides the text); change CL5's expected `0` or mark it `todo` or `skip`.
-
-**If stuck (after 2 failed attempts):** the replay talks to the real DynamoDB, hangs, or ends with a 500: either the import happened before rule 3 (look for a static import of `@btm/darwaza-btm` or `@darwaza/api`), or `replay.ts` took `app` from `@darwaza/api` instead of `@btm/darwaza-btm`, so BTM's replay middleware was never attached to Darwaza's `ddb`. Extra output lines: Darwaza itself never writes to stdout or stderr; lines from BTM code are hidden by A-T10's `silenceLogs`, and before A-T10 they may appear, which is fine. `Cannot find package '@btm/darwaza-btm'` or `Cannot find package '@darwaza/api'`: you (not the AI) run `git submodule status`. A line starting with `-` means `darwaza/` is not checked out: run `git submodule update --init`, then `npm ci` at the root, and try again. Otherwise run `npm ci` at the root and try again. CL5 prints `Response: 500 ...` or ends with `Not reproduced: different failure (AppError/NO_SUCH_ID @ ...`: BTM's `runReplay` (A-T01b) or `codeOfError` (Y-T01b) uses `instanceof AppError` against BTM's own class, so Darwaza's `AppError` is not recognised (BTM must check `AppError` structurally: `name`, `code` and `status`, never `instanceof`). Do not change CL5. Post that line to Sachin and Yuvraj.
-
-**Prompt for your AI (paste as is):**
-
-```text
-Task B-T14 from docs/PLAN-B-frontend.md (card "B-T14: CLI replay in plain Node").
-Read AGENTS.md and the "Global constraints" section of docs/PLAN-B-frontend.md (no .github/instructions file covers tools/cli). Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.5, 2.3, 2.4, 2.5, 3.1 (HttpApiEvent), 3.5, 3.6, 3.12 (TRACE_ID_RE), 4.3 (run-replay.ts, event.ts), 4.8, 4.9 (AppFn), 7.4 ("Set in-process by tools") and 8.1. Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on tools/cli/src/main.ts (its pull branch and entry guard), tools/cli/package.json (never edit it), runReplay, formatReplayLine, eventFromCapsule and replayBlockOf from @btm/replay, and app and btmOptions from @btm/darwaza-btm (apps/darwaza-btm/src/handler.ts), loaded with const { app, btmOptions } = await import('@btm/darwaza-btm'); after the five environment variables are set. Never import @darwaza/api directly in replay.ts, and never edit anything under darwaza/.
-Touch only the files in the card's "Files" list. Print exactly the card's lines.
-The app import must be a dynamic import after the five environment variables are set.
-Rule 3's four AWS_* dummy values are covered by AGENTS R36's carve-out (CONTRACTS 4.8 and 7.4): set them only in tools/cli/src/replay.ts, as the card says, and do not stop to ask about R36 for them.
-CL5 asserts 0. If A-T10 is not on main yet, CL5 fails with 1: leave it failing and tell me; never change it to 1, skip or todo.
-First write the test file and the replay.ts stub (it keeps the parameter names; unused parameters pass lint, CONTRACTS 2.4); run npm test -w @btm/cli and show the failures.
-Then do one checkpoint at a time, in the order of the card's Steps. No new packages.
-Before each checkpoint, run npm run typecheck, npm run lint and npm test -w @btm/cli, show the output, and put each result on the Checked line.
-At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
-Run only git status, diff, log, show, grep and ls-files, Select-String, and the npm scripts this card lists. Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28). Never run any other network, account or AWS command, and never npm run btm: print it for me.
-At the end list the Windows replay check for me and draft the PR description.
-If the same error survives 2 attempts, stop and post the R44 summary.
-```
-
 ### B-T12: "File GitHub issue" and the commit permalink (Fri 19:45–20:30 · ~45 min · PR title "B-T12 GitHub issue button")
 
 **Why:** plan §2.1 step 10 (gate S1): a developer files the ticket as a GitHub issue in one click, and the failing line opens at the deployed commit. Issues are public and permanent, so the body carries fingerprints and counts only (plan §3.4, W6).
 
 **Before you start:** B-T09b and B-T10 merged (due by 12:30 and 13:00; the Delete now button sits beside the issue link). A-T12 (`permalink`) is due merged at 18:00. Branch: `git fetch origin`, then `git switch -c b/B-T12-issue-button origin/main` (AGENTS R23), then `npm ci`. Open the PR by 20:10; Yuvraj merges it on a break or in the evening (Friday, B-C05), target 20:30 (F2 needs it).
-- **If A-T12 is not merged at 19:45:** swap this card with B-T15: do B-T15 now and this card at 21:30 (the same 45 minutes; then the PR opens by 22:10 and Yuvraj merges it, target 22:30, F2). If A-T12 is still not merged at 21:30: do checkpoint 1 (it does not need `permalink`) and ask Sachin in the team chat; when A-T12 merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`; if the AI is waiting at a checkpoint, reply in one message: `committed. A-T12 merged`.
+- **If A-T12 is not merged at 19:45:** do this card at 21:30 instead (the same 45 minutes; then the PR opens by 22:10 and Yuvraj merges it, target 22:30, F2). If A-T12 is still not merged at 21:30: do checkpoint 1 (it does not need `permalink`) and ask Sachin in the team chat; when A-T12 merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`; if the AI is waiting at a checkpoint, reply in one message: `committed. A-T12 merged`.
 
 **Files (touch only these):**
 - `apps/web/src/issue-url.ts` (new), `apps/web/test/issue-url.test.ts` (new; the cut step below may delete row UX4 and its `Step` type import)
@@ -3266,7 +1857,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] Rule 4, the length limit: UX4 passes. **Cut first if late:** if this checkpoint is not green by 20:00 (22:00 if this card was swapped with B-T15), do the cut step below instead. **COMMIT 4. AI stops here: summary + commit message; you commit and push; reply committed.**
+- [ ] Rule 4, the length limit: UX4 passes. **Cut first if late:** if this checkpoint is not green by 20:00 (22:00 if this card moved to 21:30), do the cut step below instead. **COMMIT 4. AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
 CHECKPOINT 4 of B-T12: issue url length limit
 Changed:
@@ -3280,8 +1871,8 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] **Cut step, only if checkpoint 4 is not green by 20:00 (22:00 if swapped with B-T15), in its place. Card-directed test change:** you run `git restore apps/web/src/issue-url.ts` to drop the unfinished rule 4 edits and write `cut UX4` to the AI; the AI deletes row UX4, and only that row, from `apps/web/test/issue-url.test.ts`, together with `Step` in that file's type-only import from `@btm/shared` (only UX4 uses it; an unused import fails `npm run typecheck` and `npm run lint`), runs the same checks (`npm run check` must exit 0), and posts CHECKPOINT 4 with the title `UX4 cut until the length limit lands`, `Changed: - apps/web/test/issue-url.test.ts: UX4 deleted (card-directed test change)`, the Checked line filled in, and `git add apps/web/test/issue-url.test.ts`; the commit message is `test(web): B-T12 drop UX4 until the length limit lands`. Then you open the PR and say in it that rule 4 and UX4 follow in `b/B-T12-fix-issue-length`, in Saturday's 10:30–11:00 fix slot (B-C08): rule 4 plus row UX4 exactly as this card writes them.
-- [ ] You, not the AI: open the PR "B-T12 GitHub issue button" by 20:10, or 22:10 if swapped with B-T15 (`gh pr create --base main --web`), with the browser check; request Sachin. Yuvraj merges it on a break or in the evening (Friday, B-C05), target 20:30, or 22:30 if swapped (F2).
+- [ ] **Cut step, only if checkpoint 4 is not green by 20:00 (22:00 if moved to 21:30), in its place. Card-directed test change:** you run `git restore apps/web/src/issue-url.ts` to drop the unfinished rule 4 edits and write `cut UX4` to the AI; the AI deletes row UX4, and only that row, from `apps/web/test/issue-url.test.ts`, together with `Step` in that file's type-only import from `@btm/shared` (only UX4 uses it; an unused import fails `npm run typecheck` and `npm run lint`), runs the same checks (`npm run check` must exit 0), and posts CHECKPOINT 4 with the title `UX4 cut until the length limit lands`, `Changed: - apps/web/test/issue-url.test.ts: UX4 deleted (card-directed test change)`, the Checked line filled in, and `git add apps/web/test/issue-url.test.ts`; the commit message is `test(web): B-T12 drop UX4 until the length limit lands`. Then you open the PR and say in it that rule 4 and UX4 follow in `b/B-T12-fix-issue-length`, in Saturday's 10:30–11:00 fix slot (B-C08): rule 4 plus row UX4 exactly as this card writes them.
+- [ ] You, not the AI: open the PR "B-T12 GitHub issue button" by 20:10, or 22:10 if moved to 21:30 (`gh pr create --base main --web`), with the browser check; request Sachin. Yuvraj merges it on a break or in the evening (Friday, B-C05), target 20:30, or 22:30 if moved (F2).
 
 **Done when:** `npm run check` exits 0; U1 to U3 and UX1 to UX7 pass (UX4 only if checkpoint 4 was done). Mock check (you run these, never the AI: a freshly restarted `npm run mock` in one terminal; in a second terminal `$env:BTM_API_URL = "http://127.0.0.1:8787"`, then `npm run dev`): on `http://localhost:5173/#/ticket/4bf92f3577b34da6a3ce929d0e0e4736`, **File GitHub issue** opens GitHub's "New issue" form in a new tab with the title `BTM: NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14` and the BODY1 text (with the repo `Yuvii2109/darwaza`, because `GITHUB_REPO` is `Yuvii2109/darwaza`, so the form is `https://github.com/Yuvii2109/darwaza/issues/new?...`; and with `http://localhost:5173/` as the page). If GitHub says issues are turned off for that repo, tell Yuvraj (he turns on Issues in the Settings of `Yuvii2109/darwaza`). **Close that tab without submitting.** `3f9c2e1 ↗` opens `https://github.com/Yuvii2109/darwaza/blob/3f9c2e1…/apps/darwaza-api/src/auth/signin.ts#L14` (404 on GitHub is expected for the sample sha; a real ticket on `btm-a` after A-T10 opens line 14 of Darwaza's `signin.ts`).
 
@@ -3312,117 +1903,14 @@ If the same error survives 2 attempts, stop and post the R44 summary.
 
 Plan §8 Friday gives you the web build on `btm-live`. Sachin deploys the stack itself (A-T13a); you never run `npm run deploy` on `btm-live` (R32).
 
-- [ ] Wait for Sachin's `Deployed btm-live at <sha>` in the chat (A-T13a step 3; due by 20:30). A line that ends in `(no CDN yet)` is not the signal: Sachin posts it when B-T11a or B-T11b is not merged yet. Wait for the plain `Deployed btm-live at <sha>` line, which he posts after he redeploys with the CDN block. Meanwhile start B-T15 (the README needs no deploy). Not posted at 20:45: ask Sachin in the team chat and keep working on B-T15. Still not posted at 21:45: post `F2 (web): waiting for btm-live` and go on with B-T15; with no deploy by 22:30, F2 counts as failed (the Post step below).
-- [ ] In your normal clone (if you started B-T15 while waiting, commit at its next checkpoint first, so the tree is clean): `git switch main`, `git pull`, `npm ci`; `git status` clean; `git rev-parse HEAD` = Sachin's `<sha>` (if not, `git pull` and `npm ci` again, or ask which commit he deployed). If you started B-T15, switch back to `b/B-T15-readme` afterwards and run `npm ci` before you go on with it.
+- [ ] Wait for Sachin's `Deployed btm-live at <sha>` in the chat (A-T13a step 3; due by 20:30). A line that ends in `(no CDN yet)` is not the signal: Sachin posts it when B-T11a or B-T11b is not merged yet. Wait for the plain `Deployed btm-live at <sha>` line, which he posts after he redeploys with the CDN block. Not posted at 20:45: ask Sachin in the team chat. Still not posted at 21:45: post `F2 (web): waiting for btm-live`; with no deploy by 22:30, F2 counts as failed (the Post step below).
+- [ ] In your normal clone: `git switch main`, `git pull`, `npm ci`; `git status` clean; `git rev-parse HEAD` = Sachin's `<sha>` (if not, `git pull` and `npm ci` again, or ask which commit he deployed).
 - [ ] `npm run deploy-web -- --stack btm-live` → `Web deployed: https://<id>.cloudfront.net`. If it fails for 30 minutes, Sachin runs it from his fresh clone (A-T13a step 5); you send him the error line. If the arguments after `--` do not reach the script (it complains about a missing or other stack instead of `btm-live`), run the same line with `npm.cmd` instead of `npm` (START-HERE 4). Unverified: whether PowerShell's `npm` passes the arguments after `--` on every npm version; `npm.cmd` is the fallback.
-- [ ] The `deploy-web` line above is DW6 (B-T11b). Run CDN5 (B-T11a): its `describe-stacks` command on `btm-live` lists `WebBucketName`, `DistributionId` and `WebUrl`. Then B-T11b's Done-when checks on `WebUrl` (200 and `text/html` on `/`, a JavaScript type on one asset, no console error). Invalidation can take a few minutes: retry before calling it a failure.
+- [ ] The `deploy-web` line above must end with `Web deployed: https://<id>.cloudfront.net`. Run `aws cloudformation describe-stacks --profile btm --stack-name btm-live --query "Stacks[0].Outputs[].OutputKey"`: it lists `WebBucketName`, `DistributionId` and `WebUrl`. Then open `WebUrl` in an InPrivate window → the Darwaza landing page, DevTools Console has no errors; `curl.exe -sI "<WebUrl>/"` shows `200` and `content-type: text/html`; one `.js` file under `/assets/` shows `content-type: text/javascript` or `application/javascript`. A blank page with "MIME type of text/plain" in the console: PowerShell as administrator, `Set-ItemProperty -Path "Registry::HKEY_CLASSES_ROOT\.js" -Name "Content Type" -Value "text/javascript"`, then run `npm run deploy-web -- --stack btm-live` again. Invalidation can take a few minutes: retry before calling it a failure.
 - [ ] **F2, with Sachin on a call, twice, each in a new signed-out InPrivate window on `WebUrl`** (A-T13b step 6): sign up `test.user@example.com` (409 is fine on the second run); sign in `Test.User@Example.com` → `No account with this email`; the consent preview has no real email; **Send to developers**; **Open the developer's ticket** shows steps, fingerprint, stand-ins, tape, probe and `signin.ts:14`; **Find causes** fills the table; **Delete now** → the 404 view. Make a third, undeleted ticket and give Sachin its ref (A-T13b step 7).
 - [ ] Post: `Web deployed: <WebUrl>` and `F2 (web): pass` or `F2 (web): fail: <one line>`. If F2 fails at 22:30, plan §8: all three work on MVP-core Sat 09:00–11:00, S1 moves to 13:00, stretch items 4 to 7 are cut.
 
 **Done when:** the web build is live from the same commit as the stack, and the F2 line is in the chat.
-
-### B-T15: README skeleton and bug provenance (Fri 21:30–22:30 · ~60 min · PR title "B-T15 README skeleton")
-
-**Why:** plan §8 Friday and §11. Judges read the README first; every later section (B-T23, A-T25a, A-T25b) fills a heading that exists from tonight. The provenance table shows that each of Darwaza's six deliberate bugs (listed in Darwaza's own `docs/BUGS.md`) copies a mistake real users reported in public. Never write in README.md or docs/bug-provenance.md that the bugs are "not planted" or accidental.
-
-**Before you start:** B-C06 done, or waiting on Sachin (B-C06 says to start this card while you wait). Branch: `git fetch origin`, then `git switch -c b/B-T15-readme origin/main` (AGENTS R23), then `npm ci`. This is a docs-only card: no tests, two `docs(...)` commits; a card whose own COMMIT 1 is `docs` starts with that commit (AGENTS R25 item 1, REVIEW-CHECKLIST 6), so this is not a conflict. Open the PR by 22:30; it must merge by Sat 09:00.
-- **If F2 needs a fix** (B-C06): do the fix first. Then write `rule 1 only` to the AI: it does rule 1 and stops after CHECKPOINT 1; you check RM1 and RM3 on `README.md` and open the PR by 22:30 with the line `Rule 2 (docs/bug-provenance.md) follows in b/B-T15-fix-provenance.` Rule 2 then goes on `b/B-T15-fix-provenance` (`git fetch origin`, `git switch -c b/B-T15-fix-provenance origin/main`, `npm ci`) in Saturday's 10:30–11:00 fix slot (B-C08): paste this card's prompt and write `rule 2 only`; its first push is `git push -u origin b/B-T15-fix-provenance`. Open its PR "B-T15 fix provenance" (`gh pr create --base main --web`) as soon as CHECKPOINT 2 is committed; it does not gate S1 and must merge before B-T23 starts (20:00, or 21:10 if B-T22b is kept).
-- **If the `WebUrl` is not known yet** (B-C06 still waiting, or this card swapped with B-T12 to 19:45): the AI writes the line as `Live: <WebUrl>` exactly. Give it the URL as soon as B-C06 posts it; it fills the line in at its next checkpoint, and `README.md` then joins that checkpoint's Changed and `git add` lines. If no checkpoint is left, B-T23 fills it in.
-
-**Files (touch only these):** `README.md` (root), `docs/bug-provenance.md` (new).
-
-**Interfaces:** consumes the facts copied into rules 1 and 2 (the judge steps of plan §11 item 2 and the report links of plan §6.3); CONTRACTS 1.4 (README: each person edits only their own sections), the BTM repo slug `Yuvii2109/bug-time-machine` for the badge (it is NOT `GITHUB_REPO`, which is `Yuvii2109/darwaza`), 4.8 (commands), 5.3.11 (bug titles); the `WebUrl` from B-C06.
-
-**Behaviour:**
-1. **`README.md` skeleton**, these headings in this order (plan §11), each followed by the content named here (if a root `README.md` already exists, this replaces its content):
-   1. `# Bug Time Machine`, then the line `Re-run your users' bugs, with fake values that still break the same way. Built on AWS.`, then `Live: <WebUrl>` (the real `https://<id>.cloudfront.net` from B-C06; see Before you start if it is not known yet), `Video:` (added Sunday by Yuvraj) and the CI badge `![ci](https://github.com/Yuvii2109/bug-time-machine/actions/workflows/ci.yml/badge.svg)` (the BTM repo). Never use `GITHUB_REPO` here: it is `Yuvii2109/darwaza`, and that badge would silently show Darwaza's CI.
-   2. `## Judge this in 90 seconds`: these five numbered steps, word for word (plan §11 item 2), as a Markdown numbered list in README.md (the fence below only shows the exact text; do not copy the fence):
-      ```text
-      1. Open the live URL. Sign up with a made-up lowercase email, e.g. `test.user@example.com`. "Already registered" is fine.
-      2. Sign in as `Test.User@Example.com`. You get "No account".
-      3. The consent preview shows what developers get: no real email anywhere. Click **Send to developers**, then "Open the developer's ticket".
-      4. Click "Find causes" to see the table.
-      5. Optional: the "Crash it yourself" playground (one card per built bug).
-      ```
-   3. `## The problem`, `## Architecture`, `## Privacy design`, `## How "possible causes" works`: each with one HTML comment line naming its writer: `<!-- B-T23 (Samarth): problem and comparison -->`, `<!-- B-T23 (Samarth): diagram; A-T25a (Sachin): service table -->`, `<!-- A-T25a (Sachin) -->`, `<!-- A-T25b (Sachin) -->`.
-   4. `## Bug provenance`: one sentence `Each bug is the same line or the same class of mistake as a public report. Details: [docs/bug-provenance.md](docs/bug-provenance.md).` and the short table `| # | Bug | Reports | How close |` with row 1 now: `1`; `#1 Capital letters in the email: 'No account'` (its 5.3.11 title); the three #1 links of rule 2 as Markdown links named `supabase/auth-js#435`, `danilop/LambdAuth#31` and `Reactive-Resume#1740`; `same class`. Rows for other bugs are added by B-T23 once BTM shows them live and they pass S2 (all six bugs already exist in Darwaza).
-   5. `## Replay on your laptop`: exactly three commands, each on its own line, with `<ref>` (the commands of the 4.8 hero example; no other line): `npm run btm -- pull <ref>`, `npm run btm -- replay <ref>` (any OS, plain Node), and `sam build --build-in-source && sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json` (Mac or Linux with Finch).
-   6. `## Add it to your app`: `<!-- B-T23 (Samarth): the three install lines -->`.
-   7. `## Honesty / Known limits`: `<!-- A-T25a (Sachin) -->`. `## Cost so far`: `<!-- A-T25b (Sachin) -->`. (These are the section names of plan §11 and CONTRACTS 10.2, so A-T25a and A-T25b find them.)
-   8. `## AI tools used`: only the comment line `<!-- JOB-README (Yuvraj, Sun 17:00): AI tools table (plan §11 item 12) and the research line (item 13) -->`. Yuvraj writes that table and the Darwaza disclosure line (Darwaza built Dec 9–16 by Yuvraj with Claude Code in its own repo, tag `pre-event-2026-12-16`; all BTM code and every integration line written Dec 17–20; `demo/fixed` made at the event) on Sunday (PLAN-Y JOB-README), so you do not write them here. Your row there names Gemini 4 Hydrogen (very high reasoning) in Google Antigravity and GPT Luna 6.x in GitHub Copilot, on Pro plans we already own; you check it when he asks.
-   9. `## Who built what`: a table `| Who | Built |` with three rows: `Yuvraj` → `capture (withTimeMachine), AWS plumbing, deploy scripts, CloudWatch privacy proof; the Darwaza demo app, built Dec 9–16 before the event with Claude Code in its own repo (tag pre-event-2026-12-16)`; `Sachin` → `stand-in engine, causes engine, AnalyzeFn, Bedrock wording, the live stack`; `Samarth` → `browser SDK, BTM web shell around the Darwaza UI, consent preview, ticket page, CloudFront hosting, CLI`. PR links are added in B-C15.
-   10. Last line: `License: MIT`.
-2. **`docs/bug-provenance.md`**: title `# Bug provenance`, one table with the columns `| # | Our bug | Upstream reports | Upstream code or behaviour | Upstream fix | How close |` and six rows, with exactly these links (from plan §6.3; each as a Markdown link named as here); `Our bug` is the bug's 5.3.11 title:
-   - #1 → reports supabase/auth-js#435 `https://github.com/supabase/auth-js/issues/435`, danilop/LambdAuth#31 `https://github.com/danilop/LambdAuth/issues/31`, Reactive-Resume#1740 `https://github.com/reactive-resume/reactive-resume/issues/1740`; behaviour "email compared with different casing on two paths"; how close `same class`.
-   - #2 → actualbudget/actual#6794 `https://github.com/actualbudget/actual/issues/6794` (fix: PR #6795 `https://github.com/actualbudget/actual/pull/6795`), CiviCRM CRM-17647 `https://issues.civicrm.org/jira/browse/CRM-17647`; behaviour "`parseFloat` of a grouped number"; `same class`.
-   - #3 → react-big-scheduler#268 `https://github.com/StephenChou1017/react-big-scheduler/issues/268`, SO 10830357 `https://stackoverflow.com/questions/10830357/javascript-toisostring-ignores-timezone-offset`, react-datepicker#1018 `https://github.com/Hacker0x01/react-datepicker/issues/1018`; behaviour "`toISOString()` date used as the local date"; `same class`.
-   - #4 → Rocket.Chat#26365 `https://github.com/RocketChat/Rocket.Chat/issues/26365` (fixed by #26652; no link given), wekan#1703 `https://github.com/wekan/wekan/issues/1703`; behaviour "imported rows lack a field new code assumes"; `same line`.
-   - #5 → stenciljs/core#6643 `https://github.com/stenciljs/core/issues/6643`, medplum#5160 `https://github.com/medplum/medplum/issues/5160`, SO 23223718 `https://stackoverflow.com/questions/23223718/failed-to-execute-btoa-on-window-the-string-to-be-encoded-contains-characte`, backstage#4276 `https://github.com/backstage/backstage/issues/4276`; behaviour "`btoa(JSON.stringify(...))` on text above U+00FF"; `same line`.
-   - #6 → disposable-email-domains#980 `https://github.com/ivolo/disposable-email-domains/issues/980` and #993 `https://github.com/ivolo/disposable-email-domains/issues/993`, the Figma forum thread `https://forum.figma.com/report-a-problem-6/false-positive-domain-block-signups-from-this-email-domain-are-forbidden-for-zamana-com-legitimate-corporate-domain-56448`; behaviour "`disposable.includes(domain)` on a stale list"; `same line`.
-   - **Upstream fix column:** fill it only from what you read in each linked thread tonight. Where the thread links no fix, write `no fix linked in the report`. Never guess.
-   - The table has exactly these six columns and keeps all six rows; it has no `Built` column. After S2, B-T23 adds one line below the table, `Shown live with BTM: #1, #<n>, …`, and B-C15 keeps that line correct. B-T23 and B-C15 use this exact text.
-   - Right below the table, one line: `Where each bug lives in Darwaza: https://github.com/Yuvii2109/darwaza/blob/619c1d80cf2df67ee763d3699155ec40bcad1699/docs/BUGS.md` (Darwaza's own list of its six bugs, at the pinned commit).
-3. No real person's data, no employer, no account id, and no email address except the two of the judge steps, `test.user@example.com` and `Test.User@Example.com` (none of the fictional persona's).
-
-**Checks** (by hand):
-
-| Check | Input | Exact expected output |
-|---|---|---|
-| RM1 | GitHub's rendered `README.md` on your branch | 13 headings (1 `#`, 12 `##`) in the order of rule 1; the badge renders (after merge) |
-| RM2 | every link in `docs/bug-provenance.md` | opens the named report (click each once) |
-| RM3 | `Select-String -Path README.md, docs/bug-provenance.md -Pattern "@"` | only `@example.com` and `@Example.com` addresses |
-
-**Steps:**
-- [ ] Rule 1 (a `docs` first commit; see Before you start). **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 1 of B-T15: README skeleton with the judge path
-Changed:
-- README.md: the rule 1 headings, lines and placeholder comments, in order
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0 (no code changed); checked by reading against rule 1; you check RM1 on GitHub after the push
-Please run:
-  git add README.md
-  git status
-  git commit -m "docs(readme): B-T15 README skeleton with the judge path"
-  git push -u origin b/B-T15-readme
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] Rules 2 and 3; RM1 to RM3. **COMMIT 2. AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 2 of B-T15: bug provenance table
-Changed:
-- docs/bug-provenance.md: the rule 2 table with six rows (Upstream fix cells left for you)
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0 (no code changed); RM3 Select-String -Path README.md, docs/bug-provenance.md -Pattern "@" -> only @example.com and @Example.com addresses; you check RM1 and RM2 by hand
-Please run:
-  git add docs/bug-provenance.md
-  git status
-  git commit -m "docs(docs): B-T15 bug provenance table"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] You, not the AI: open the PR "B-T15 README skeleton" by 22:30 (`gh pr create --base main --web`); request Sachin. He approves tomorrow morning if he is busy with F2; it must merge by Sat 09:00.
-
-**Done when:** RM1 to RM3 pass; the PR is open by 22:30 and merged by Sat 09:00.
-
-**Do NOT:** invent an upstream fix, a star count or a quote; write marketing words ("revolutionary", "seamless"); describe features that are not built yet as if they work.
-
-**If stuck (after 2 failed attempts):** a link is dead: keep the row, write `(link no longer opens on Dec 18)` after it, and tell Yuvraj on Saturday.
-
-**Prompt for your AI (paste as is):**
-
-```text
-Task B-T15 from docs/PLAN-B-frontend.md (card "B-T15: README skeleton and bug provenance").
-Read AGENTS.md and the "Global constraints" section of docs/PLAN-B-frontend.md (no .github/instructions file covers README.md or docs/). Then read docs/CONTRACTS.md section 0 and sections 1.4 (README.md row), 2.4, 4.8 (the pull and replay commands) and 5.3.11 (the bug titles). Open another section of docs/CONTRACTS.md only if this card names it.
-The card builds on the root README.md if one exists. For the CI badge use only the BTM repo slug Yuvii2109/bug-time-machine, as the card gives it; never use GITHUB_REPO (it is Yuvii2109/darwaza, the Darwaza repo). Never write that the bugs are "not planted" or accidental: Darwaza carries its six bugs on purpose.
-plan.md is not in the repo: every step, fact and link you need is written in the card. Use only those; never add a link, a fix, a star count or a quote the card does not give, and leave the "Upstream fix" cells for me to fill from the threads.
-Touch only README.md and docs/bug-provenance.md. Write exactly the headings, lines and table columns the card gives, in its order. Plain, short sentences; no marketing words.
-If I write "rule 1 only", do rule 1 and stop after CHECKPOINT 1. If I write "rule 2 only", do only rule 2 and post CHECKPOINT 2.
-Before each checkpoint, run npm run typecheck and npm run lint (this card changes no code; both must still exit 0) and, before CHECKPOINT 2, the RM3 Select-String line; show the output and put each result on the Checked line.
-At each COMMIT step post the card's CHECKPOINT block filled in (AGENTS R27), then stop and wait for "committed".
-Run only git status, diff, log, show, grep and ls-files, Select-String, and the npm scripts this card lists. Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28). Never run any other network, account or AWS command.
-At the end draft the PR description.
-```
 
 ### B-C07: Saturday standup and Yuvraj's audit (Sat 08:30–09:00 · ~30 min · no PR)
 
@@ -3574,7 +2062,6 @@ If the same error survives 2 attempts, stop and post the R44 summary.
 - [ ] No screenshot that shows notifications, contacts or anything personal.
 - [ ] **10:30–11:00 fixes:** branch: `git fetch origin`, then `git switch -c b/B-C08-fix-mobile origin/main` (AGENTS R23), then `npm ci`. Touch only `apps/web/src/styles.css`, and only with selectors that match BTM's own elements. For example: `[data-testid="causes-table"]` made a horizontally scrollable block; BTM's own buttons and links (ticket page, playground, consent dialog, `[data-testid="app-report"]`) at least 44 px tall; the consent dialog at most 90% of the screen height, scrolling inside itself. Never use a bare `button`, `a`, `input` or `select` selector, a `.darwaza ...` selector, or a selector for a Darwaza test id (the list in `darwaza/docs/SEAMS.md`, for example `landing-signin`, `signin-submit`). One commit per fix, `fix(web): B-C08 <what>`, each after `npm run check` exits 0. Open the PR "B-C08 mobile fixes" by 10:40 (`gh pr create --base main --web`); Yuvraj or Sachin approves; it must merge by 11:00 (S1). After the merge: `git switch main`, `git pull`, `npm ci`, `npm run deploy-web -- --stack btm-live` again (if the arguments after `--` do not reach the script, use `npm.cmd`, START-HERE 4).
 - [ ] **Only if B-T12's length limit was cut on Friday:** in the same slot, right after the mobile-fixes PR is open, run `git fetch origin`, then `git switch -c b/B-T12-fix-issue-length origin/main` (AGENTS R23), then `npm ci`. Paste B-T12's prompt and write `restore UX4, then rule 4 only`. The AI restores row UX4 (commit `test(web): B-T12 restore UX4`; its first push is `git push -u origin b/B-T12-fix-issue-length`), then writes rule 4 of B-T12, the length limit (commit `feat(web): B-T12 issue url length limit`), both exactly as B-T12 writes them. Open the PR "B-T12 fix issue length" by 10:50 (`gh pr create --base main --web`); Yuvraj or Sachin approves. It does not gate S1 (the hero issue link works without the length limit, UX1), so it must merge by 11:45, during B-T17. After the merge: `git switch main`, `git pull`, `npm ci`, `npm run deploy-web -- --stack btm-live` again.
-- [ ] The same slot also takes B-T15's rule 2 (only if it was deferred), on its own branch, as B-T15 says. Order: the mobile fixes first, then B-T12's length limit, then B-T15's rule 2.
 
 **Done when:** the five checks pass on the phone, or the fixes are merged and re-checked.
 
@@ -3895,7 +2382,7 @@ The live run (btm-a, after A-T18 and Y-T15, about 18:00) happens at B-C10.
 
 **Why:** judges "crash it yourself" from one page; each card links a pinned ticket that cannot be deleted and outlives the 7-day TTL (6.2 rules 3 and 4). This card serves the pinned cards; the pin script that writes them is B-T21c, and B-C11 (you) pins on `btm-live` tonight with it.
 
-**Before you start:** S1 called. This card works only in `services/btm-api`, so it does not wait for B-T20. Branch: `git fetch origin`, then `git switch -c b/B-T21a-playground-route origin/main` (AGENTS R23), then `npm ci`. Open the PR by 15:55; it must merge by 16:15 (B-T21b's live check, B-T21c and B-C11 need it).
+**Before you start:** S1 called; B-T06b (Yuvraj) merged. This card works only in `services/btm-api`, so it does not wait for B-T20. Branch: `git fetch origin`, then `git switch -c b/B-T21a-playground-route origin/main` (AGENTS R23), then `npm ci`. Open the PR by 15:55; it must merge by 16:15 (B-T21b's live check, B-T21c and B-C11 need it).
 - Y-T13 also adds a `ROUTES` line to `services/btm-api/src/handler.ts` (~15:45). If your PR then shows a conflict, you run `git fetch origin` and `git merge --no-edit origin/main` on this branch; on a conflict in `handler.ts` keep both lines (REPO-SETUP 6.8), then `npm ci` and `npm run check`, then `git push`. If the AI is waiting at a checkpoint, reply in one message: `committed. Y-T13 merged`.
 
 **Files (touch only these):**
@@ -4122,7 +2609,7 @@ If the same error survives 2 attempts, stop and post the R44 summary.
 
 **Why:** `npm run btm -- replay --browser <ref>` re-runs the user's steps in a real browser with the stand-in values, so a judge sees the same 404 on screen. This part turns an episode into Playwright lines; part 2 runs them.
 
-**Before you start:** S1 called. This card does not depend on B-T21b (it works only in `tools/cli`), so it does not wait for it. Branch: `git fetch origin`, then `git switch -c b/B-T22a-spec-generator origin/main` (AGENTS R23), then `npm ci`. Open the PR by 17:40; it must merge by 18:00 (S2 decides B-T22b on it).
+**Before you start:** S1 called; B-T13 (Yuvraj) merged. This card does not depend on B-T21b (it works only in `tools/cli`), so it does not wait for it. Branch: `git fetch origin`, then `git switch -c b/B-T22a-spec-generator origin/main` (AGENTS R23), then `npm ci`. Open the PR by 17:40; it must merge by 18:00 (S2 decides B-T22b on it).
 
 **Files (touch only these):**
 - `tools/cli/src/browser/generate.ts` (new), `tools/cli/test/generate.test.ts` (new)
@@ -4259,7 +2746,7 @@ If the same error survives 2 attempts, stop and post the R44 summary.
 
 **Why:** the last line of 4.8: `Browser replay: saw <status> on <METHOD> <route> (recorded <status>).` with the browser visibly filling in the stand-in and getting the same 404.
 
-**Before you start:** B-T22a green at S2. **The Playwright package changes `package-lock.json`, a protected path:** ask Yuvraj for his OK in the S2 call (18:00); the PR needs his approval (REPO-SETUP 6.5). No OK: this card is cut, and B-T21c runs 19:20–20:00. The card has two parts: **18:20–19:00** the install and COMMIT 1; 19:00–19:20 the storyboard call; **from 19:20** COMMIT 2 onwards.
+**Before you start:** B-T22a green at S2; B-T14 (Yuvraj) merged. **The Playwright package changes `package-lock.json`, a protected path:** ask Yuvraj for his OK in the S2 call (18:00); the PR needs his approval (REPO-SETUP 6.5). No OK: this card is cut, and B-T21c runs 19:20–20:00. The card has two parts: **18:20–19:00** the install and COMMIT 1; 19:00–19:20 the storyboard call; **from 19:20** COMMIT 2 onwards.
 - Branch at 18:20 (if bug #4 was cut at S2, first open B-C10's cut-bugs PR, by 18:40, then branch; cuts of #2, #3, #5 or #6 need no PR). If B-T22a is merged: `git fetch origin`, then `git switch -c b/B-T22b-browser-run origin/main` (AGENTS R23), then `npm ci`. If its PR is still open, **Stack on `b/B-T22a-spec-generator`**: `git fetch origin`, then `git switch -c b/B-T22b-browser-run b/B-T22a-spec-generator`, then `npm ci`; when B-T22a merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then `git push`; if the AI is waiting at a checkpoint, reply in one message: `committed. B-T22a merged`. Open this PR only after B-T22a has merged.
 - The install (you, not the AI): `npm install -D -w @btm/cli @playwright/test@1.65.2 --save-exact`, then `npx playwright install chromium` (free download, about 150 MB).
 - Open the PR by 20:10; it must merge by 20:30. Stop at 20:30 whatever the state: B-T21c starts.
@@ -4504,7 +2991,7 @@ If the same error survives 2 attempts, stop and post the R44 summary.
 
 **Why:** the README needs the draw.io diagram with AWS icons (also 3 seconds of the video), the problem and the comparison with similar tools, the install lines and the provenance rows of the bugs kept at S2. Every fact the README needs is written in this card (plan.md is not in the repo).
 
-**Before you start:** B-T15 merged (and `b/B-T15-fix-provenance`, if F2 needed a fix); S2 called. Start when B-T21c's PR is open: 21:10, or 20:00 if B-T22b is cut (then the order is the 19:00–19:20 storyboard call, B-T21c, this card). draw.io with the AWS Architecture Icons library (pre-event item 28). Branch: `git fetch origin`, then `git switch -c b/B-T23-readme-draft origin/main` (AGENTS R23), then `npm ci`. Open the PR by 22:00.
+**Before you start:** B-T15 (Yuvraj) merged; S2 called. Start when B-T21c's PR is open: 21:10, or 20:00 if B-T22b is cut (then the order is the 19:00–19:20 storyboard call, B-T21c, this card). draw.io with the AWS Architecture Icons library (pre-event item 28). Branch: `git fetch origin`, then `git switch -c b/B-T23-readme-draft origin/main` (AGENTS R23), then `npm ci`. Open the PR by 22:00.
 - No test-first commit: this is a docs card, so its first commit is `docs`; that is not a conflict (AGENTS R25 item 1, REVIEW-CHECKLIST 6).
 
 **Files (touch only these):** `docs/architecture.drawio`, `docs/architecture.png` (new), `README.md` (your sections only), `docs/bug-provenance.md`.
