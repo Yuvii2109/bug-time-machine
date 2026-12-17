@@ -4,6 +4,7 @@ import type { CauseReport, Ticket } from '@btm/shared';
 import { analyzeTicket, getTicket, messageOf } from '../api.ts';
 import { COPY } from '../copy.ts';
 import { CausesTable } from './CausesTable.tsx';
+import { controlLine, labelled, replaysLine, shaNote } from './causes.ts';
 import {
   capturedAtText,
   fingerprintLines,
@@ -213,10 +214,42 @@ export function TicketPage({ id }: TicketPageProps) {
         </>
       ) : (
         <>
-          <p>
-            <strong>{analysis.verdictText}</strong>
-          </p>
-          {analysis.rows.length > 0 && <CausesTable rows={analysis.rows} namesPerFlip={analysis.namesPerFlip} />}
+          {(() => {
+            const shaNoteText = shaNote(analysis);
+            const linkDiffText = labelled(COPY.linkDiff, analysis.linkDiff);
+            const probeLineText = labelled(COPY.shadowProbe, analysis.probeLine);
+            return (
+              <>
+                <p>
+                  <strong>{analysis.verdictText}</strong> {controlLine(analysis)}
+                  {COPY.commitPrefix}
+                  {sha7(analysis.sha.capsule)}
+                </p>
+                {shaNoteText !== null && <p>{shaNoteText}</p>}
+                {analysis.rows.length > 0 && <CausesTable rows={analysis.rows} namesPerFlip={analysis.namesPerFlip} />}
+                {analysis.headline.length > 0 && (
+                  <ul data-testid="causes-headline">
+                    {analysis.headline.map((sentence, i) => (
+                      <li key={i}>{sentence}</li>
+                    ))}
+                  </ul>
+                )}
+                {linkDiffText !== null && <p>{linkDiffText}</p>}
+                {probeLineText !== null && <p>{probeLineText}</p>}
+                {analysis.notTested.length > 0 && (
+                  <>
+                    <p>{COPY.notTested}</p>
+                    <ul>
+                      {analysis.notTested.map((line, i) => (
+                        <li key={i}>{line}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <p>{replaysLine(analysis)}</p>
+              </>
+            );
+          })()}
         </>
       )}
 

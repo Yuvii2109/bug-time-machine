@@ -54,4 +54,8 @@ export const COPY = {
   analysing: 'Re-running the request with stand-ins… this can take a few seconds.',
   colChange: 'What we changed',
   colNote: 'Note',
+  commitPrefix: ', commit ',
+  linkDiff: 'Link diff',
+  shadowProbe: 'Shadow probe',
+  notTested: 'Not tested:',
 } as const;

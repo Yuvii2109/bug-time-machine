@@ -4,7 +4,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { CauseReport } from '@btm/shared';
-import { causeRowsForDisplay, failedHeader, failedText } from '../src/ticket/causes.ts';
+import {
+  causeRowsForDisplay,
+  controlLine,
+  failedHeader,
+  failedText,
+  labelled,
+  replaysLine,
+  shaNote,
+} from '../src/ticket/causes.ts';
 import type { CauseDisplayRow } from '../src/ticket/causes.ts';
 
 function loadSampleReport(): CauseReport {
@@ -108,4 +116,56 @@ test('CV8', () => {
   const out = causeRowsForDisplay(filtered);
   assert.equal(out.length, 9);
   assert.equal(out[7]?.label, 'Shorter local part / other domain (both linked copies, each casing)');
+});
+
+test('CV9', () => {
+  const R = loadSampleReport();
+  assert.equal(controlLine(R), 'Control: 3/3 same failure, NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14');
+});
+
+test('CV10', () => {
+  const R = loadSampleReport();
+  assert.equal(
+    controlLine({ ...R, control: { runs: 3, sameFailure: 1, signature: 'HTTP_500 @ unknown' } }),
+    'Control: 1/3 same failure, HTTP_500 @ unknown',
+  );
+});
+
+test('CV11', () => {
+  const R = loadSampleReport();
+  assert.equal(replaysLine(R), 'Replays run: 123 (3 control + 120 with one change each).');
+  assert.equal(replaysLine({ ...R, totalReplays: 3 }), 'Replays run: 3 (control only).');
+});
+
+test('CV12', () => {
+  const R = loadSampleReport();
+  assert.equal(shaNote(R), null);
+  assert.equal(
+    shaNote({
+      ...R,
+      sha: {
+        capsule: '3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b',
+        analyzer: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        same: false,
+      },
+    }),
+    'Captured at commit 3f9c2e1; analysed at commit aaaaaaa.',
+  );
+});
+
+test('CV13', () => {
+  const R = loadSampleReport();
+  assert.equal(
+    labelled('Link diff', R.linkDiff),
+    'Link diff: sign-up stored the email in lowercase; sign-in looked it up with 3 capitals.',
+  );
+  assert.equal(labelled('Link diff', null), null);
+});
+
+test('CV14', () => {
+  const R = loadSampleReport();
+  assert.equal(
+    labelled('Shadow probe', R.probeLine),
+    'Shadow probe: At crash time we checked 2 spellings: as typed (not found), lowercase (found).',
+  );
 });
