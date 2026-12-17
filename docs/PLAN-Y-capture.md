@@ -719,11 +719,11 @@ for me to run. After 2 failed attempts at one error, stop (R43, R44).
 | D2 | the DEPLOY.md Mac smoke test against your `ApiUrl` | status 404 and body `{"code":"NO_SUCH_ID","message":"No account with this email"}`; the `curl -i` headers contain no `x-btm-ref` and no `x-btm-status` (AppFn runs Darwaza's own handler, D4) |
 | D3 | `aws apigatewayv2 get-stage --profile btm --api-id <the id in ApiUrl> --stage-name '$default' --query RouteSettings --output json` | 12 route keys; `POST /api/app/signin` has `ThrottlingRateLimit` 1.0 and `ThrottlingBurstLimit` 5 |
 | D4 | `aws logs describe-log-groups --profile btm --log-group-name-prefix /aws/lambda/btm-yuvraj- --query "logGroups[].[logGroupName,retentionInDays]" --output text` | three lines, each ending in `1` |
-| D5 | the D5 command below the table | one to five lines, each containing `darwaza/apps/darwaza-api/src/` (for example one ending in `darwaza/apps/darwaza-api/src/lambda.ts"`; the prefix before `darwaza/` may differ). Post one of them for Sachin's A-T10 regex, which picks `apps/darwaza-api/src/...` out of such a path (D9). No AppFn source is under `packages/shared/src/` until Y-T05a. |
+| D5 | the D5 command below the table | five lines, each a quoted path containing `darwaza/apps/darwaza-api/src/` (checked Dec 17: `"../../../darwaza/apps/darwaza-api/src/constants.ts"`; esbuild writes `"sources": [` with a space after the colon, so grep for the path itself). Post one of them for Sachin's A-T10 regex, which picks `apps/darwaza-api/src/...` out of such a path (D9). No AppFn source is under `packages/shared/src/` until Y-T05a. |
 
 D5:
 ```sh
-grep -o '"sources":\[[^]]*' .aws-sam/build/AppFn/lambda.mjs.map | tr ',' '\n' | grep 'darwaza-api/src/' | head -5
+grep -o '"[^"]*darwaza-api/src/[^"]*\.ts"' .aws-sam/build/AppFn/lambda.mjs.map | head -5
 ```
 
 **Steps.**
