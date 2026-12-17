@@ -1,23 +1,35 @@
 import { randomBytes } from 'node:crypto';
 import {
   AppError,
+  CAPSULE_MAX_BYTES,
+  CAPSULE_TTL_SECONDS,
+  HEADER_REF,
+  HEADER_STATUS,
   HEADER_TRACEPARENT,
   appErrorResult,
   crashResult,
+  describeShort,
+  fingerprint,
+  formatSignature,
   isAppError,
   parseTraceparent,
   randomHex,
+  readJsonBody,
   signatureOfError,
 } from '@btm/shared';
 import type {
   AppHandler,
   BtmCrashLine,
   Capsule,
+  FieldKind,
   HttpApiEvent,
   HttpResult,
+  JsonValue,
   LambdaHandler,
   RawCapture,
+  Ref,
   ShadowProbe,
+  TraceId,
   ValueKind,
   WithTimeMachineOptions,
 } from '@btm/shared';
@@ -46,15 +58,147 @@ async function runApp(app: AppHandler, event: HttpApiEvent): Promise<AppOutcome>
   }
 }
 
-/**
- * CONTRACTS 4.2 step 5. Y-T04a: a capture trigger gets the step 5 response with no x-btm-* header
- * and no BTM_CRASH line; the capture itself (step 6) comes in Y-T04b.
- */
+/** CONTRACTS 4.2 step 5: an app outcome that triggers a capture. */
+type Trigger =
+  | { kind: 'capture-code'; err: AppError }
+  | { kind: 'exception'; err: unknown }
+  | { kind: 'status-5xx'; result: HttpResult };
+
+/** Step 5's table: the capture trigger, or null when the outcome is not captured. */
+function triggerOf(outcome: AppOutcome, captureCodes: readonly string[]): Trigger | null {
+  if (outcome.kind === 'result') return outcome.result.statusCode >= 500 ? { kind: 'status-5xx', result: outcome.result } : null;
+  if (!isAppError(outcome.err)) return { kind: 'exception', err: outcome.err };
+  return captureCodes.includes(outcome.err.code) ? { kind: 'capture-code', err: outcome.err } : null;
+}
+
+/** CONTRACTS 4.2 step 5's response when there is no capture (triggerOf gave null). */
 function respond(outcome: AppOutcome): HttpResult {
   if (outcome.kind === 'result') return outcome.result;
   const err = outcome.err;
   if (isAppError(err)) return appErrorResult(err);
   return crashResult(null);
+}
+
+/** Step 5's response for a capture. Rule 7.6: capture headers are added, and win a name clash. */
+function captureResponse(trigger: Trigger, ref: Ref | null, headers: Record<string, string>): HttpResult {
+  switch (trigger.kind) {
+    case 'capture-code':
+      return appErrorResult(trigger.err, headers);
+    case 'exception':
+      return crashResult(ref, headers);
+    case 'status-5xx':
+      return { ...trigger.result, headers: { ...trigger.result.headers, ...headers } };
+  }
+}
+
+/** Step 6.7. */
+function captureHeadersOf(reason: BtmCrashLine['reason'], traceId: TraceId): Record<string, string> {
+  if (reason === 'stored') return { [HEADER_REF]: traceId };
+  return { [HEADER_STATUS]: reason === 'daily-cap' ? 'quota' : 'not-stored' };
+}
+
+type CaptureFacts = Pick<RawCapture, 'trigger' | 'response' | 'signature' | 'site'>;
+
+/** Step 6.1 (signature, site) and the trigger and response fields of rule 7.3. */
+function factsOf(trigger: Trigger): CaptureFacts {
+  switch (trigger.kind) {
+    case 'capture-code': {
+      const { code, status } = trigger.err;
+      return { trigger: { kind: 'capture-code', code }, response: { statusCode: status, code }, ...signatureOfError(trigger.err) };
+    }
+    case 'exception':
+      return { trigger: { kind: 'exception' }, response: { statusCode: 500, code: null }, ...signatureOfError(trigger.err) };
+    case 'status-5xx': {
+      const status = trigger.result.statusCode;
+      return { trigger: { kind: 'status-5xx', status }, response: { statusCode: status, code: null }, signature: formatSignature(`HTTP_${status}`, null), site: null };
+    }
+  }
+}
+
+/** Rule 7.3: the reduced event's body read with readJsonBody at CAPSULE_MAX_BYTES, or null when that throws. */
+function bodyOf(event: HttpApiEvent): JsonValue | null {
+  try {
+    return readJsonBody(event, CAPSULE_MAX_BYTES);
+  } catch {
+    return null;
+  }
+}
+
+/** Rule 7.4: only email, text and amount fields are fingerprinted, with these kinds. A Map, so a body key never reads the prototype. */
+const FIELD_KINDS: ReadonlyMap<ValueKind | undefined, FieldKind> = new Map([['email', 'email'], ['text', 'text'], ['amount', 'number-like']]);
+
+/** Rule 7.4: "‹describeShort›" of each top-level string field of a JSON-object body, keyed by its path. */
+function fingerprintsOf(body: JsonValue | null, valueKinds: Record<string, ValueKind> = {}): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return out;
+  for (const [field, value] of Object.entries(body)) {
+    const kind = FIELD_KINDS.get(valueKinds[field]);
+    if (typeof value === 'string' && kind !== undefined) out[`request.body.${field}`] = `‹${describeShort(fingerprint(value, kind))}›`;
+  }
+  return out;
+}
+
+/** Rule 7.3: the RawCapture, keys in the CONTRACTS 3.5 order with `raw` after `v`. */
+function rawCaptureOf(ctx: InvocationContext, event: HttpApiEvent, body: JsonValue | null, facts: CaptureFacts, probes: ShadowProbe[]): RawCapture {
+  const { options, timeEpoch } = ctx;
+  return {
+    v: 1,
+    raw: true,
+    ref: ctx.traceId,
+    traceId: ctx.traceId,
+    spanId: ctx.spanId,
+    app: options.app,
+    status: 'saved',
+    trigger: facts.trigger,
+    createdAt: new Date(timeEpoch).toISOString(),
+    expiresAt: Math.floor(timeEpoch / 1000) + CAPSULE_TTL_SECONDS,
+    hiddenAfter: null,
+    gitSha: process.env.GIT_SHA ?? 'unknown',
+    instant: { timeEpoch, tz: ctx.tz },
+    request: {
+      method: event.requestContext.http.method,
+      routeKey: event.routeKey,
+      rawPath: event.rawPath,
+      pathParameters: event.pathParameters ?? {},
+      headers: event.headers,
+      body,
+    },
+    response: facts.response,
+    signature: facts.signature,
+    site: facts.site,
+    labels: { route: options.labels?.routes?.[event.routeKey] ?? 'this request', storedBy: { ...options.labels?.storedBy } },
+    dbTape: ctx.dbCalls.map((call, i) => ({ i, op: call.op, table: call.table, input: call.input, outcome: call.outcome })),
+    probes,
+    sceneFacts: {},
+    expectation: null,
+    logs: ctx.logs,
+  };
+}
+
+/**
+ * CONTRACTS 4.2 step 6. Never throws: a throw in sub-steps 1 to 5 gives 'write-failed', and the
+ * BTM_CRASH line is still written. The fingerprints come from the raw body before any dep runs.
+ */
+async function capture(deps: TimeMachineDeps, ctx: InvocationContext, event: HttpApiEvent, trigger: Trigger): Promise<BtmCrashLine['reason']> {
+  const body = bodyOf(event);
+  const fingerprints = fingerprintsOf(body, ctx.options.valueKinds);
+  // Used only if sub-step 1 itself throws (3.8 rule 4).
+  let signature = formatSignature('NonError', null);
+  let reason: BtmCrashLine['reason'];
+  try {
+    const facts = factsOf(trigger);
+    signature = facts.signature;
+    const probes = await deps.runProbes(ctx.dbCalls, ctx.options);
+    const raw = rawCaptureOf(ctx, event, body, facts, probes);
+    // The key is an argument only: no variable holds it after this call (4.2 Do NOT).
+    const capsule = deps.fakeCapsule(raw, { key: deps.randomKey(), valueKinds: ctx.options.valueKinds });
+    reason = await deps.writeCapsule(capsule, deps.nowEpochMs());
+  } catch {
+    reason = 'write-failed';
+  }
+  const stored = reason === 'stored';
+  writeLogLine({ tag: 'BTM_CRASH', ref: stored ? ctx.traceId : null, signature, fingerprints, stored, reason });
+  return reason;
 }
 
 export function createWithTimeMachine(deps: TimeMachineDeps): (app: AppHandler, options: WithTimeMachineOptions) => LambdaHandler {
@@ -80,7 +224,10 @@ export function createWithTimeMachine(deps: TimeMachineDeps): (app: AppHandler, 
         scrubber: null,
       };
       outcome = await runInContext(ctx, () => runApp(app, reduced));
-      return respond(outcome);
+      const trigger = triggerOf(outcome, options.captureCodes);
+      if (trigger === null) return respond(outcome);
+      const reason = await capture(deps, ctx, reduced, trigger);
+      return captureResponse(trigger, reason === 'stored' ? ctx.traceId : null, captureHeadersOf(reason, ctx.traceId));
     } catch (err) {
       // Step 9: BTM's own error. Never rethrow.
       try {
