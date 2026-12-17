@@ -3,16 +3,28 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { Capsule, StandIn } from '@btm/shared';
+import type { Capsule, DbOutcome, DbTapeEntry, StandIn } from '@btm/shared';
 import {
+  capturedAtText,
   fingerprintLines,
+  keyText,
+  otherCapsulesNote,
+  probeText,
+  replayCommands,
   requestLine,
   roleWord,
   sha7,
   standInRows,
   standInSummary,
+  tapeLine,
   whereItFailed,
 } from '../src/ticket/view.ts';
+
+const HERO = '4bf92f3577b34da6a3ce929d0e0e4736';
+
+function tape(i: number, op: string, input: DbTapeEntry['input'], outcome: DbOutcome): DbTapeEntry {
+  return { i, op, table: 'AppTable', input, outcome };
+}
 
 const CF4 = 'email · 24 chars · 3 capitals (at word starts) · no edge spaces · Latin script · shape Xx+.Xx+@Xx+.x+';
 const SECRET: StandIn = {
@@ -107,4 +119,159 @@ test('VW13', () => {
 test('VW14', () => {
   const S = loadSampleCapsule();
   assert.deepEqual(standInSummary({ ...S, standIns: [] }), []);
+});
+
+test('VT1', () => {
+  assert.equal(
+    keyText({ pk: 'ACCT#Ashok.Bhadra@Example.com', sk: 'ACCOUNT' }),
+    'pk=ACCT#Ashok.Bhadra@Example.com, sk=ACCOUNT',
+  );
+});
+
+test('VT2', () => {
+  assert.equal(
+    keyText({ pk: 'DUES#u_7c1e4a9b2d5f8036', n: 3, ok: true, tags: ['a'], x: null }),
+    'pk=DUES#u_7c1e4a9b2d5f8036, n=3, ok=true, tags=["a"], x=null',
+  );
+});
+
+test('VT3', () => {
+  const S = loadSampleCapsule();
+  const entry = S.dbTape[0];
+  assert.ok(entry !== undefined);
+  assert.equal(tapeLine(entry), '0. GetItem AppTable pk=ACCT#Ashok.Bhadra@Example.com, sk=ACCOUNT → not found');
+});
+
+test('VT4', () => {
+  assert.equal(
+    tapeLine(
+      tape(
+        1,
+        'GetItem',
+        { Key: { pk: 'ACCT#ashok.bhadra@example.com', sk: 'ACCOUNT' } },
+        { kind: 'found', item: { pk: 'ACCT#ashok.bhadra@example.com', sk: 'ACCOUNT', userId: 'u_7c1e4a9b2d5f8036' } },
+      ),
+    ),
+    '1. GetItem AppTable pk=ACCT#ashok.bhadra@example.com, sk=ACCOUNT → found',
+  );
+});
+
+test('VT5', () => {
+  assert.equal(
+    tapeLine(
+      tape(
+        2,
+        'PutItem',
+        {
+          Item: { pk: 'PAY#pay_0123456789abcdef', sk: 'PAY', amountPaise: 1234500 },
+          ConditionExpression: 'attribute_not_exists(pk)',
+        },
+        { kind: 'written' },
+      ),
+    ),
+    '2. PutItem AppTable pk=PAY#pay_0123456789abcdef, sk=PAY → written',
+  );
+});
+
+test('VT6', () => {
+  assert.equal(
+    tapeLine(
+      tape(
+        3,
+        'Query',
+        { KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': 'USER#u_7c1e4a9b2d5f8036' } },
+        { kind: 'items', items: [{ pk: 'a' }, { pk: 'b' }] },
+      ),
+    ),
+    '3. Query AppTable :pk=USER#u_7c1e4a9b2d5f8036 → 2 items',
+  );
+});
+
+test('VT7', () => {
+  assert.equal(
+    tapeLine(
+      tape(
+        3,
+        'Query',
+        { KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': 'USER#u_7c1e4a9b2d5f8036' } },
+        { kind: 'items', items: [{ pk: 'a' }] },
+      ),
+    ),
+    '3. Query AppTable :pk=USER#u_7c1e4a9b2d5f8036 → 1 item',
+  );
+  assert.equal(
+    tapeLine(
+      tape(
+        3,
+        'Query',
+        { KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': 'USER#u_7c1e4a9b2d5f8036' } },
+        { kind: 'items', items: [] },
+      ),
+    ),
+    '3. Query AppTable :pk=USER#u_7c1e4a9b2d5f8036 → 0 items',
+  );
+});
+
+test('VT8', () => {
+  assert.equal(
+    tapeLine(
+      tape(
+        4,
+        'UpdateItem',
+        { Key: { pk: 'USER#u_7c1e4a9b2d5f8036', sk: 'PROFILE' } },
+        { kind: 'error', name: 'ConditionalCheckFailedException' },
+      ),
+    ),
+    '4. UpdateItem AppTable pk=USER#u_7c1e4a9b2d5f8036, sk=PROFILE → error ConditionalCheckFailedException',
+  );
+});
+
+test('VT9', () => {
+  assert.equal(tapeLine(tape(5, 'Scan', {}, { kind: 'items', items: [] })), '5. Scan AppTable → 0 items');
+});
+
+test('VT10', () => {
+  const S = loadSampleCapsule();
+  const probe = S.probes[0];
+  assert.ok(probe !== undefined);
+  assert.equal(probeText(probe), 'lowercase: pk=ACCT#ashok.bhadra@example.com, sk=ACCOUNT → found');
+});
+
+test('VT11', () => {
+  const S = loadSampleCapsule();
+  const probe = S.probes[0];
+  assert.ok(probe !== undefined);
+  assert.equal(
+    probeText({ ...probe, operator: 'trim', found: false }),
+    'trimmed: pk=ACCT#ashok.bhadra@example.com, sk=ACCOUNT → not found',
+  );
+  assert.equal(
+    probeText({ ...probe, operator: 'nfc', found: false }),
+    'NFC: pk=ACCT#ashok.bhadra@example.com, sk=ACCOUNT → not found',
+  );
+  assert.equal(
+    probeText({ ...probe, operator: 'canonical', found: false }),
+    'lowercase and trimmed: pk=ACCT#ashok.bhadra@example.com, sk=ACCOUNT → not found',
+  );
+});
+
+test('VT12', () => {
+  assert.deepEqual(replayCommands(HERO), [
+    'npm run btm -- pull 4bf92f3577b34da6a3ce929d0e0e4736',
+    'npm run btm -- replay 4bf92f3577b34da6a3ce929d0e0e4736',
+  ]);
+});
+
+test('VT13', () => {
+  assert.deepEqual([0, 1, 2].map(otherCapsulesNote), [
+    null,
+    'This trace has 1 other capture. The newest one is shown.',
+    'This trace has 2 other captures. The newest one is shown.',
+  ]);
+});
+
+test('VT14', () => {
+  assert.equal(capturedAtText('2026-12-17T14:30:00.000Z'), 'Captured 2026-12-17 14:30:00 UTC');
+  assert.equal(capturedAtText('2026-12-17T14:30:00Z'), 'Captured 2026-12-17 14:30:00 UTC');
+  assert.equal(capturedAtText('yesterday'), 'Captured yesterday');
 });
