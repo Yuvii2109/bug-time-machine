@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ERROR_MESSAGES, isTraceId, stepText } from '@btm/shared';
-import type { Ticket } from '@btm/shared';
-import { getTicket, messageOf } from '../api.ts';
+import type { CauseReport, Ticket } from '@btm/shared';
+import { analyzeTicket, getTicket, messageOf } from '../api.ts';
 import { COPY } from '../copy.ts';
+import { CausesTable } from './CausesTable.tsx';
 import {
   capturedAtText,
   fingerprintLines,
@@ -30,6 +31,9 @@ export function TicketPage({ id }: TicketPageProps) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<TicketState>({ kind: 'loading' });
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
+  const [analysisOverride, setAnalysisOverride] = useState<CauseReport | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!validId) return;
@@ -86,6 +90,19 @@ export function TicketPage({ id }: TicketPageProps) {
   const rows = standInRows(capsule);
   const otherNote = otherCapsulesNote(ticket.otherCapsules);
   const cmds = replayCommands(id);
+  const analysis = analysisOverride ?? ticket.analysis;
+
+  async function handleAnalyze(): Promise<void> {
+    setAnalyzing(true);
+    setAnalyzeError(null);
+    const result = await analyzeTicket(id);
+    setAnalyzing(false);
+    if (result.ok) {
+      setAnalysisOverride(result.data);
+    } else {
+      setAnalyzeError(messageOf(result.error));
+    }
+  }
 
   async function handleCopy(): Promise<void> {
     try {
@@ -176,6 +193,31 @@ export function TicketPage({ id }: TicketPageProps) {
             ))}
           </tbody>
         </table>
+      )}
+
+      <h2>{COPY.causesHeading}</h2>
+      {analysis === null ? (
+        <>
+          <p>{COPY.notAnalysed}</p>
+          <button
+            type="button"
+            data-testid="ticket-analyze"
+            aria-label={COPY.findCauses}
+            disabled={analyzing}
+            onClick={handleAnalyze}
+          >
+            {COPY.findCauses}
+          </button>
+          {analyzing && <p role="status">{COPY.analysing}</p>}
+          {analyzeError !== null && <p role="alert">{analyzeError}</p>}
+        </>
+      ) : (
+        <>
+          <p>
+            <strong>{analysis.verdictText}</strong>
+          </p>
+          {analysis.rows.length > 0 && <CausesTable rows={analysis.rows} namesPerFlip={analysis.namesPerFlip} />}
+        </>
       )}
 
       <h2>{COPY.tapeHeading}</h2>

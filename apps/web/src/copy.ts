@@ -47,4 +47,11 @@ export const COPY = {
   copyCommands: 'Copy commands',
   copied: 'Copied.',
   copyFailed: 'Could not copy. Select the text instead.',
+  groupedFailed: 'same as the casing they had',
+  causesHeading: 'Possible causes',
+  notAnalysed: 'Not analysed yet.',
+  findCauses: 'Find causes',
+  analysing: 'Re-running the request with stand-ins… this can take a few seconds.',
+  colChange: 'What we changed',
+  colNote: 'Note',
 } as const;
