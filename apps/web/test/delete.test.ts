@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { afterDelete } from '../src/ticket/delete.ts';
+import { afterDelete, consentDeleteText } from '../src/ticket/delete.ts';
 
 test('DL1', () => {
   assert.equal(afterDelete(3, 404), 'gone');
@@ -21,4 +21,19 @@ test('DL4', () => {
 
 test('DL5', () => {
   assert.equal(afterDelete(3, 500), 'error');
+});
+
+test('DL6', () => {
+  assert.equal(consentDeleteText({ deleted: 3 }), 'Deleted.');
+});
+
+test('DL7', () => {
+  assert.equal(
+    consentDeleteText({ deleted: 0 }),
+    'Nothing was deleted. It is pinned for the playground or already gone.',
+  );
+});
+
+test('DL8', () => {
+  assert.equal(consentDeleteText(null), 'Could not delete. Try again.');
 });
