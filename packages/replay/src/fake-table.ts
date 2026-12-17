@@ -83,12 +83,32 @@ export class FakeTable {
     if (!tableFacts.has(keyText)) {
       tableFacts.set(keyText, fact);
     }
+    this.rememberFamily(table, key);
+  }
+
+  private store(table: string, key: Item, fact: Fact): void {
+    let tableFacts = this.facts.get(table);
+    if (tableFacts === undefined) {
+      tableFacts = new Map<string, Fact>();
+      this.facts.set(table, tableFacts);
+    }
+    tableFacts.set(keyOf(key), fact);
+    this.rememberFamily(table, key);
+  }
+
+  private rememberFamily(table: string, key: Item): void {
     let tableFamilies = this.knownFamilies.get(table);
     if (tableFamilies === undefined) {
       tableFamilies = new Set<string>();
       this.knownFamilies.set(table, tableFamilies);
     }
     tableFamilies.add(familyOf(key));
+  }
+
+  private addAssumption(assumption: string): void {
+    if (!this.assumptions.includes(assumption)) {
+      this.assumptions.push(assumption);
+    }
   }
 
   get(table: string, key: Item): Item | null {
@@ -115,11 +135,24 @@ export class FakeTable {
   }
 
   put(table: string, item: Item, condition: PutCondition): 'written' | 'condition-failed' {
-    throw new Error('not implemented');
+    const keyText = keyOf(item);
+    const current = this.facts.get(table)?.get(keyText);
+    if (condition === 'attribute_not_exists(pk)' && current?.state === 'row') {
+      return 'condition-failed';
+    }
+
+    if (condition === 'attribute_not_exists(pk)' && current === undefined) {
+      this.addAssumption(
+        `${table}: assumed no row for ${keyLabel(item)} (put-if-absent on a key the capture never saw)`,
+      );
+    }
+    this.store(table, item, { state: 'row', item: structuredClone(item) });
+    this.writes.push({ table, item: structuredClone(item) });
+    return 'written';
   }
 
   delete(table: string, key: Item): void {
-    throw new Error('not implemented');
+    this.store(table, key, { state: 'absent' });
   }
 }
 
