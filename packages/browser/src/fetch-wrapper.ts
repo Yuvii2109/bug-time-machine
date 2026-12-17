@@ -3,7 +3,7 @@ import type { RequestStep, SpanId, TraceId } from '@btm/shared';
 import { newSpanId, newTraceId } from './ids.ts';
 
 export interface FetchHost { fetch: typeof fetch }
-export interface WrapOptions { pageOrigin: string; endpoint: string; now: () => number; onRequest: (step: RequestStep, traceId: TraceId) => void }
+export interface WrapOptions { pageOrigin: string; endpoint: string; now: () => number; onRequest: (step: RequestStep, traceId: TraceId, flagCode: string | null) => void }
 
 const PLAIN_SEGMENT_RE = /^[a-z-]+$/;
 
@@ -49,10 +49,9 @@ export function installFetchWrapper(host: FetchHost, options: WrapOptions): void
   // Bound once, so the browser's fetch is always called with window as `this`.
   const original = host.fetch.bind(host);
 
-  const record = (method: string, path: string, status: number, startT: number, spanId: SpanId, refHeader: string | null, traceId: TraceId): void => {
-    const endT = options.now();
+  const notify = (step: RequestStep, traceId: TraceId, flagCode: string | null): void => {
     try {
-      options.onRequest(requestStepOf(method, path, status, startT, endT, spanId, refHeader), traceId);
+      options.onRequest(step, traceId, flagCode);
     } catch {
       // Recording is best effort: it never changes the page's fetch.
     }
@@ -72,11 +71,20 @@ export function installFetchWrapper(host: FetchHost, options: WrapOptions): void
     const startT = options.now();
     return original(input, { ...init, headers }).then(
       (response) => {
-        record(method, path, response.status, startT, spanId, response.headers.get(HEADER_REF), traceId);
+        const step = requestStepOf(method, path, response.status, startT, options.now(), spanId, response.headers.get(HEADER_REF));
+        if (response.status >= 400 && response.status <= 499) {
+          // Rule 10 (B12a): the page gets the response at once; a clone's body is read in the background for the flag code.
+          response.clone().text().then(
+            (text) => notify(step, traceId, flagCodeOf(response.status, text)),
+            () => notify(step, traceId, null),
+          );
+        } else {
+          notify(step, traceId, null);
+        }
         return response;
       },
       (err: unknown) => {
-        record(method, path, 0, startT, spanId, null, traceId);
+        notify(requestStepOf(method, path, 0, startT, options.now(), spanId, null), traceId, null);
         throw err;
       },
     );

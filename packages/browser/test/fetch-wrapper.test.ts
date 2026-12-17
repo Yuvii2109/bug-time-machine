@@ -13,7 +13,7 @@ function readE(): Episode {
 }
 
 interface FakeCall { input: RequestInfo | URL; init: RequestInit | undefined }
-interface Seen { step: RequestStep; traceId: TraceId }
+interface Seen { step: RequestStep; traceId: TraceId; flagCode: string | null }
 
 /** A host whose fetch records each call and resolves `reply`, or rejects when `reply` is an Error. */
 function fakeHost(reply: Response | Error): { host: FetchHost; calls: FakeCall[] } {
@@ -44,8 +44,8 @@ function makeOptions(): WrapOptions & { seen: Seen[] } {
     pageOrigin: 'http://localhost:5173',
     endpoint: '/api/btm',
     now: nowSeq(6490, 6677),
-    onRequest: (step, traceId) => {
-      seen.push({ step, traceId });
+    onRequest: (step, traceId, flagCode) => {
+      seen.push({ step, traceId, flagCode });
     },
     seen,
   };
@@ -88,6 +88,7 @@ test('FW10', async () => {
   const O = makeOptions();
   installFetchWrapper(host, O);
   const res = await host.fetch('/api/app/signin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(res, reply);
   assert.equal(calls.length, 1);
   const traceparent = headerOf(calls[0], 'traceparent') ?? '';
@@ -97,6 +98,7 @@ test('FW10', async () => {
   assert.deepEqual(O.seen, [{
     step: { kind: 'request', t: 6490, method: 'POST', route: '/api/app/signin', status: 404, ms: 187, spanId, ref: '4bf92f3577b34da6a3ce929d0e0e4736' },
     traceId,
+    flagCode: null,
   }]);
 });
 
@@ -105,6 +107,7 @@ test('FW11', async () => {
   const O = makeOptions();
   installFetchWrapper(host, O);
   await host.fetch('/api/btm/tickets/4bf92f3577b34da6a3ce929d0e0e4736');
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(calls.length, 1);
   assert.equal(headerOf(calls[0], 'traceparent'), null);
   assert.deepEqual(O.seen, []);
