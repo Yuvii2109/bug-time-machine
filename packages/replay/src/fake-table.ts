@@ -1,4 +1,4 @@
-import type { DbTapeEntry, Item, KeyState, ShadowProbe } from '@btm/shared';
+import type { DbTapeEntry, Item, JsonValue, KeyState, ShadowProbe } from '@btm/shared';
 import type { ReplayUnknownKeyError, ReplayUnsupportedError } from './errors.ts';
 import { canonical, splitPrefix } from './fake/canonical.ts';
 
@@ -9,17 +9,78 @@ export interface FakeTableSeed {
 
 export type PutCondition = 'none' | 'attribute_not_exists(pk)';
 
+type Fact = { state: KeyState; item?: Item };
+
 export class FakeTable {
   readonly assumptions: string[] = [];
   readonly writes: { table: string; item: Item }[] = [];
   fatal: ReplayUnknownKeyError | ReplayUnsupportedError | null = null;
+  private readonly facts = new Map<string, Map<string, Fact>>();
 
   constructor(seed: FakeTableSeed) {
-    throw new Error('not implemented');
+    for (const entry of seed.dbTape) {
+      this.seedTapeEntry(entry);
+    }
+    for (const probe of seed.probes) {
+      this.seedProbe(probe);
+    }
   }
 
   state(table: string, key: Item): KeyState {
-    throw new Error('not implemented');
+    return this.facts.get(table)?.get(keyOf(key))?.state ?? 'unknown';
+  }
+
+  private seedTapeEntry(entry: DbTapeEntry): void {
+    const key = entry.op === 'GetItem'
+      ? itemFrom(entry.input, 'Key')
+      : entry.op === 'PutItem'
+        ? itemFrom(entry.input, 'Item')
+        : null;
+    if (key === null) {
+      return;
+    }
+
+    if (entry.op === 'GetItem') {
+      if (entry.outcome.kind === 'found') {
+        this.teach(entry.table, key, { state: 'row', item: structuredClone(entry.outcome.item) });
+      } else if (entry.outcome.kind === 'not-found') {
+        this.teach(entry.table, key, { state: 'absent' });
+      }
+      return;
+    }
+
+    if (entry.op === 'PutItem' && entry.input.ConditionExpression === 'attribute_not_exists(pk)') {
+      if (entry.outcome.kind === 'written') {
+        this.teach(entry.table, key, { state: 'absent' });
+      } else if (
+        entry.outcome.kind === 'error'
+        && entry.outcome.name === 'ConditionalCheckFailedException'
+      ) {
+        this.teach(entry.table, key, { state: 'row', item: keyAttributes(key) });
+      }
+    }
+  }
+
+  private seedProbe(probe: ShadowProbe): void {
+    if (!probe.found) {
+      this.teach(probe.table, probe.key, { state: 'absent' });
+      return;
+    }
+    if (probe.item !== null) {
+      this.teach(probe.table, probe.key, { state: 'row', item: structuredClone(probe.item) });
+    }
+  }
+
+  private teach(table: string, key: Item, fact: Fact): void {
+    let tableFacts = this.facts.get(table);
+    if (tableFacts === undefined) {
+      tableFacts = new Map<string, Fact>();
+      this.facts.set(table, tableFacts);
+    }
+    const keyText = keyOf(key);
+    if (!tableFacts.has(keyText)) {
+      tableFacts.set(keyText, fact);
+    }
   }
 
   get(table: string, key: Item): Item | null {
@@ -56,4 +117,24 @@ function familyValue(value: Item[string]): Item[string] {
   }
   const { prefix, rest } = splitPrefix(value);
   return `${prefix}${canonical(rest)}`;
+}
+
+function isItem(value: JsonValue | undefined): value is Item {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function itemFrom(input: { [key: string]: JsonValue }, name: string): Item | null {
+  const value = input[name];
+  return isItem(value) ? value : null;
+}
+
+function keyAttributes(item: Item): Item {
+  const key: Item = {};
+  if (item.pk !== undefined) {
+    key.pk = item.pk;
+  }
+  if (item.sk !== undefined) {
+    key.sk = item.sk;
+  }
+  return key;
 }
