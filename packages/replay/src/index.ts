@@ -18,3 +18,5 @@ export type { LeafRole } from './fake/classify.ts';
 export { applyShape, copyShapeOf } from './fake/shape.ts';
 export { NAME_PARTS } from './fake/names.ts';
 export { standInDomain } from './fake/domains.ts';
+export { fakeCapsule } from './fake/fake-capsule.ts';
+export type { FakeOptions } from './fake/fake-capsule.ts';
