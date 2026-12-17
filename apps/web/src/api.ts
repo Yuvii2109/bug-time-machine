@@ -1,6 +1,6 @@
 import { CLIENT_MESSAGES, errorFromBody } from '@btm/browser';
 import { ERROR_MESSAGES, HEADER_REF, HEADER_STATUS, isTraceId } from '@btm/shared';
-import type { ApiCrash, ApiError, ErrorCode, Ref } from '@btm/shared';
+import type { ApiCrash, ApiError, ErrorCode, Ref, Ticket, TraceId } from '@btm/shared';
 
 export type ApiResult<T> =
   | { ok: true; status: number; data: T; ref: Ref | null }
@@ -83,4 +83,8 @@ export async function apiRequest<T>(
   } catch {
     return resultOf<T>(0, null, null, '');
   }
+}
+
+export function getTicket(id: TraceId): Promise<ApiResult<Ticket>> {
+  return apiRequest<Ticket>('GET', '/api/btm/tickets/' + id);
 }
