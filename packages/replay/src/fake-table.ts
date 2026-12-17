@@ -1,5 +1,6 @@
 import type { DbTapeEntry, Item, KeyState, ShadowProbe } from '@btm/shared';
 import type { ReplayUnknownKeyError, ReplayUnsupportedError } from './errors.ts';
+import { canonical, splitPrefix } from './fake/canonical.ts';
 
 export interface FakeTableSeed {
   dbTape: readonly DbTapeEntry[];
@@ -35,13 +36,24 @@ export class FakeTable {
 }
 
 export function keyOf(key: Item): string {
-  throw new Error('not implemented');
+  return JSON.stringify([key.pk ?? null, key.sk ?? null]);
 }
 
 export function familyOf(key: Item): string {
-  throw new Error('not implemented');
+  return JSON.stringify([familyValue(key.pk ?? null), familyValue(key.sk ?? null)]);
 }
 
 export function keyLabel(key: Item): string {
-  throw new Error('not implemented');
+  if (typeof key.pk !== 'string') {
+    return '…';
+  }
+  return `${splitPrefix(key.pk).prefix}…`;
+}
+
+function familyValue(value: Item[string]): Item[string] {
+  if (typeof value !== 'string') {
+    return value;
+  }
+  const { prefix, rest } = splitPrefix(value);
+  return `${prefix}${canonical(rest)}`;
 }
