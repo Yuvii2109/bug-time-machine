@@ -7,12 +7,13 @@ import {
   installFetchWrapper,
   requestStepOf,
   routeTemplateOf,
+  shouldNotify,
   shouldTrace,
 } from '../src/fetch-wrapper.ts';
 import type { FetchHost, WrapOptions } from '../src/fetch-wrapper.ts';
 
 interface RecordedCall { input: RequestInfo | URL; init: RequestInit | undefined }
-interface RecordedRequest { step: RequestStep; traceId: TraceId }
+interface RecordedRequest { step: RequestStep; traceId: TraceId; flagCode: string | null }
 
 function fakeHost(reply: Response | Error): { host: FetchHost; calls: RecordedCall[] } {
   const calls: RecordedCall[] = [];
@@ -41,8 +42,8 @@ function makeOptions(): { options: WrapOptions; recorded: RecordedRequest[] } {
     pageOrigin: 'http://localhost:5173',
     endpoint: '/api/btm',
     now: nowSeq(6490, 6677),
-    onRequest: (step, traceId) => {
-      recorded.push({ step, traceId });
+    onRequest: (step, traceId, flagCode) => {
+      recorded.push({ step, traceId, flagCode });
     },
   };
   return { options, recorded };
@@ -135,6 +136,7 @@ test('FW10', async () => {
     headers: { 'content-type': 'application/json' },
     body: '{}',
   });
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(res, reply);
   assert.equal(calls.length, 1);
 
@@ -156,6 +158,7 @@ test('FW10', async () => {
     ref: '4bf92f3577b34da6a3ce929d0e0e4736',
   });
   assert.equal(recorded[0]?.traceId, traceId);
+  assert.equal(recorded[0]?.flagCode, null);
 });
 
 test('FW11', async () => {
@@ -208,4 +211,16 @@ test('FW14', async () => {
   assert.equal(calls[0]?.input, requestObj);
   assert.equal(calls[0]?.init, undefined);
   assert.equal(recorded.length, 0);
+});
+
+test('TR4', () => {
+  assert.equal(shouldNotify(null, 0), true);
+});
+
+test('TR5', () => {
+  assert.equal(shouldNotify(1000, 10999), false);
+});
+
+test('TR6', () => {
+  assert.equal(shouldNotify(1000, 11000), true);
 });

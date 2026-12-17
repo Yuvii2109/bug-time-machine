@@ -1,11 +1,16 @@
-import { EPISODE_MAX_STEPS, FLAG_CODE_RE } from '@btm/shared';
+import { EPISODE_MAX_BYTES, EPISODE_MAX_STEPS, ERROR_MESSAGES, FLAG_CODE_RE } from '@btm/shared';
 import type { Deleted, EpisodeAccepted, Ref, ReportAccepted, RequestStep, Step } from '@btm/shared';
 import { CLICK_SELECTOR, IGNORE_ATTRIBUTE, clickStepOf } from './clicks.ts';
-import { installFetchWrapper, routeTemplateOf } from './fetch-wrapper.ts';
+import { buildEpisode, currentEnv, findTrigger, trimEpisode } from './episode.ts';
+import { CLIENT_MESSAGES, errorFromBody } from './errors.ts';
+import { flagCodeOf, installFetchWrapper, routeTemplateOf, shouldNotify } from './fetch-wrapper.ts';
+import { newTabId } from './ids.ts';
 import { inputStepOf } from './inputs.ts';
+import { matchNavRoute, navStepOf } from './nav.ts';
 import { createRing } from './ring.ts';
+import { canSend, discardTicket, postEpisode } from './transport.ts';
 
-export { routeTemplateOf };
+export { CLIENT_MESSAGES, errorFromBody, flagCodeOf, matchNavRoute, routeTemplateOf, trimEpisode };
 
 export interface InitOptions {
   endpoint: string;
@@ -53,6 +58,16 @@ export function init(options: InitOptions): BtmClient {
   const ring = createRing<Step>(EPISODE_MAX_STEPS);
   const counts = new WeakMap<Element, Counts>();
   const listeners = new Set<(capture: Capture) => void>();
+  const routes = options.routes ?? [];
+  const tabId = newTabId();
+  let lastNotifiedAt: number | null = null;
+  let lastSentAt: number | null = null;
+
+  // B8: initial nav step and hashchange nav steps.
+  ring.push(navStepOf(location.hash, routes, now()));
+  window.addEventListener('hashchange', () => {
+    ring.push(navStepOf(location.hash, routes, now()));
+  });
 
   // B5: input events count edits (and pastes); a change event pushes the step and resets the counters.
   document.addEventListener(
@@ -96,14 +111,38 @@ export function init(options: InitOptions): BtmClient {
     flag(code: string): void {
       if (FLAG_CODE_RE.test(code)) ring.push({ kind: 'flag', t: now(), code });
     },
-    send(ref: Ref): Promise<SendResult> {
-      return Promise.reject(new Error('not implemented'));
+    async send(ref: Ref): Promise<SendResult> {
+      const sendTime = now();
+      if (!canSend(lastSentAt, sendTime)) {
+        return { ok: false, code: 'TOO_SOON', message: CLIENT_MESSAGES.TOO_SOON };
+      }
+      const trigger = findTrigger(ring.all(), ref);
+      if (trigger === null) {
+        return { ok: false, code: 'NO_SUCH_TICKET', message: ERROR_MESSAGES.NO_SUCH_TICKET };
+      }
+      const episode = trimEpisode(
+        buildEpisode({
+          app: options.app,
+          release: options.release ?? 'dev',
+          tabId,
+          traceId: ref,
+          trigger,
+          steps: ring.all(),
+          env: currentEnv(),
+        }),
+        EPISODE_MAX_BYTES,
+      );
+      const result = await postEpisode(options.endpoint, episode, (input, initArg) => fetch(input, initArg));
+      if (result.ok) {
+        lastSentAt = sendTime;
+      }
+      return result;
     },
     discard(ref: Ref): Promise<Deleted | null> {
-      return Promise.reject(new Error('not implemented'));
+      return discardTicket(options.endpoint, ref, (input, initArg) => fetch(input, initArg));
     },
     report(): Promise<ReportAccepted | null> {
-      return Promise.reject(new Error('not implemented'));
+      return Promise.resolve(null);
     },
     steps(): readonly Step[] {
       return ring.all();
@@ -115,12 +154,27 @@ export function init(options: InitOptions): BtmClient {
       };
     },
   };
+
   installFetchWrapper(window, {
     pageOrigin: location.origin,
     endpoint: options.endpoint,
     now,
-    onRequest: (step) => {
+    onRequest: (step, _traceId, flagCode) => {
       ring.push(step);
+      if (flagCode !== null) {
+        ring.push({ kind: 'flag', t: now(), code: flagCode });
+      }
+      if (step.ref !== null && shouldNotify(lastNotifiedAt, step.t)) {
+        lastNotifiedAt = step.t;
+        const capture: Capture = { ref: step.ref, status: step.status, step };
+        for (const listener of listeners) {
+          try {
+            listener(capture);
+          } catch {
+            // A broken listener must never break the page's fetch.
+          }
+        }
+      }
     },
   });
 

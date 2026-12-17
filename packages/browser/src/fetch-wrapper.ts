@@ -1,4 +1,11 @@
-import { HEADER_REF, HEADER_TRACEPARENT, formatTraceparent, isTraceId } from '@btm/shared';
+import {
+  FLAG_CODE_RE,
+  HEADER_REF,
+  HEADER_TRACEPARENT,
+  TRIGGER_DEDUPE_MS,
+  formatTraceparent,
+  isTraceId,
+} from '@btm/shared';
 import type { RequestStep, SpanId, TraceId } from '@btm/shared';
 import { newSpanId, newTraceId } from './ids.ts';
 
@@ -7,10 +14,27 @@ export interface WrapOptions {
   pageOrigin: string;
   endpoint: string;
   now: () => number;
-  onRequest: (step: RequestStep, traceId: TraceId) => void;
+  onRequest: (step: RequestStep, traceId: TraceId, flagCode: string | null) => void;
 }
 
 const wrappedHosts = new WeakSet<FetchHost>();
+
+export function shouldNotify(lastNotifiedAt: number | null, now: number): boolean {
+  return lastNotifiedAt === null || now - lastNotifiedAt >= TRIGGER_DEDUPE_MS;
+}
+
+export function flagCodeOf(status: number, bodyText: string): string | null {
+  if (status < 400 || status > 499) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(bodyText) as unknown;
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+  const code = (parsed as Record<string, unknown>).code;
+  return typeof code === 'string' && FLAG_CODE_RE.test(code) ? code : null;
+}
 
 export function routeTemplateOf(path: string): string {
   return path
@@ -64,14 +88,32 @@ export function installFetchWrapper(host: FetchHost, options: WrapOptions): void
     try {
       const res = await originalFetch(input, { ...init, headers });
       const endT = options.now();
-      options.onRequest(
-        requestStepOf(method, u.pathname, res.status, startT, endT, spanId, res.headers.get(HEADER_REF)),
-        traceId,
+      const step = requestStepOf(
+        method,
+        u.pathname,
+        res.status,
+        startT,
+        endT,
+        spanId,
+        res.headers.get(HEADER_REF),
       );
+      if (res.status >= 400 && res.status <= 499) {
+        void res
+          .clone()
+          .text()
+          .then((text) => {
+            options.onRequest(step, traceId, flagCodeOf(res.status, text));
+          })
+          .catch(() => {
+            options.onRequest(step, traceId, null);
+          });
+      } else {
+        options.onRequest(step, traceId, null);
+      }
       return res;
     } catch (err) {
       const endT = options.now();
-      options.onRequest(requestStepOf(method, u.pathname, 0, startT, endT, spanId, null), traceId);
+      options.onRequest(requestStepOf(method, u.pathname, 0, startT, endT, spanId, null), traceId, null);
       throw err;
     }
   };
