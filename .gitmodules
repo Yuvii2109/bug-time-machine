@@ -1,0 +1,3 @@
+[submodule "darwaza"]
+	path = darwaza
+	url = https://github.com/Yuvii2109/darwaza.git
