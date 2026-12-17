@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { Capsule, RawCapture, ValueKind } from '@btm/shared';
 import { DROPPED, STAND_IN_KEPT, STAND_IN_NOT_KEPT } from '@btm/shared';
+import { fingerprint } from '@btm/shared';
 import type { CopyRole, StandIn, StandInCopy } from '@btm/shared';
 import { applyShape, copyShapeOf } from './shape.ts';
 import { classifyLeaf, leafRoleOf, type LeafRole } from './classify.ts';
@@ -118,11 +119,45 @@ export function fakeCapsule(raw: RawCapture, options: FakeOptions): Capsule {
     }
   }
 
-  const { raw: _raw, ...withoutRaw } = transformed;
+  const fingerprints: Capsule['fingerprints'] = {};
+  for (const leaf of leaves) {
+    if (!leaf.path.startsWith('request.body.') || leaf.kind === undefined) {
+      continue;
+    }
+    if (leaf.kind === 'email') {
+      fingerprints[leaf.path] = fingerprint(leaf.value, 'email');
+    } else if (leaf.kind === 'text') {
+      fingerprints[leaf.path] = fingerprint(leaf.value, 'text');
+    } else if (leaf.kind === 'amount') {
+      fingerprints[leaf.path] = fingerprint(leaf.value, 'number-like');
+    }
+  }
+
   return {
-    ...withoutRaw,
+    v: transformed.v,
+    ref: transformed.ref,
+    traceId: transformed.traceId,
+    spanId: transformed.spanId,
+    app: transformed.app,
+    status: transformed.status,
+    trigger: transformed.trigger,
+    createdAt: transformed.createdAt,
+    expiresAt: transformed.expiresAt,
+    hiddenAfter: transformed.hiddenAfter,
+    gitSha: transformed.gitSha,
+    instant: transformed.instant,
+    request: transformed.request,
+    response: transformed.response,
+    signature: transformed.signature,
+    site: transformed.site,
+    labels: transformed.labels,
     standIns,
-    fingerprints: {},
+    fingerprints,
+    dbTape: transformed.dbTape,
+    probes: transformed.probes,
+    sceneFacts: transformed.sceneFacts,
+    expectation: transformed.expectation,
+    logs: transformed.logs,
   };
 }
 
