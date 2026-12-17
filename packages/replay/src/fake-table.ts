@@ -1,5 +1,6 @@
 import type { DbTapeEntry, Item, JsonValue, KeyState, ShadowProbe } from '@btm/shared';
-import type { ReplayUnknownKeyError, ReplayUnsupportedError } from './errors.ts';
+import { ReplayUnknownKeyError } from './errors.ts';
+import type { ReplayUnsupportedError } from './errors.ts';
 import { canonical, splitPrefix } from './fake/canonical.ts';
 
 export interface FakeTableSeed {
@@ -9,13 +10,14 @@ export interface FakeTableSeed {
 
 export type PutCondition = 'none' | 'attribute_not_exists(pk)';
 
-type Fact = { state: KeyState; item?: Item };
+type Fact = { state: 'row'; item: Item } | { state: 'absent' };
 
 export class FakeTable {
   readonly assumptions: string[] = [];
   readonly writes: { table: string; item: Item }[] = [];
   fatal: ReplayUnknownKeyError | ReplayUnsupportedError | null = null;
   private readonly facts = new Map<string, Map<string, Fact>>();
+  private readonly knownFamilies = new Map<string, Set<string>>();
 
   constructor(seed: FakeTableSeed) {
     for (const entry of seed.dbTape) {
@@ -81,10 +83,35 @@ export class FakeTable {
     if (!tableFacts.has(keyText)) {
       tableFacts.set(keyText, fact);
     }
+    let tableFamilies = this.knownFamilies.get(table);
+    if (tableFamilies === undefined) {
+      tableFamilies = new Set<string>();
+      this.knownFamilies.set(table, tableFamilies);
+    }
+    tableFamilies.add(familyOf(key));
   }
 
   get(table: string, key: Item): Item | null {
-    throw new Error('not implemented');
+    const keyText = keyOf(key);
+    const fact = this.facts.get(table)?.get(keyText);
+    if (fact?.state === 'row') {
+      return structuredClone(fact.item);
+    }
+    if (fact?.state === 'absent') {
+      return null;
+    }
+
+    if (this.knownFamilies.get(table)?.has(familyOf(key)) === true) {
+      const assumption = `${table}: assumed no row for ${keyLabel(key)} (another spelling of a key the capture saw)`;
+      if (!this.assumptions.includes(assumption)) {
+        this.assumptions.push(assumption);
+      }
+      return null;
+    }
+
+    const error = new ReplayUnknownKeyError(table, keyLabel(key));
+    this.fatal = error;
+    throw error;
   }
 
   put(table: string, item: Item, condition: PutCondition): 'written' | 'condition-failed' {
