@@ -1,6 +1,6 @@
 # CONTRACTS: the shared interfaces of Bug Time Machine
 
-*Version 2 · written Dec 7, revised Dec 8, 2026, before the event · copied into the repo on Thu Dec 17 at 08:00 IST as part of the first commit ("docs: plans written before the event"). This file is design, not code. It contains type declarations, function signatures without bodies, example JSON, constants and shell commands only. Behaviour is described in words with exact names and values; nothing here is meant to be pasted into a source file except the declarations and constants of section 3.*
+*Version 2 · written Dec 7, revised Dec 8, 2026, before the event · copied into the repo on Thu Dec 17 as part of the first commit, `4481850` ("docs: plans written before the event"), and corrected in place on Dec 17 for Darwaza as built (the read-only submodule `darwaza/`). This file is design, not code. It contains type declarations, function signatures without bodies, example JSON, constants and shell commands only. Behaviour is described in words with exact names and values; nothing here is meant to be pasted into a source file except the declarations and constants of section 3.*
 
 Source of truth above this file: `plan.md` (the team plan). This file turns plan.md into exact names, types, routes, items and IDs. Where plan.md leaves a choice open, this file makes it and marks it **DECIDED HERE**.
 
@@ -15,15 +15,17 @@ Source of truth above this file: `plan.md` (the team plan). This file turns plan
 2. Use the exported names, file paths, types and JSON shapes from this file exactly. Never invent a new name for something this file already names.
 3. Import shared types from `@btm/shared`. Never re-declare a type from section 3 in another package.
 4. If something you need is not in this file, stop and ask Yuvraj in the team chat. Do not guess.
-5. If code and this file disagree, this file wins until a contract change (below) is merged.
+5. If BTM code and this file disagree, this file wins until a contract change (below) is merged. Exception: Darwaza (the read-only submodule `darwaza/`, packages `@darwaza/api` and `@darwaza/web`) was built before the event. For anything Darwaza defines (export names, route keys, the header `x-darwaza-user`, the sessionStorage key `darwaza.userId`, error codes and `ERROR_MESSAGES`, DynamoDB item shapes, `data-testid` and `aria-label` markers, its ports 5180 and 8780), Darwaza's code as pinned at `darwaza/` (commit `619c1d8`, tag `pre-event-2026-12-16`) wins over this file and over every plan. Darwaza's own contract is `darwaza/docs/SEAMS.md`. Change BTM code to fit Darwaza; never change Darwaza.
 
 **The change rule.** A contract changes only through one pull request that:
 1. edits `docs/CONTRACTS.md` **and** the matching code in `packages/shared` in the same PR;
 2. has the title prefix `contract:` (for example `contract: add 'reported' to CapsuleStatus`);
 3. is approved by **both** other teammates (not just one);
-4. is announced in the team chat with the PR link before it is merged.
+4. is announced in the team chat with the PR link before Yuvraj merges it (only Yuvraj can merge into `main`).
 
 Any other PR that changes an exported name, a type in section 3, a route, a header, a status code, an error code, a DynamoDB key or a constant in section 3.12 is wrong, even if it compiles. Reviewers reject it.
+
+A `contract:` PR changes BTM contracts only. No PR of any kind edits, adds or deletes a file under `darwaza/`, edits `.gitmodules`, or moves the `darwaza` submodule pin (commit `619c1d8`, tag `pre-event-2026-12-16`); reviewers reject such a PR. The only change to Darwaza during the event is Yuvraj's `demo/fixed` branch in the Darwaza repo itself (1.4); it is never merged, and no BTM PR pins it.
 
 **Words.** For the glossary (capsule, episode, stand-in, flip, shadow probe, and so on) see section 11.
 
@@ -38,20 +40,25 @@ Any other PR that changes an exported name, a type in section 3, a route, a head
 
 ### 1.1 Owners
 
-- **Y** = Yuvraj (Mac), GitHub `@Yuvii2109`. **A** = Sachin (A, Mac), GitHub `@Sachin78278`. **B** = Samarth (B, Windows), GitHub `@Samarth-254`. The three `@…-gh` names are placeholders; commit 2 of `docs/REPO-SETUP.md` (section 3.3) replaces them with the real logins. Task IDs keep the letters (`A-Txx` is Sachin's, `B-Txx` is Samarth's) and branch prefixes stay `a/`, `b/`, `y/`.
+- **Y** = Yuvraj (Mac), GitHub `@Yuvii2109`. **A** = Sachin (A, Mac), GitHub `@Sachin78278`. **B** = Samarth (B, Windows), GitHub `@Samarth-254`. These are the real logins (commit 2, `6e1a9b7`, filled them in everywhere). The repo is `https://github.com/Yuvii2109/bug-time-machine` (private; Sachin and Samarth are collaborators with Write access and push their branches to it). Task IDs keep the letters (`A-Txx` is Sachin's, `B-Txx` is Samarth's) and branch prefixes stay `a/`, `b/`, `y/`.
 - "Owner" means: the person who writes the file and reviews any change to it. CODEOWNERS mirrors this table for visibility only (no required code-owner reviews; see `docs/REPO-SETUP.md`).
 - A file listed with two owners has one owner per part, as described in its row.
 - **Cross-owner edits** (one person editing another's file at a planned time) are listed in 1.4. Any other cross-owner edit needs the owner's OK in the PR.
+- `darwaza/` (git submodule of `https://github.com/Yuvii2109/darwaza`, pinned at commit `619c1d8`, tag `pre-event-2026-12-16`; added at BOOT in commit `41ab1d3`) and `.gitmodules`: owner Y. `darwaza/` is READ-ONLY for every AI and every teammate: never create, edit, delete or reformat a file under it, and never run `npm install` or `npm ci` inside it (run npm from the repo root only). Only Yuvraj (a human, never an AI) changes the submodule: its pin, its URL, `.gitmodules`. A teammate only fetches it: clone with `git clone --recurse-submodules https://github.com/Yuvii2109/bug-time-machine.git`, then `cd bug-time-machine` and `git config submodule.recurse true` (on Windows, run `git config --global core.longpaths true` before cloning); if the clone has an empty `darwaza/`, run `git submodule update --init`. An AI may run only `git submodule status`. Its output must be one line that starts with a space, then `619c1d8`, then ` darwaza` (whatever follows, such as `(pre-event-2026-12-16)` or `(heads/main)`, does not matter). If not, stop and tell Yuvraj.
 
 ### 1.2 Folder tree, down to file level
 
-Task IDs in brackets are the tasks that create the file (section 10). "→" means "later changed by". "First commit" and "commit 1" are the same commit: the handoff folder, pushed by Yuvraj at 08:00 on Dec 17 (`docs/REPO-SETUP.md` section 3.3). "Commit 3" is the CODEOWNERS and workflows commit of the same runbook (section 3.5). Both land before any PR. Yuvraj's first card has two parts (10.1 rule 1): **Y-T01a** is the skeleton, merged by 09:30; **Y-T01b** adds the shared helpers, the fixtures and the script guard, merged by 10:00.
+Task IDs in brackets are the tasks that create the file (section 10). "→" means "later changed by". "First commit" and "commit 1" are the same commit: the handoff folder, pushed to `main` on Dec 17 (`4481850`). "Commit 3" is the CODEOWNERS and workflows commit (`c1d23fe`). "BOOT" is Yuvraj's setup before the first card. BOOT is done: commits 1 to 4 (`4481850`, `6e1a9b7` real logins, `c1d23fe`, `41ab1d3` the `darwaza/` submodule) are on `main`, and CI is green. Yuvraj's first card has two parts (10.1 rule 1): **Y-T01a** is the skeleton, merged by 09:30; **Y-T01b** adds the shared helpers, the fixtures and the script guard, merged by 10:00.
 
 ```text
 /                                           (repo root)
 ├── .gitattributes                          Y [Y-T01a]   one line: * text=auto eol=lf
 ├── .gitignore                              Y [Y-T01a]
 ├── .npmrc                                  Y [Y-T01a]   root only; one setting: ignore-scripts set to true (below the tree)
+├── .gitmodules                             Y [BOOT, commit 41ab1d3]   one entry: path darwaza, url https://github.com/Yuvii2109/darwaza.git (https, never git@github.com:, so CI fetches it with no key)
+├── darwaza/                                READ-ONLY git submodule (Darwaza repo, commit 619c1d8, tag pre-event-2026-12-16), added by Y at BOOT (commit 41ab1d3); nobody edits anything under it
+│   ├── apps/darwaza-api/                   @darwaza/api: Darwaza's Lambda code (src/), local dev API (local/, port 8780), its own tests
+│   └── apps/darwaza-web/                   @darwaza/web: Darwaza's React UI (screens, routes, session, api, styles), its own tests
 ├── .agents/                                Antigravity workspace rules (AI kit)
 │   └── rules/
 │       ├── core.md                         Y [commit 1, AI kit]   always on; R1–R10 copied from AGENTS.md (same as .github/copilot-instructions.md)
@@ -66,10 +73,10 @@ Task IDs in brackets are the tasks that create the file (section 10). "→" mean
 │   ├── pull_request_template.md            Y [commit 1, AI kit]
 │   └── workflows/
 │       ├── ci.yml                          Y [commit 3, bootstrap version] → Y [Y-T01a] final settings of 2.9
-│       └── guard.yml                       Y [commit 3, docs/REPO-SETUP.md section 3.7]
+│       └── guard.yml                       Y [commit 3, docs/REPO-SETUP.md section 3.7]   its protected paths also include darwaza, darwaza/*, .gitmodules, apps/darwaza-api, apps/darwaza-web (and anything under the last two)
 ├── AGENTS.md                               Y [commit 1, AI kit]   rules R1–R46
 ├── README.md                               all: B [B-T15] skeleton → B [B-T23] draft → A [A-T25a, A-T25b, A-T27] → Y [JOB-README] writeup links
-├── package.json                            Y [Y-T01a]   root: workspaces, scripts, root devDependencies (Y-T01b adds the root tsc step, 2.7)
+├── package.json                            Y [Y-T01a]   root: workspaces, scripts, root devDependencies, overrides (Y-T01b adds the root tsc step, 2.7)
 ├── package-lock.json                       generated by npm; committed; never edited by hand
 ├── tsconfig.base.json                      Y [Y-T01a]
 ├── tsconfig.json                           Y [Y-T01b]   root, checks scripts/ only (2.3)
@@ -200,47 +207,28 @@ Task IDs in brackets are the tasks that create the file (section 10). "→" mean
 │       ├── src/errors.ts                   B [B-T04]   client-only error texts
 │       └── test/                           Y [Y-T01a] workspace.test.ts; the rest B   (pure functions only: route matching, trimming, traceparent)
 ├── apps/
-│   ├── darwaza-api/                        @btm/darwaza-api   (Lambda: AppFn and ControlFn)
+│   ├── darwaza-btm/                        @btm/darwaza-btm   (BTM wiring for Darwaza; Lambda: AppFn from Y-T05a)
 │   │   ├── package.json, tsconfig.json     Y [Y-T01a]
-│   │   ├── README.md                       Y [Y-T01a]   "Owner: Y (#1 #4 #5 #6, wiring), A (#2 #3)"
-│   │   ├── src/handler.ts                  Y [Y-T02] placeholder → Y [Y-T05a]   AppFn entry: exports handler, app, btmOptions
-│   │   ├── src/router.ts                   Y [Y-T05a] → Y [Y-T05b] sign-up line → A [A-T16a, A-T18] one line each
-│   │   ├── src/http.ts                     Y [Y-T05a]   json(), readJsonBody(), requireUser()
-│   │   ├── src/db.ts                       Y [Y-T05a]   DocumentClient + instrumentDynamo
-│   │   ├── src/btm-options.ts              Y [Y-T05a] → Y [Y-T12, Y-T13]
-│   │   ├── src/ids.ts                      Y [Y-T05a]   newUserId, newPassId, newPayId, flatOf
-│   │   ├── src/auth/signup.ts              Y [Y-T05b] → Y [Y-T12] disposable check (#6)
-│   │   ├── src/auth/signin.ts              Y [Y-T05a]   HERO BUG #1
-│   │   ├── src/me.ts                       Y [Y-T14]   bug #4 (Sat)
-│   │   ├── src/guests/pass.ts              Y [Y-T15]   bug #5 (Sat)
-│   │   ├── src/dues/pay.ts                 A [A-T16a]   bug #2 (Sat)
-│   │   ├── src/guests/preapprove.ts        A [A-T18]   bug #3 (Sat)
+│   │   ├── README.md                       Y [Y-T01a]   "Owner: Y (handler, btm-options), A (expectations)"
+│   │   ├── src/handler.ts                  Y [Y-T05a]   AppFn entry: passes ddb from @darwaza/api/db to instrumentDynamo; withTimeMachine around app from @darwaza/api; exports handler, app, btmOptions
+│   │   ├── src/btm-options.ts              Y [Y-T05a] → Y [Y-T12, Y-T13]; A [A-T16a] the expectations field only (1.4)
 │   │   ├── src/expectations.ts             A [A-T16a] → A [A-T18]   (Sat)
-│   │   ├── src/control.ts                  Y [Y-T10a]   ControlFn entry (Sat; btm-live only)
-│   │   └── test/                           Y [Y-T01a] workspace.test.ts; Y; A for dues/preapprove/expectations
+│   │   └── test/                           Y [Y-T01a] workspace.test.ts; Y (options.test.ts, wiring tests); A (expectations.test.ts, pay.test.ts, preapprove.test.ts, and the BO1 value, 1.4)
 │   └── web/                                @btm/web   (Vite + React; B)
 │       ├── package.json, tsconfig.json, README.md      Y [Y-T01a] creates; B owns from B-T02
 │       ├── index.html                      B [B-T02]
 │       ├── vite.config.ts                  B [B-T02]
-│       ├── mock/server.ts                  B [B-T02M]   local mock API: the node:http listener (section 9.2)
-│       ├── mock/routes.ts                  B [B-T02M]   the mock's pure answer function → B [B-T18, B-T19, B-T20, B-T21b] more routes
+│       ├── mock/server.ts                  B [B-T02M]   local mock API on 127.0.0.1:8787 (node:http, 9.2): answers /api/btm/* itself and forwards every /api/app/* request to Darwaza's real local API at http://127.0.0.1:8780, adding the x-btm-* headers to the answer
+│       ├── mock/routes.ts                  B [B-T02M]   the mock's pure functions: answers for /api/btm/* and the x-btm-* decorations of forwarded /api/app/* answers → later B cards as PLAN-B says
 │       ├── src/main.tsx                    B [B-T02]
-│       ├── src/App.tsx                     B [B-T02]   hash router
+│       ├── src/App.tsx                     B [B-T02]   the Shell: #/ticket/:id → TicketPage, #/playground → Playground; every other hash renders <App /> from @darwaza/web/app. BTM additions to Darwaza's screens go in only through its landingExtra and signedInExtra props
 │       ├── src/routes.ts                   B [B-T02]   WEB_ROUTES (section 5.1)
-│       ├── src/copy.ts                     B [B-T02]   COPY: every fixed UI string of the web app (later cards add keys)
-│       ├── src/styles.css                  B [B-T02]   plain CSS, no framework
+│       ├── src/copy.ts                     B [B-T02]   COPY: every fixed UI string of the BTM pages and of the BTM additions passed to <App /> (later cards add keys)
+│       ├── src/styles.css                  B [B-T02]   plain CSS for the BTM pages only, no framework
 │       ├── src/btm.ts                      B [B-T03a]   the one SDK client (init with WEB_ROUTE_PATHS)
-│       ├── src/api.ts                      B [B-T05]   typed fetch helpers for section 5
-│       ├── src/session.ts                  B [B-T05]   sessionStorage "darwaza.userId"
+│       ├── src/api.ts                      B [B-T05, BTM helpers only] → B [B-T07 and later]   typed fetch helpers for the BTM routes of section 5 only (getTicket, deleteTicket, analyzeTicket, getPlayground) and their shared result helpers
 │       ├── src/issue-url.ts                B [B-T12]   issueUrl()
-│       ├── src/dues.ts                     B [B-T19]   formatAmountInput, paidText (Sat)
-│       ├── src/screens/Landing.tsx         B [B-T02]
-│       ├── src/screens/SignUp.tsx          B [B-T05]
-│       ├── src/screens/SignIn.tsx          B [B-T05]
-│       ├── src/screens/Home.tsx            B [B-T05]
-│       ├── src/screens/PayDues.tsx         B [B-T19]   (Sat)
-│       ├── src/screens/PreapproveGuest.tsx B [B-T20]   (Sat)
-│       ├── src/screens/GuestPass.tsx       B [B-T20]   (Sat)
+│       │   (no session.ts, dues.ts or screens/*.tsx here: deleted, because Darwaza already has them, read-only, in darwaza/apps/darwaza-web/src/)
 │       ├── src/consent/ConsentPreview.tsx  B [B-T07] → B [B-T10] → B [B-T18] report mode
 │       ├── src/ticket/TicketPage.tsx       B [B-T08] v0, then real data → B [B-T09a, B-T09b, B-T10, B-T12, B-T16, B-T17]
 │       ├── src/ticket/view.ts              B [B-T07] → B [B-T08]   pure text helpers of the ticket page
@@ -261,14 +249,18 @@ Task IDs in brackets are the tasks that create the file (section 10). "→" mean
 │   │   ├── src/routes/playground.ts        B [B-T21a]   (Sat)
 │   │   ├── src/routes/reports.ts           Y [Y-T13]   (Sat, stretch 2; cross-owner, see 1.4)
 │   │   └── test/                           Y [Y-T01a] workspace.test.ts; the rest B (helpers in test/fixtures/)
-│   └── analyze/                            @btm/analyze   (Lambda: AnalyzeFn; A)
-│       ├── package.json, tsconfig.json, README.md      Y [Y-T01a] creates; A owns from A-T06
-│       ├── src/handler.ts                  Y [Y-T02] placeholder → A [A-T06] → A [A-T09b, A-T11b, A-T19]
-│       ├── src/format.ts                   A [A-T06]   formatCausesTable, parseCausesArgs (pure)
-│       ├── src/local.ts                    A [A-T06]   `npm run causes` (laptop)
-│       ├── src/route.ts                    A [A-T09a]   createAnalyzeHandler with its dependencies passed in
-│       ├── src/store.ts                    A [A-T09a]   ticket read, ANALYSIS write
-│       └── test/                           Y [Y-T01a] workspace.test.ts; the rest A
+│   ├── analyze/                            @btm/analyze   (Lambda: AnalyzeFn; A)
+│   │   ├── package.json, tsconfig.json, README.md      Y [Y-T01a] creates; A owns from A-T06
+│   │   ├── src/handler.ts                  Y [Y-T02] placeholder → A [A-T06] → A [A-T09b, A-T11b, A-T19]
+│   │   ├── src/format.ts                   A [A-T06]   formatCausesTable, parseCausesArgs (pure)
+│   │   ├── src/local.ts                    A [A-T06]   `npm run causes` (laptop)
+│   │   ├── src/route.ts                    A [A-T09a]   createAnalyzeHandler with its dependencies passed in
+│   │   ├── src/store.ts                    A [A-T09a]   ticket read, ANALYSIS write
+│   │   └── test/                           Y [Y-T01a] workspace.test.ts; the rest A
+│   └── control/                            @btm/control   (Lambda: ControlFn, btm-live only; Y)
+│       ├── package.json, tsconfig.json, README.md      Y [Y-T01a]   the workspace skeleton (no src/ file yet)
+│       ├── src/control.ts                  Y [Y-T10a]   ControlFn entry (Sat; btm-live only; 4.9)
+│       └── test/                           Y [Y-T01a] workspace.test.ts (WS1, WS2); Y [Y-T10a] control.test.ts
 ├── tools/
 │   └── cli/                                @btm/cli   (laptop CLI; B)
 │       ├── package.json, tsconfig.json, README.md      Y [Y-T01a] creates; B owns from B-T13
@@ -286,7 +278,7 @@ Task IDs in brackets are the tasks that create the file (section 10). "→" mean
 │   ├── deploy-web.ts                       B [B-T11b]
 │   ├── kill-switch.ts                      Y [Y-T10b]
 │   ├── canary.ts                           Y [Y-T10b]   (A runs it on Sunday, A-T23)
-│   ├── seed.ts                             Y [Y-T14]   fictional residents incl. the imported one (#4)
+│   ├── seed.ts                             Y [Y-T14]   writes the items of SEED_ITEMS, imported from @darwaza/api/seed, to the stack's AppTable (2 PROFILE items: u_00000000000000a4 सुनीता देवी, imported, no vehicles; u_00000000000000a1 Asha Menon, car B-12); never re-types or changes the items
 │   └── pin-playground.ts                   B [B-T21c]
 ├── fixtures/                               (hand-written samples never change; see section 8)
 │   ├── capsules/hero.sample.json           Y [Y-T01b]   copied verbatim from 8.1
@@ -304,7 +296,13 @@ Task IDs in brackets are the tasks that create the file (section 10). "→" mean
 
 **Files that are git-ignored** (exact `.gitignore` entries, one per line, Y-T01a): `node_modules/`, `.aws-sam/`, `dist/`, `apps/web/dist/`, `.btm/`, `events/*.json`, `.env.local`, `*.log`, `coverage/`, `test-results/`, `playwright-report/`, `.DS_Store`, `.vscode/`, `.claude/`, `.idea/`. (`.vscode/`, `.claude/` and `.idea/` keep editor and assistant settings out of `git status`; REVIEW-CHECKLIST C1 blocks committed `.vscode/` files. Yuvraj's Claude Code deny list lives in his user-level settings, not in the repo.)
 
-**Root `.npmrc`** (Y-T01a): one setting, `ignore-scripts` set to `true`, so `npm ci` and `npm install` run no package install scripts. No other `.npmrc` exists in the repo. To prove esbuild runs without its install script, Y-T01a checks that `node node_modules/esbuild/bin/esbuild --version` prints `0.28.2` (2.1). If it fails with `SyntaxError: Invalid or unexpected token`, esbuild's install script ran (`bin/esbuild` is now the native binary), so the root `.npmrc` was missing or not read. Run `npm config get ignore-scripts` (expect `true`), check that `.npmrc` is at the repo root, then `rm -rf node_modules` and run the installs again. Playwright browsers are still installed by the human (B-T22b).
+**Root `.npmrc`** (Y-T01a): one setting, `ignore-scripts` set to `true`, so `npm ci` and `npm install` run no package install scripts. The only other `.npmrc` is `darwaza/.npmrc` inside the read-only submodule (the same single setting, `ignore-scripts=true`); never edit or delete it, and add no other `.npmrc`. To prove esbuild runs without its install script, Y-T01a checks that `node node_modules/esbuild/bin/esbuild --version` prints `0.28.2` (2.1). If it fails with `SyntaxError: Invalid or unexpected token`, esbuild's install script ran (`bin/esbuild` is now the native binary), so the root `.npmrc` was missing or not read. Run `npm config get ignore-scripts` (expect `true`), check that `.npmrc` is at the repo root, then `rm -rf node_modules` and run the installs again. Playwright browsers are still installed by the human (B-T22b).
+
+**Root `package.json` workspaces and overrides** (Y-T01a): `"workspaces": ["packages/shared", "packages/node", "packages/replay", "packages/causes", "packages/browser", "apps/darwaza-btm", "apps/web", "services/btm-api", "services/analyze", "services/control", "tools/cli", "darwaza/apps/darwaza-api", "darwaza/apps/darwaza-web"]` (the same list and order as the Y-T01a row of 10.2). Every workspace is written out by name, never as a glob such as `apps/*`, `darwaza/*` or `darwaza/apps/*`. There is no root `apps/darwaza-api` entry. Also `"overrides": { "@aws-sdk/util-dynamodb": "3.996.9" }`, copied from Darwaza's root `package.json`, so the lockfile keeps a single `@aws-sdk/client-dynamodb` 3.1185.0. `darwaza/` must be checked out before anyone runs `npm install` or `npm ci`, because the workspaces list names its two folders. If `darwaza/` is empty, run `git submodule update --init` from the repo root first.
+
+**Darwaza files that BTM does not create.** Darwaza's API files (`router.ts`, `http.ts`, `db.ts`, `ids.ts`, `auth/signup.ts`, `auth/signin.ts`, `me.ts`, `guests/pass.ts`, `dues/pay.ts`, `guests/preapprove.ts`) already exist, read-only, under `darwaza/apps/darwaza-api/src/` (for example `darwaza/apps/darwaza-api/src/auth/signin.ts`). Code sites, signatures and permalinks use the path inside the Darwaza repo, `apps/darwaza-api/src/...`, never `darwaza/apps/...`. There is no Y-T02 placeholder handler: until Y-T05a, AppFn runs Darwaza's own `handler` (2.6). ControlFn is in `services/control/`. Darwaza's web files `session.ts`, `dues.ts` and `screens/*.tsx` (Landing, SignUp, SignIn, Home, PayDues, PreapproveGuest, GuestPass) already exist, read-only, under `darwaza/apps/darwaza-web/src/`: import `getUserId`, `setUserId`, `clearUserId`, `subscribeSession` from `@darwaza/web/session`; `dues.ts` is internal (not exported); the screens are rendered by `<App />`. Darwaza's own screen texts stay in `darwaza/apps/darwaza-web/src/copy.ts` and are never copied into `apps/web/src/copy.ts`. `<App />` imports Darwaza's own stylesheet itself (all rules scoped under `.darwaza`). `apps/web/src/api.ts` has no `signUp`, `signIn`, `getMe`, `getGuestPass`, `payDues` or `preapproveGuest` helper: Darwaza's screens call those routes themselves through `@darwaza/web/api`. No BTM file re-creates any of these files. A BTM folder `apps/darwaza-api/` or `apps/darwaza-web/` at the repo root must never be created.
+
+**The local mock and Darwaza's API.** Before starting the mock (`npm run mock`), the human starts Darwaza's local API in its own terminal: `npm run local -w @darwaza/api` (port 8780). B-T19 and B-T20 write no `/api/app/*` mock answers: Darwaza's local API gives them.
 
 ### 1.3 npm workspace package names
 
@@ -315,13 +313,18 @@ Task IDs in brackets are the tasks that create the file (section 10). "→" mean
 | `packages/replay` | `@btm/replay` | Node | (library) |
 | `packages/causes` | `@btm/causes` | Node | (library) |
 | `packages/browser` | `@btm/browser` | browser | (library) |
-| `apps/darwaza-api` | `@btm/darwaza-api` | Node | AppFn (`src/handler.ts`), ControlFn (`src/control.ts`) |
+| `apps/darwaza-btm` | `@btm/darwaza-btm` | Node | AppFn (`src/handler.ts`, from Y-T05a) |
 | `apps/web` | `@btm/web` | browser | (static site) |
 | `services/btm-api` | `@btm/btm-api` | Node | BtmApiFn (`src/handler.ts`) |
 | `services/analyze` | `@btm/analyze` | Node | AnalyzeFn (`src/handler.ts`) |
+| `services/control` | `@btm/control` | Node | ControlFn (`src/control.ts`, Y-T10a; skeleton from Y-T01a) |
 | `tools/cli` | `@btm/cli` | Node (laptop) | (none) |
+| `darwaza/apps/darwaza-api` | `@darwaza/api` | Node | AppFn's entry until Y-T05a (`src/lambda.ts`, Darwaza's own handler); read-only |
+| `darwaza/apps/darwaza-web` | `@darwaza/web` | browser | (library rendered by `@btm/web`; read-only) |
 
-Every workspace `package.json` has: `"name"` from the table, `"version": "0.0.0"`, `"private": true`, `"type": "module"`, `"exports": { ".": "./src/index.ts" }` (for apps and services: `"./src/handler.ts"`; for `@btm/cli`: no `exports`). Workspace dependencies are written with the exact version `"0.0.0"` (npm does not support `workspace:*`).
+Every BTM workspace `package.json` has: `"name"` from the table, `"version": "0.0.0"`, `"private": true`, `"type": "module"`, `"exports": { ".": "./src/index.ts" }` (for apps and services: `"./src/handler.ts"`; for `@btm/control`: `"./src/control.ts"`; for `@btm/cli`: no `exports`). Workspace dependencies are written with the exact version `"0.0.0"` (npm does not support `workspace:*`).
+
+The two Darwaza workspaces keep their own `package.json` and `tsconfig.json` (version `1.0.0`, their own scripts and `exports`; their tsconfigs extend `darwaza/tsconfig.base.json`); never edit or copy them. A BTM workspace that depends on a Darwaza package writes the exact version `"1.0.0"`: `"@darwaza/api": "1.0.0"`, `"@darwaza/web": "1.0.0"`. Never `"0.0.0"` or `workspace:*`: a version that does not match the workspace makes npm look the name up on the public registry. Darwaza's exports: `@darwaza/api` → `.`, `./lambda`, `./db`, `./constants`, `./ids`, `./disposable`, `./seed`, `./local/memory-table`, `./local/http-adapter`; `@darwaza/web` → `./app`, `./routes`, `./session`, `./api`, `./styles.css` (no `.` export, so `import ... from '@darwaza/web'` fails).
 
 ### 1.4 Planned cross-owner edits
 
@@ -330,10 +333,10 @@ Every workspace `package.json` has: `"name"` from the table, `"version": "0.0.0"
 | `template.yaml` | Y | B | Fri (B-T11a) | Only between the comment lines `# --- CDN (owner B) start ---` and `# --- CDN (owner B) end ---` (Y-T02 creates both marker pairs: one in `Resources`, one in `Outputs`) |
 | `packages/shared/src/site.ts` | Y (stub) | A | Fri (A-T10) | Replaces the stub body of `siteFromStack`; A owns the file from then on |
 | `packages/shared/src/index.ts` | Y | A, B | B-T01a, B-T01b, B-T06a, A-T12 | One `export * from './<file>.ts';` line per new module (the `site.ts` line is already there from Y-T01b) |
-| `apps/darwaza-api/src/router.ts` | Y | A | Sat (A-T16a, A-T18) | Two lines each: the route line that points `POST /api/app/dues/pay` or `POST /api/app/guests/preapprove` at A's handler, and the import line of that handler. Merge order: A-T18 merges before Y-T14, by 16:45. Y-T14 then merges `main` into its branch and keeps both router lines. If A-T18 is not ready at 16:45, Y-T14 merges first and A-T18 merges `main` in and keeps both lines |
-| `apps/darwaza-api/src/btm-options.ts` | Y | A | Sat (A-T16a) | Only the `expectations` field and its import line; the value comes from A's `src/expectations.ts`. A never touches `keepRecent` (Y-T13 owns it). Merge order: Y-T12 merges before A-T16a. If Y-T12 is not merged by 13:45, A-T16a merges first and Y-T12 merges `main` in and keeps the `expectations` field |
-| `apps/darwaza-api/test/options.test.ts` | Y | A | Sat (A-T16a, A-T18) | A edits only the `expectations` value inside BO1's expected object, plus the import of its rules from `../src/expectations.ts` (a card-directed test change, AGENTS R4 and R45). Every other BO1 field stays as it is on `main`. Merge order: as for `btm-options.ts` (Y-T12 before A-T16a) |
-| `apps/darwaza-api/src/auth/signin.ts` | Y | A | Sat (btm-fixed) | On the branch `demo/fixed` only, which is **never merged**: the one-line fix (use the same normalisation as sign-up) |
+| (row deleted) | | | | Deleted: the `apps/darwaza-api/src/router.ts` row. Darwaza's router (`darwaza/apps/darwaza-api/src/router.ts`, read-only) already routes all six `/api/app/*` keys, so A-T16a and A-T18 add no router lines, and the old merge-order rule (A-T18 before Y-T14) no longer applies |
+| `apps/darwaza-btm/src/btm-options.ts` | Y | A | Sat (A-T16a) | Only the `expectations` field and its import line; the value comes from A's `src/expectations.ts` (`apps/darwaza-btm/src/expectations.ts`; import line from `./expectations.ts`). A never touches `keepRecent` (Y-T13 owns it). Merge order: Y-T12 merges before A-T16a. If Y-T12 is not merged by 13:45, A-T16a merges first and Y-T12 merges `main` in and keeps the `expectations` field |
+| `apps/darwaza-btm/test/options.test.ts` | Y | A | Sat (A-T16a, A-T18) | A edits only the `expectations` value inside BO1's expected object, plus the import of its rules from `../src/expectations.ts` (a card-directed test change, AGENTS R4 and R45). Every other BO1 field stays as it is on `main`. Merge order: as for `btm-options.ts` (Y-T12 before A-T16a) |
+| `apps/darwaza-api/src/auth/signin.ts` in the Darwaza repo (`github.com/Yuvii2109/darwaza`), not in this repo | Darwaza (frozen) | Y, by hand, no AI | Thu ~21:15 | Yuvraj creates the Darwaza branch `demo/fixed` from commit `619c1d8` (tag `pre-event-2026-12-16`), changes only line 10 to `const key = { pk: 'ACCT#' + email.trim().toLowerCase(), sk: 'ACCOUNT' };` (+1/-1), tags it `demo-fixed-2026-12-17` and pushes branch and tag. Never merged. A-T14b clones that branch for btm-fixed. On it Darwaza's own tests DZ8 and DZ10b fail by design. A never edits this file |
 | `services/btm-api/src/handler.ts` | B | Y | Sat (Y-T13) | One route entry for `POST /api/btm/reports` |
 | `services/btm-api/src/routes/reports.ts` | B (service) | Y | Sat (Y-T13) | Y writes this file; B reviews |
 | `fixtures/reports/hero.json` | Y | A | Thu (A-T07) | Regenerated from the real capsule |
@@ -346,28 +349,31 @@ Arrows mean "may import". Nothing else is allowed. There are no cycles.
 ```text
 @btm/shared       → (nothing: no node:*, no npm packages)
 @btm/browser      → @btm/shared
-@btm/web          → @btm/shared, @btm/browser, react, react-dom
+@btm/web          → @btm/shared, @btm/browser, @darwaza/web (its exports ./app, ./routes, ./session, ./api, ./styles.css), react, react-dom
 @btm/replay       → @btm/shared, @aws-sdk/client-dynamodb, node:*
 @btm/node         → @btm/shared, @btm/replay, @aws-sdk/client-dynamodb, @aws-sdk/lib-dynamodb, node:*,
                     @aws-lambda-powertools/logger (Sat, stretch 0 only)
 @btm/causes       → @btm/shared, @btm/replay, @aws-sdk/client-bedrock-runtime, node:*
-@btm/darwaza-api  → @btm/shared, @btm/node, @aws-sdk/client-dynamodb, @aws-sdk/lib-dynamodb, node:*,
-                    disposable-email-domains (Sat, bug #6 only);
-                    its test files only (apps/darwaza-api/test/**) → also @btm/replay
+@btm/darwaza-btm  → @btm/shared, @btm/node, @darwaza/api (and its exported subpaths except ./local/*), @aws-sdk/client-dynamodb, @aws-sdk/lib-dynamodb, node:*;
+                    its test files only (apps/darwaza-btm/test/**) → also @btm/replay
+                    (no disposable-email-domains: the bug #6 check is Darwaza's)
+@btm/control      → @btm/shared, node:*
 @btm/btm-api      → @btm/shared, @btm/node, @aws-sdk/client-dynamodb, @aws-sdk/lib-dynamodb, node:*
-@btm/analyze      → @btm/shared, @btm/node, @btm/replay, @btm/causes, @btm/darwaza-api,
+@btm/analyze      → @btm/shared, @btm/node, @btm/replay, @btm/causes, @btm/darwaza-btm,
                     @aws-sdk/client-dynamodb, @aws-sdk/lib-dynamodb, @aws-sdk/client-bedrock-runtime, node:*
-@btm/cli          → @btm/shared, @btm/replay, @btm/darwaza-api, node:*, @playwright/test (Sat, stretch 5 only)
-scripts/*.ts      → node:* only (they call aws, sam and git as child processes)
+@btm/cli          → @btm/shared, @btm/replay, @btm/darwaza-btm, node:*, @playwright/test (Sat, stretch 5 only)
+scripts/*.ts      → node:* only (they call aws, sam and git as child processes); scripts/seed.ts also imports SEED_ITEMS from @darwaza/api/seed
+@darwaza/api, @darwaza/web → their own imports (read-only submodule; not BTM's to change)
 ```
 
 Rules:
-1. `@btm/shared`, `@btm/browser` and `@btm/web` never import `node:*`, `@aws-sdk/*`, `@btm/node`, `@btm/replay`, `@btm/causes` or `@btm/darwaza-api`. ESLint enforces this (section 2.4).
-2. `@btm/causes` never imports `@btm/darwaza-api`. The app is passed in as a parameter (`ReplayTarget`). Only `@btm/analyze` and `@btm/cli` import the app.
+1. `@btm/shared`, `@btm/browser` and `@btm/web` never import `node:*`, `@aws-sdk/*`, `@btm/node`, `@btm/replay`, `@btm/causes`, `@btm/darwaza-btm` or `@darwaza/api` (any subpath). ESLint enforces this (section 2.4). Only `@btm/web` imports `@darwaza/web`. BTM browser code takes constant values from `@btm/shared` (3.12), never from `@darwaza/api/constants`.
+2. `@btm/causes` never imports `@btm/darwaza-btm`, `@darwaza/api` or `@darwaza/web`. The app is passed in as a parameter (`ReplayTarget`). Only `@btm/analyze` and `@btm/cli` import the app, from `@btm/darwaza-btm`. No package under `packages/` imports `@darwaza/*`; only `apps/darwaza-btm`, `apps/web` and `scripts/seed.ts` do.
 3. Inside a package, relative imports always end in `.ts` (or `.tsx` in `apps/web`), for example `import { ring } from './ring.ts';`.
 4. Across packages, import only the package root, for example `import { describe } from '@btm/shared';`. Never import `@btm/shared/src/describe.ts`.
+4a. Darwaza packages are the one exception: import them only by the subpaths their package.json exports, exactly as written: `@darwaza/api`, `@darwaza/api/lambda`, `@darwaza/api/db`, `@darwaza/api/constants`, `@darwaza/api/ids`, `@darwaza/api/disposable`, `@darwaza/api/seed`, `@darwaza/web/app`, `@darwaza/web/routes`, `@darwaza/web/session`, `@darwaza/web/api`, `@darwaza/web/styles.css`. Never a file path (`@darwaza/api/src/db.ts`, `../../darwaza/apps/...`): those are not exported and fail. No BTM `src/` file imports `@darwaza/api/local/memory-table` or `@darwaza/api/local/http-adapter` (Darwaza's dev server only). Examples: `import { ddb } from '@darwaza/api/db';`, `import { app } from '@darwaza/api';`, `import { App } from '@darwaza/web/app';`, `import { setUserId } from '@darwaza/web/session';`.
 5. Type-only imports use `import type`.
-6. `apps/darwaza-api/test/**` may import `@btm/replay` (`runReplay` in the A-T16a and A-T18 tests); `apps/darwaza-api/src` never does. npm links every workspace at the repo root, so this needs no new dependency line in 2.8.
+6. `apps/darwaza-btm/test/**` may import `@btm/replay` (`runReplay` in the A-T16a and A-T18 tests); `apps/darwaza-btm/src` never does. npm links every workspace at the repo root, so this needs no new dependency line in 2.8.
 
 ---
 
@@ -383,18 +389,19 @@ All of this is configured by Y in Y-T01a (skeleton) and Y-T01b (root `tsconfig.j
 | npm | the one bundled with that Node | not pinned |
 | TypeScript | `6.0.3` exactly | root devDependency |
 | typescript-eslint | `8.74.0` exactly (its TypeScript peer range is `>=4.8.4 <6.1.0`, so it supports 6.0.3) | root devDependency |
-| ESLint | the newest version that satisfies typescript-eslint 8.74.0's `eslint` peer range at install time; record the exact version in package-lock and in the Y-T01a PR description | root devDependency |
-| @eslint/js | the newest 10.x at install time (`npm view @eslint/js version`; 10.0.1 on Dec 8). It is released separately from ESLint since 10.0; record the exact version | root devDependency |
+| ESLint | `10.16.0` exactly (Darwaza's pin) | root devDependency |
+| @eslint/js | `10.0.1` exactly (Darwaza's pin) | root devDependency |
 | esbuild | `0.28.2` exactly (SAM's esbuild build uses it) | root devDependency |
 | fast-check | 4.11 (latest 4.11.x patch at install time; record the exact version) | root devDependency |
-| @types/node | latest 24.x at install time; record the exact version | root devDependency |
+| @types/node | `24.19.4` exactly (Darwaza's pin) | root devDependency |
 | AWS SDK v3: `@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`, `@aws-sdk/client-bedrock-runtime` | `3.1185.0` exactly, all three the same | per package (2.6) |
+| @aws-sdk/util-dynamodb | `3.996.9` exactly | a dependency of `@darwaza/api`; the root `package.json` `"overrides": { "@aws-sdk/util-dynamodb": "3.996.9" }` (copied from Darwaza) keeps one `@aws-sdk/client-dynamodb` 3.1185.0 |
 | Vite | `8.4.1` exactly | `@btm/web` devDependency |
 | React, React DOM | `19.3.1` exactly | `@btm/web` dependency |
-| @vitejs/plugin-react | latest at install time that supports Vite 8; record the exact version | `@btm/web` devDependency |
-| @types/react, @types/react-dom | latest 19.x at install time; record | `@btm/web` devDependency |
+| @vitejs/plugin-react | `6.3.1` exactly (Darwaza's pin) | `@btm/web` devDependency |
+| @types/react, @types/react-dom | `19.3.3` and `19.3.0` exactly (Darwaza's pins; a different `@types/react` makes npm nest a second copy under `darwaza/apps/darwaza-web/node_modules` and the React types clash) | `@btm/web` devDependency |
 | @aws-lambda-powertools/logger | `2.37.0` exactly (Sat, stretch 0) | `@btm/node` dependency |
-| disposable-email-domains | `1.0.62` exactly (Sat, bug #6) | `@btm/darwaza-api` dependency |
+| disposable-email-domains | `1.0.62` (Darwaza's) | a dependency of `@darwaza/api` only; no BTM package lists or imports it |
 | @playwright/test | `1.65.2` exactly (Sat, stretch 5) | `@btm/cli` devDependency |
 | SAM CLI | 1.174.x | each laptop (not in package.json) |
 | AWS CLI v2 | 2.32 or later | each laptop |
@@ -410,7 +417,7 @@ All of this is configured by Y in Y-T01a (skeleton) and Y-T01b (root `tsconfig.j
 3. Relative imports always include the extension: `./ring.ts`, `../src/describe.ts`. This is what lets Node 24 run `.ts` files directly (type stripping) for tests, scripts and the CLI.
 4. No `require()`, no `module.exports`, no `__dirname` (use `import.meta.dirname` in Node code).
 5. Erasable TypeScript only: **no `enum`, no `namespace` with code, no constructor parameter properties** (`constructor(private x: number)`), no `import x = require()`. Use union string types and `as const` objects instead of enums. The compiler option `erasableSyntaxOnly` enforces it.
-6. JSON imports in Node code use an import attribute: `import list from 'disposable-email-domains/index.json' with { type: 'json' };` (exact path checked at install time in Y-T12).
+6. JSON imports in Node code use an import attribute (`with { type: 'json' }`). No BTM package imports `disposable-email-domains`; only Darwaza does (`darwaza/apps/darwaza-api/src/disposable.ts`). BTM code that needs the same check imports `isDisposableDomain` from `@darwaza/api/disposable`. Y-T12 no longer checks the JSON path.
 
 ### 2.3 TypeScript compiler options
 
@@ -456,7 +463,7 @@ Per-package `tsconfig.json`: `"extends": "../../tsconfig.base.json"`, `"include"
 
 ### 2.4 Lint (ESLint flat config, `eslint.config.js`)
 
-- Applies to `**/*.ts` and `**/*.tsx` only. Every config object that sets rules or language options, including `@eslint/js` recommended and `recommendedTypeChecked`, has `files` set to `**/*.ts` and `**/*.tsx` (each override below uses its own `files`), so `eslint.config.js` gets no typed rule. Ignores `node_modules/`, `.aws-sam/`, `dist/`, `apps/web/dist/`, `.btm/`, `events/`, `coverage/`.
+- Applies to `**/*.ts` and `**/*.tsx` only. Every config object that sets rules or language options, including `@eslint/js` recommended and `recommendedTypeChecked`, has `files` set to `**/*.ts` and `**/*.tsx` (each override below uses its own `files`), so `eslint.config.js` gets no typed rule. Ignores `node_modules/`, `.aws-sam/`, `dist/`, `apps/web/dist/`, `.btm/`, `events/`, `coverage/`, `darwaza/**`. Darwaza has its own lint; BTM never lints or fixes files under `darwaza/`. Type-aware rules still read Darwaza's types when a BTM file imports `@darwaza/*`.
 - Base: `@eslint/js` recommended, then typescript-eslint `recommendedTypeChecked`, with `parserOptions.projectService: true`.
 - Rules for all files:
   - `no-console`: `error`
@@ -472,9 +479,9 @@ Per-package `tsconfig.json`: `"extends": "../../tsconfig.base.json"`, `"include"
 - tsc keeps `noUnusedLocals: true` (2.3): an unused local, constant, import or destructured name fails `npm run typecheck` (except a key named only to leave it out of an object-rest copy, which tsc does not report either). So code never declares a name before the code that reads it, and a stub that throws declares nothing else.
 - Overrides:
   - `scripts/**`, `tools/cli/src/**`, `services/analyze/src/local.ts`, `apps/web/mock/**`: `no-console` off (these print to the terminal).
-  - `apps/darwaza-api/src/control.ts`: `no-console` off. ControlFn is the deliberate "without BTM" example and logs like a stock app.
+  - `services/control/src/control.ts`: `no-console` off. ControlFn is the deliberate "without BTM" example and logs like a stock app.
   - `packages/replay/src/silence.ts`, `packages/replay/test/silence.test.ts`, `packages/replay/test/run-replay.test.ts`: `no-console` off (they save, replace and compare console methods; they never print).
-  - `packages/shared/src/**`, `packages/browser/src/**`, `apps/web/src/**`: `no-restricted-imports` with patterns `node:*`, `@aws-sdk/*`, `@btm/node`, `@btm/replay`, `@btm/causes`, `@btm/darwaza-api`, `@playwright/*`; `no-restricted-globals` for `process`, `Buffer`, `require`, `__dirname`, `global`.
+  - `packages/shared/src/**`, `packages/browser/src/**`, `apps/web/src/**`: `no-restricted-imports` with patterns exactly `node:*`, `@aws-sdk/*`, `@btm/node`, `@btm/replay`, `@btm/causes`, `@btm/darwaza-btm`, `@darwaza/api`, `@playwright/*`; `no-restricted-globals` for `process`, `Buffer`, `require`, `__dirname`, `global`. The pattern `@darwaza/api` also blocks every subpath (`@darwaza/api/db`, `@darwaza/api/constants`, ...); browser code takes constant values from `@btm/shared` (3.12). Do not restrict `@darwaza/web` here: `apps/web/src` imports `@darwaza/web/app` and `@darwaza/web/session` (1.5).
   - `packages/replay/src/**` and `packages/causes/src/**` except `packages/replay/src/clock.ts`: `no-restricted-properties` for `Date.now` and `Math.random` (message: "use the frozen clock or performance.now(); replays must be deterministic").
 - Lambda code never writes to the console. The only stdout writer in Lambda code is `writeLogLine` in `@btm/node` (section 4.2), which uses `process.stdout.write`.
 
@@ -482,7 +489,7 @@ Per-package `tsconfig.json`: `"extends": "../../tsconfig.base.json"`, `"include"
 
 - Runner: `node:test` with `node:assert/strict`. Property tests: `fast-check`. No other test library.
 - File naming: `<package>/test/<topic>.test.ts`. Test-only helpers and fixtures go in `<package>/test/fixtures/`. Tests never live in `src/`.
-- Every workspace has the script `"test": "node --test --test-reporter=spec \"test/**/*.test.ts\""` from Y-T01a (Node expands the glob itself, so it works in cmd.exe on Windows). Y-T01a also gives every workspace one test file (`test/constants.test.ts` in `@btm/shared`, `test/workspace.test.ts` in the other nine, 2.8), so `npm test` runs real tests from 09:30 and `tsc` always has an input.
+- Every BTM workspace has the script `"test": "node --test --test-reporter=spec \"test/**/*.test.ts\""` from Y-T01a (Node expands the glob itself, so it works in cmd.exe on Windows). Y-T01a also gives every BTM workspace one test file (`test/constants.test.ts` in `@btm/shared`, `test/workspace.test.ts` in the other ten, 2.8), so `npm test` runs real tests from 09:30 and `tsc` always has an input. Darwaza's two workspaces already have their own `test` script and tests; never add files there.
 - Tests never call AWS, never use the network, never read `.env.local`, and never depend on the clock or time zone of the machine. A test that needs a time passes it in.
 - Tests that need fixed stand-in values use `fixtures/*/hero.sample.json` (never changes) or their own files under `test/fixtures/`, never `fixtures/*/hero.json` (replaced on Thursday evening). They read a fixture inside the tests that need it, never at module top level (a fixture helper module that 2.4 allows reads at module load), and give the parsed value a type assertion (2.4).
 - `apps/web` tests cover only `.ts` modules (for example `src/issue-url.ts`); React components are checked by hand.
@@ -491,8 +498,8 @@ Per-package `tsconfig.json`: `"extends": "../../tsconfig.base.json"`, `"include"
 ### 2.6 Build
 
 - Lambda code: SAM `BuildMethod: esbuild` per function, with `Format: esm`, `OutExtension: [".js=.mjs"]`, `Minify: false`, `Sourcemap: true`, `Target: es2022`, `MainFields: module,main` (one string, not a YAML list), no `External` (the AWS SDK is bundled; SAM marks no package external by default). `MainFields` makes esbuild take each package's ES module build. With esbuild's default `main,module` it bundles the AWS SDK's CommonJS build, whose `require` calls fail inside an ESM bundle with `Dynamic require of "node:https" is not supported`, at load or at the first SDK call (checked Dec 8: esbuild 0.28.2, SDK 3.1185.0, Node 24). If a bundle still fails that way, the fallback is a `Banner` setting (PLAN-Y Y-T05b deployed check). Always `sam build --build-in-source`.
-- Function entry points: AppFn `apps/darwaza-api/src/handler.ts`, ControlFn `apps/darwaza-api/src/control.ts`, BtmApiFn `services/btm-api/src/handler.ts`, AnalyzeFn `services/analyze/src/handler.ts`. Each exports `handler`.
-- Web: `vite build` in `apps/web`, output `apps/web/dist/`. Hash routes only. Source maps on (`build.sourcemap: true`).
+- Function entry points (esbuild `EntryPoints`, `CodeUri: ./`; SAM names the bundle after the entry file, so `Handler` is `<entry file name without .ts>.handler`): AppFn from Y-T02 until Y-T05a: `darwaza/apps/darwaza-api/src/lambda.ts` (Darwaza's own `handler`, module `@darwaza/api/lambda`), `Handler: lambda.handler`, bundle `.aws-sam/build/AppFn/lambda.mjs`; from Y-T05a: `apps/darwaza-btm/src/handler.ts`, `Handler: handler.handler`, bundle `handler.mjs`. ControlFn `services/control/src/control.ts`, `Handler: control.handler`. BtmApiFn `services/btm-api/src/handler.ts`, AnalyzeFn `services/analyze/src/handler.ts`. Each exports `handler`. Any check that greps `.aws-sam/build/AppFn/handler.mjs` uses `lambda.mjs` until Y-T05a merges.
+- Web: `vite build` in `apps/web`, output `apps/web/dist/`. Hash routes only. Source maps on (`build.sourcemap: true`). `apps/web/vite.config.ts` also sets `resolve.dedupe: ['react', 'react-dom']`, so `@btm/web` and the imported `@darwaza/web` share one React. BTM never uses Darwaza's own Vite config (port 5180, proxy to 8780): the BTM dev server stays on 5173 and proxies `/api` as the next bullet says; the mock on 8787 forwards `/api/app/*` to Darwaza's local API on 8780 (9.2).
 - Vite dev server: port `5173`, `server.proxy` sends `/api` to the first non-empty of: `process.env.BTM_API_URL` (a variable set in the shell), then `BTM_API_URL` from the repo-root `.env.local` (read with `loadEnv(mode, <repo root>, 'BTM_')`; Vite lets a `BTM_*` variable already in `process.env` win over `.env.local`), then the mock API at `http://127.0.0.1:8787` (section 9.2). So `BTM_API_URL=http://127.0.0.1:8787 npm run dev` (macOS) or `set BTM_API_URL=http://127.0.0.1:8787` then `npm run dev` (Windows cmd) points at the mock even when `.env.local` names a stack.
 
 ### 2.7 Root npm scripts (exact names)
@@ -514,6 +521,8 @@ Per-package `tsconfig.json`: `"extends": "../../tsconfig.base.json"`, `"include"
 | `npm run seed` | `node scripts/seed.ts` | ends with `Seeded <n> fictional residents` |
 | `npm run pin` | `node scripts/pin-playground.ts` | ends with `Pinned bug <n>` |
 
+`--workspaces` includes `@darwaza/api` and `@darwaza/web`, so `npm run typecheck`, `npm test` and `npm run check` (also in CI) run Darwaza's own typecheck and tests too. They pass at commit `619c1d8`. On a checkout whose `darwaza/` is on the Darwaza branch `demo/fixed` (A-T14b), Darwaza's tests DZ8 and DZ10b fail by design. If one fails anywhere else, do not touch `darwaza/`: run `git submodule status` and tell Yuvraj. Darwaza's local API is not a root script: before `npm run mock`, the human runs `npm run local -w @darwaza/api` in its own terminal; it prints `Darwaza local API on http://127.0.0.1:8780 (in-memory table, 2 seeded residents)`. An AI never runs it (AGENTS R28: it keeps running).
+
 Never run `npx btm`: an unrelated npm package has that name. Always `npm run btm -- ...`.
 
 Y-T01a writes all 14 scripts of this table into the root `package.json`, so nobody else edits that protected file for a script. A script whose file comes later (for example `deploy`, Y-T02) fails with Node's "Cannot find module" until that task merges; that is expected. One difference: in Y-T01a the root `typecheck` script is only `npm run typecheck --workspaces --if-present`. Y-T01b adds ` && tsc -p tsconfig.json` in the same PR that adds the root `tsconfig.json` and `scripts/guard.ts` (2.3).
@@ -522,21 +531,24 @@ Y-T01a writes all 14 scripts of this table into the root `package.json`, so nobo
 
 | Package | `dependencies` | `devDependencies` |
 |---|---|---|
-| root | none | typescript 6.0.3, typescript-eslint 8.74.0, eslint (2.1), @eslint/js (2.1), esbuild 0.28.2, fast-check 4.11.x, @types/node 24.x |
+| root | none | typescript 6.0.3, typescript-eslint 8.74.0, eslint 10.16.0, @eslint/js 10.0.1, esbuild 0.28.2, fast-check 4.11.x, @types/node 24.19.4; plus the root `overrides` of 2.1 |
 | `@btm/shared` | none | none |
 | `@btm/browser` | `@btm/shared` 0.0.0 | none |
 | `@btm/replay` | `@btm/shared` 0.0.0, `@aws-sdk/client-dynamodb` 3.1185.0 | none |
 | `@btm/node` | `@btm/shared` 0.0.0, `@btm/replay` 0.0.0, `@aws-sdk/client-dynamodb` 3.1185.0, `@aws-sdk/lib-dynamodb` 3.1185.0, `@aws-lambda-powertools/logger` 2.37.0 (added in Y-T11a) | none |
 | `@btm/causes` | `@btm/shared` 0.0.0, `@btm/replay` 0.0.0, `@aws-sdk/client-bedrock-runtime` 3.1185.0 | none |
-| `@btm/darwaza-api` | `@btm/shared` 0.0.0, `@btm/node` 0.0.0, `@aws-sdk/client-dynamodb` 3.1185.0, `@aws-sdk/lib-dynamodb` 3.1185.0, `disposable-email-domains` 1.0.62 (added in Y-T12) | none |
+| `@btm/darwaza-btm` | `@btm/shared` 0.0.0, `@btm/node` 0.0.0, `@darwaza/api` 1.0.0, `@aws-sdk/client-dynamodb` 3.1185.0, `@aws-sdk/lib-dynamodb` 3.1185.0 | none |
+| `@btm/control` | `@btm/shared` 0.0.0 | none |
 | `@btm/btm-api` | `@btm/shared` 0.0.0, `@btm/node` 0.0.0, `@aws-sdk/client-dynamodb` 3.1185.0, `@aws-sdk/lib-dynamodb` 3.1185.0 | none |
-| `@btm/analyze` | `@btm/shared`, `@btm/node`, `@btm/replay`, `@btm/causes`, `@btm/darwaza-api` (all 0.0.0), `@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`, `@aws-sdk/client-bedrock-runtime` (all 3.1185.0) | none |
-| `@btm/web` | `@btm/shared` 0.0.0, `@btm/browser` 0.0.0, `react` 19.3.1, `react-dom` 19.3.1 | `vite` 8.4.1, `@vitejs/plugin-react` (2.1), `@types/react`, `@types/react-dom` (2.1) |
-| `@btm/cli` | `@btm/shared` 0.0.0, `@btm/replay` 0.0.0, `@btm/darwaza-api` 0.0.0 | `@playwright/test` 1.65.2 (added in B-T22b) |
+| `@btm/analyze` | `@btm/shared`, `@btm/node`, `@btm/replay`, `@btm/causes`, `@btm/darwaza-btm` (all 0.0.0), `@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`, `@aws-sdk/client-bedrock-runtime` (all 3.1185.0) | none |
+| `@btm/web` | `@btm/shared` 0.0.0, `@btm/browser` 0.0.0, `@darwaza/web` 1.0.0, `react` 19.3.1, `react-dom` 19.3.1 | `vite` 8.4.1, `@vitejs/plugin-react` (2.1), `@types/react`, `@types/react-dom` (2.1) |
+| `@btm/cli` | `@btm/shared` 0.0.0, `@btm/replay` 0.0.0, `@btm/darwaza-btm` 0.0.0 | `@playwright/test` 1.65.2 (added in B-T22b) |
 
-Workspace scripts: from Y-T01a every workspace has `"typecheck": "tsc -p tsconfig.json"` and the `test` script from 2.5. No later card adds them again. Y-T01a also gives `@btm/web` `"dev": "vite"`, `"build": "vite build"`, `"preview": "vite preview"` and `"mock": "node mock/server.ts"` (they work once B-T02 and B-T02M add their files).
+`@darwaza/api` and `@darwaza/web` declare their own dependencies in their own read-only `package.json`; `npm ci` installs them from BTM's lockfile.
 
-**`test/workspace.test.ts`** (Y-T01a; one in each workspace except `@btm/shared`, which has `test/constants.test.ts` (3.12) instead: nine files, all with the same rows). It exists so that every workspace has a tsc input and a test from 09:30 (10.1 rule 5), and so the cross-package import of 2.5 is checked on day one. Owners keep it; they may add rows but never delete it.
+Workspace scripts: from Y-T01a every BTM workspace has `"typecheck": "tsc -p tsconfig.json"` and the `test` script from 2.5. No later card adds them again. Y-T01a never adds scripts or files to `darwaza/apps/*`; they already have `typecheck` and `test` (plus `local` in `@darwaza/api`, and `dev`, `build`, `preview` in `@darwaza/web`). Y-T01a also gives `@btm/web` `"dev": "vite"`, `"build": "vite build"`, `"preview": "vite preview"` and `"mock": "node mock/server.ts"` (they work once B-T02 and B-T02M add their files).
+
+**`test/workspace.test.ts`** (Y-T01a; one in each BTM workspace except `@btm/shared`, which has `test/constants.test.ts` (3.12) instead: ten files, all with the same rows, in `packages/node`, `packages/replay`, `packages/causes`, `packages/browser`, `apps/darwaza-btm`, `apps/web`, `services/btm-api`, `services/analyze`, `services/control`, `tools/cli`). No `workspace.test.ts` in `darwaza/apps/*`. It exists so that every workspace has a tsc input and a test from 09:30 (10.1 rule 5), and so the cross-package import of 2.5 is checked on day one. Owners keep it; they may add rows but never delete it.
 
 | # | Test | Expected |
 |---|---|---|
@@ -547,7 +559,7 @@ The `apps/web` copy has `/// <reference types="node" />` as its first line, beca
 
 ### 2.9 CI (`.github/workflows/ci.yml`, Y-T01a), as settings
 
-These are the settings of REPO-SETUP 3.6, exactly. Yuvraj's Claude Code drafts the YAML from this list outside the repo (PLAN-Y BOOT). Yuvraj reads every line and copies it into commit 3 by hand. Y-T01a makes the two changes of the last-but-one bullet, by hand.
+These are the settings of REPO-SETUP 3.6, exactly. The bootstrap form is already on `main` (commit 3, `c1d23fe`, BOOT, done Dec 17; its checkout step already has `submodules: true`). Y-T01a makes the two changes of the last-but-one bullet, by hand.
 
 - File `.github/workflows/ci.yml`. Workflow `name`: `ci`.
 - Triggers:
@@ -558,7 +570,7 @@ These are the settings of REPO-SETUP 3.6, exactly. Yuvraj's Claude Code drafts t
 - `concurrency`: group `ci-` followed by the PR number on PR events or the ref on pushes; `cancel-in-progress: true`.
 - Exactly one job: job id `check`; no `name:` key; no `strategy` or matrix; no job-level `if:`; `runs-on: ubuntu-latest`; `timeout-minutes: 10`; no artifacts.
 - Steps, in this order:
-  1. `actions/checkout@v6` with `persist-credentials: false`;
+  1. `actions/checkout@v6` with `persist-credentials: false` and `submodules: true` (so `darwaza/` exists for `npm ci`; Darwaza is public, so no token, secret or env is added);
   2. `actions/setup-node@v6` with `node-version: 24`;
   3. run `npm ci`;
   4. run `npm run check`.
@@ -569,7 +581,7 @@ These are the settings of REPO-SETUP 3.6, exactly. Yuvraj's Claude Code drafts t
 
 ## 3. Shared types
 
-**File:** `packages/shared/src/types.ts` (types) and `packages/shared/src/constants.ts` (3.12). **Owner:** Y. **Task:** Y-T01a copies every TypeScript block of this section into those two files verbatim, in this order. Comments are part of the contract.
+**File:** `packages/shared/src/types.ts` (types) and `packages/shared/src/constants.ts` (3.12). **Owner:** Y. **Task:** Y-T01a copies every TypeScript block of this section into those two files verbatim, in this order. Comments are part of the contract. This section is already corrected for Darwaza as built (Dec 17): copy it as it stands and change nothing else, with one exception: in the 3.12 `GITHUB_REPO` line, type `'Yuvii2109/darwaza'` in place of `'ORG/REPO'` and keep the rest of the line.
 
 All JSON in BTM is UTF-8. All times inside capsules are epoch **milliseconds** (`timeEpoch`) or ISO 8601 UTC strings (`createdAt`); TTL attributes are epoch **seconds** (`expiresAt`, `hiddenAfter`).
 
@@ -602,7 +614,7 @@ export type RouteKey = string;
  */
 export type ErrorSignature = string;
 
-/** A source-mapped location in our repo. `path` is repo-relative with forward slashes. `line` is 1-based. */
+/** A source-mapped location in the app's source. `path` is relative to the Darwaza repo root (the BTM repo mounts Darwaza as the submodule darwaza/), uses forward slashes and has NO "darwaza/" prefix, e.g. "apps/darwaza-api/src/auth/signin.ts". permalink() appends it to https://github.com/Yuvii2109/darwaza/blob/<sha>/. `line` is 1-based. */
 export interface SourceSite {
   fn: string;      // function name from the stack frame, e.g. "signIn"; "<anonymous>" when the frame has none
   path: string;    // e.g. "apps/darwaza-api/src/auth/signin.ts"
@@ -645,12 +657,14 @@ export interface LambdaContextLike {
   functionName: string;
 }
 
-/** A raw app handler (no BTM wrapping). Darwaza's `app` has this type. It may throw AppError. */
+/** A raw app handler (no BTM wrapping). Darwaza's `app` (import { app } from '@darwaza/api') fits this type as is. It may throw Darwaza's AppError; detect it with the structural check of 3.8 rule 1. */
 export type AppHandler = (event: HttpApiEvent) => Promise<HttpResult>;
 
 /** What Lambda calls. Every exported `handler` has this type. It NEVER throws or rejects. */
 export type LambdaHandler = (event: HttpApiEvent, context: LambdaContextLike) => Promise<HttpResult>;
 ```
+
+Darwaza exports its own types named `HttpApiEvent`, `HttpResult`, `AppHandler`, `LambdaHandler`, `Item` and `JsonValue` from `@darwaza/api` with the same fields (BTM's `HttpApiEvent` only adds the optional `__btm`), so Darwaza's `app` and `handler` are assignable to BTM's types without casts. BTM code imports these type names from `@btm/shared` only, never from `@darwaza/api`.
 
 ### 3.2 Fingerprint
 
@@ -759,7 +773,7 @@ The full expected-output table for tests is in 4.1 (`fingerprint.test.ts`, `desc
 /** What an element looks like to BTM. Never contains typed values. */
 export interface Target {
   role: string;            // ARIA role: explicit role attribute, else input/textarea → "textbox", button or input[type=submit] → "button", a → "link", select → "combobox", input[type=checkbox] → "checkbox"
-  label: string;           // data-btm-label, else aria-label, else "(unlabelled)". Never innerText (it can hold personal data)
+  label: string;           // aria-label, else "(unlabelled)". Never innerText (it can hold personal data). Darwaza has NO data-btm-* attributes; every Darwaza link, button, input and select has aria-label (= its visible text or label) and data-testid
   name: string | null;     // the element's name attribute. DECIDED HERE: Darwaza sets it to the JSON body field it fills, e.g. "email"
   testId: string | null;   // data-testid, else null
 }
@@ -786,7 +800,7 @@ export interface RequestStep {
   spanId: SpanId;                       // the span sent in traceparent
   ref: Ref | null;                      // value of the x-btm-ref response header, else null
 }
-export interface FlagStep { kind: 'flag'; t: number; code: string }          // from btm.flag(code)
+export interface FlagStep { kind: 'flag'; t: number; code: string }          // from btm.flag(code), or added by the SDK's own fetch wrapper for the code of a 4xx response (autoFlag, 4.7 B12a). Darwaza never calls btm.flag
 export interface ReportStep { kind: 'report'; t: number }                    // from btm.report() (stretch 2)
 
 export type Step = NavStep | ClickStep | InputStep | RequestStep | FlagStep | ReportStep;
@@ -962,7 +976,7 @@ export interface Capsule {
   createdAt: string;                         // ISO 8601 UTC of instant.timeEpoch, e.g. "2026-12-17T14:30:00.000Z"
   expiresAt: number;                         // TTL, epoch seconds: floor(timeEpoch/1000) + CAPSULE_TTL_SECONDS (pending: + PENDING_TTL_SECONDS)
   hiddenAfter: number | null;                // pending only: floor(timeEpoch/1000) + PENDING_VISIBLE_SECONDS; else null
-  gitSha: string;                            // GIT_SHA of the function that captured it (40 hex, or "unknown")
+  gitSha: string;                            // GIT_SHA of the function that captured it = the Darwaza submodule commit (git -C darwaza rev-parse HEAD), 40 hex, or "unknown". Never the BTM repo commit
   instant: Instant;
   request: CapsuleRequest;
   response: CapsuleResponse;
@@ -1214,13 +1228,14 @@ Wording rules (plan §5), for every sentence BTM writes: "confirmed by N replays
 
 - One space each side of `@`; a comma and one space after `<fn>`. Regex: `SIGNATURE_RE` in 3.12.
 - `<CODE>` (no spaces):
-  1. thrown `AppError` → its `code`, e.g. `NO_SUCH_ID`;
+  1. thrown value that passes the structural AppError check (typeof v === 'object' && v !== null && v.name === 'AppError' && typeof v.code === 'string' && typeof v.status === 'number') → its `code`, e.g. `NO_SUCH_ID`. Never use `instanceof AppError`: Darwaza's AppError (from @darwaza/api) and BTM's own AppError (packages/shared/src/errors.ts) are different classes, and a miss here falls through to rule 2 and gives `AppError/NO_SUCH_ID`;
   2. thrown `Error` (or subclass, or `DOMException`) with a string `code` matching `/^[A-Z][A-Z0-9_]*$/` that differs from its `name` → `<name>/<code>`, e.g. `Error/ECONNREFUSED`;
   3. other thrown `Error` → its `name`, e.g. `TypeError`, `InvalidCharacterError`, `ConditionalCheckFailedException`;
   4. thrown non-Error → `NonError`;
   5. returned `statusCode >= 500` without throwing → `HTTP_<status>`, e.g. `HTTP_502`;
   6. expectation did not hold → `EXPECTATION_FAILED/<expectation id>`.
-- `<fn>`, `<path>`, `<line>` come from `siteFromStack(err.stack)` (4.1). Cases 4–6 have no stack: always `@ unknown`.
+- 'AppError' in 3.5 (the CaptureTrigger 'capture-code' comment and the CapsuleResponse.code comment) and in 3.6 means a value that passes the check of rule 1.
+- `<fn>`, `<path>`, `<line>` come from `siteFromStack(err.stack)` (4.1). Cases 4–6 have no stack: always `@ unknown`. `<path>` is relative to the Darwaza repo root and never starts with `darwaza/`: the submodule file darwaza/apps/darwaza-api/src/auth/signin.ts gives apps/darwaza-api/src/auth/signin.ts (the 4.1 path regex already drops the darwaza/ prefix; SIGNATURE_RE is unchanged). The hero signature stays exactly `NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14` (the throw is on line 14 of Darwaza's signin.ts, and still on line 14 on the demo/fixed branch).
 - **Never** the error message: messages can contain personal data.
 - "Same failure" means the two signature strings are identical.
 
@@ -1308,10 +1323,12 @@ export interface WithTimeMachineOptions {
 
 /** What @btm/causes and @btm/cli need to re-run the app. */
 export interface ReplayTarget {
-  app: AppHandler;                               // the RAW Darwaza handler (exported as `app`)
-  btmOptions: WithTimeMachineOptions;            // Darwaza's options (exported as `btmOptions`)
+  app: AppHandler;                               // Darwaza's raw `app` (exported by @darwaza/api, file darwaza/apps/darwaza-api/src/router.ts); never Darwaza's `handler`
+  btmOptions: WithTimeMachineOptions;            // BTM's options for Darwaza (exported as `btmOptions` by apps/darwaza-btm/src/btm-options.ts, package @btm/darwaza-btm)
 }
 ```
+
+`@btm/analyze` and `@btm/cli` build a `ReplayTarget` with `import { app, btmOptions } from '@btm/darwaza-btm';` (4.9): `apps/darwaza-btm/src/handler.ts` re-exports `app` from `@darwaza/api` and `btmOptions` from `./btm-options.ts`. Loading it also attaches BTM's DynamoDB middleware to Darwaza's `ddb`. Never take `app` straight from `@darwaza/api` for a replay: the replay would reach real DynamoDB.
 
 ### 3.11 Log lines (stdout of Lambda functions)
 
@@ -1379,18 +1396,18 @@ export const HEADER_USER = 'x-darwaza-user';      // request: Darwaza session (o
 export const HEADER_TRACEPARENT = 'traceparent';
 export const DEFAULT_ALLOWED_HEADERS = ['content-type', 'traceparent'] as const;
 export const DROPPED = '[DROPPED]';
-export const SESSION_STORAGE_KEY = 'darwaza.userId';
+export const SESSION_STORAGE_KEY = 'darwaza.userId';   // Darwaza's own key (same value as @darwaza/api/constants). BTM web code does not read or write sessionStorage for it: use getUserId / setUserId / clearUserId from '@darwaza/web/session'
 
 // ---------- regexes ----------
 export const TRACE_ID_RE = /^[0-9a-f]{32}$/;
 export const SPAN_ID_RE = /^[0-9a-f]{16}$/;
 export const TRACEPARENT_RE = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/;   // and neither id all zeros
 export const SIGNATURE_RE = /^(\S+) @ (?:unknown|(.+?), (\S+):(\d+))$/;  // groups: code, fn, path, line
-export const FLAG_CODE_RE = /^[A-Z][A-Z0-9_]{0,39}$/;          // btm.flag(code)
+export const FLAG_CODE_RE = /^[A-Z][A-Z0-9_]{0,39}$/;          // btm.flag(code) and autoFlag codes
 export const STACK_FRAME_RE = /^\s*at (?:(.*?) \()?(?:file:\/\/)?(.+?):(\d+):(\d+)\)?$/;  // groups: fn, file, line, column
 /** Repo-relative path prefixes that siteFromStack skips by default (BTM's own code, not the app's). */
 export const APP_SKIP_PREFIXES = ['packages/shared/src/', 'packages/node/src/', 'packages/replay/src/',
-  'packages/causes/src/', 'services/', 'tools/cli/src/'] as const;
+  'packages/causes/src/', 'services/', 'tools/cli/src/', 'apps/darwaza-btm/src/', 'apps/darwaza-api/src/errors.ts'] as const;
 export const KEY_ATTRIBUTES = ['pk', 'sk'] as const;           // the key of every DynamoDB table in this project
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;          // tested on NFC + trim of the value
 export const KEY_PREFIX_RE = /^[A-Z][A-Z0-9_]*#/;               // composite key prefix, e.g. "ACCT#"
@@ -1444,7 +1461,7 @@ export const VERDICT_TEXT = {
 
 // ---------- error codes and their exact messages (section 5.4). Every 4xx body is { code, message: ERROR_MESSAGES[code] } ----------
 export const ERROR_MESSAGES = {
-  // Darwaza (AppFn)
+  // Darwaza (AppFn): the same 15 codes and texts as ERROR_MESSAGES in darwaza/apps/darwaza-api/src/constants.ts
   BAD_JSON: 'The request body is not valid JSON',
   BAD_EMAIL: 'Enter a valid email address',
   BAD_NAME: 'Enter your name (1 to 60 characters)',
@@ -1459,23 +1476,27 @@ export const ERROR_MESSAGES = {
   BAD_ID: 'That id is not valid',
   NO_SUCH_PASS: 'No such guest pass',
   NOT_FOUND: 'No such route',
+  TOO_LARGE: 'The request body is too large',            // Darwaza: body over 2,048 bytes (413); BTM's readJsonBody uses it too
+  // BTM (withTimeMachine and runReplay; BtmApiFn; AnalyzeFn)
   REPLAY_NOT_ALLOWED: 'Replay is not allowed on this function',
-  // BTM (BtmApiFn, AnalyzeFn)
   BAD_EPISODE: 'The episode does not match the contract',
-  TOO_LARGE: 'The request body is too large',
   NO_SUCH_TICKET: 'No such ticket. It may have been deleted.',
   DEMO_QUOTA: 'Demo quota reached, try tomorrow',
   NOT_REPORTABLE: 'Nothing to report for this page yet',
 } as const;
 export type ErrorCode = keyof typeof ERROR_MESSAGES;
 
-// ---------- the repo (Y sets the real slug on Dec 17 in Y-T01a) ----------
-export const GITHUB_REPO = 'ORG/REPO';            // "<org>/<repo>", used by permalink() and issueUrl()
+// ---------- the app's source repo: Darwaza, mounted in the BTM repo as the submodule darwaza/ (Y-T01a types 'Yuvii2109/darwaza' here) ----------
+export const GITHUB_REPO = 'ORG/REPO';            // "<owner>/<name>" of the APP's repo (not the BTM repo), used by permalink() and issueUrl()
 
 // ---------- Darwaza demo constants ----------
 export const SOCIETY_TZ_DEFAULT = 'Asia/Kolkata';
 export const DEMO_IMPORTED_USER_ID = 'u_00000000000000a4';   // seeded fictional imported resident (bug #4, Sat)
 ```
+
+`packages/shared` keeps its own copies of the Darwaza-owned values above (`HEADER_USER`, `SESSION_STORAGE_KEY`, `EMAIL_RE`, `USER_ID_RE`, `PASS_ID_RE`, `PAY_ID_RE`, `ACCOUNT_TTL_SECONDS`, `SOCIETY_TZ_DEFAULT`, `DEMO_IMPORTED_USER_ID` and the 15 Darwaza texts of `ERROR_MESSAGES`). Each was checked equal to `darwaza/apps/darwaza-api/src/constants.ts`, and Darwaza is frozen at commit `619c1d8`, so they cannot drift. `packages/*` never import `@darwaza/*`.
+
+`GITHUB_REPO` is the app's repo, `Yuvii2109/darwaza`, not the BTM repo `Yuvii2109/bug-time-machine`. Permalinks and the default `issueUrl()` repo both point at the Darwaza repo, where the bug's code lives. Where another doc uses `<GITHUB_REPO>` to mean the BTM repo (for example a `git clone` of the BTM repo), use `Yuvii2109/bug-time-machine` there instead. Tests P1 and U1–U3 pass `'Yuvii2109/bug-time-machine'` explicitly as the `repo` argument, to check that the argument wins over `GITHUB_REPO`.
 
 The two character lists are written with `\u` escapes on purpose: the raw characters are invisible and get lost in copy and paste. Never write them as raw characters in any file.
 
@@ -1501,7 +1522,7 @@ Each entry gives:
 
 General rules for every entry:
 - **G1** Named exports only, no default exports. Each package's `src/index.ts` re-exports exactly the names listed for that package.
-- **G2** Nothing in this section writes to stdout or stderr, except `writeLogLine` (4.2), the terminal programs (`tools/cli`, `scripts/`, `services/analyze/src/local.ts`, `apps/web/mock/server.ts`), and `apps/darwaza-api/src/control.ts` (4.9, the positive control's one `console.error`).
+- **G2** Nothing in this section writes to stdout or stderr, except `writeLogLine` (4.2), the terminal programs (`tools/cli`, `scripts/`, `services/analyze/src/local.ts`, `apps/web/mock/server.ts`), and `services/control/src/control.ts` (4.9 ControlFn, the positive control's one `console.error`). Code under `darwaza/` is Darwaza's: it writes nothing to stdout or stderr, and nobody edits it.
 - **G3** "Never throws" means every error is caught and turned into the documented return value.
 - **G4** A function that needs the current time takes it as a parameter (`nowEpochMs` or `nowEpochSeconds`), unless the entry says otherwise. Tests pass fixed times.
 - **G5** `canonical(s)` always means: NFC-normalise `s`, then trim it, then lowercase it (plan §4.2 step 1).
@@ -1518,9 +1539,21 @@ export class AppError extends Error {
   readonly status: number;
   constructor(code: ErrorCode, status: number);
 }
+export function isAppError(err: unknown): err is AppError;
 ```
 - **Post:** `name === 'AppError'`, `message === ERROR_MESSAGES[code]`, and `code` and `status` are as given. The status for each code is in 5.4.
 - **Do NOT** add a `cause`, a details object, or any value from the request. The message is fixed product text.
+- Export `isAppError` from `packages/shared/src/index.ts` too (G1).
+- `isAppError` is structural. It returns true only when `err` is a non-null object with `name === 'AppError'`, `typeof code === 'string'`, `typeof status === 'number'` and `typeof message === 'string'`. Never use `instanceof AppError` in BTM code. Darwaza's `AppError` (from `@darwaza/api`) is a different class, and it must count too.
+- Set the name in the constructor as a string literal: `this.name = 'AppError';`. Never derive it from `new.target.name` or `this.constructor.name`. The AppFn bundle holds two classes called AppError (BTM's and Darwaza's), so esbuild renames one of them, for example to `AppError2`.
+
+| Test (`errors.test.ts`) | Input | Expected |
+|---|---|---|
+| AE1 | `isAppError(new AppError('NO_SUCH_ID', 404))` | `true` |
+| AE2 | `isAppError(Object.assign(new Error('No account with this email'), { name: 'AppError', code: 'NO_SUCH_ID', status: 404 }))` | `true` |
+| AE3 | `isAppError(new TypeError('x'))` | `false` |
+| AE4 | `isAppError(null)` | `false` |
+| AE5 | `isAppError('AppError')` | `false` |
 
 #### `http.ts`: Y [Y-T01b]
 
@@ -1581,7 +1614,7 @@ export function codeOfError(err: unknown): string;
 export function formatSignature(code: string, site: SourceSite | null): ErrorSignature;
 export function signatureOfError(err: unknown, skipPrefixes?: readonly string[]): { signature: ErrorSignature; site: SourceSite | null };
 ```
-- `codeOfError` applies the rules of 3.8 in order: 1 `AppError`, 2 `<name>/<code>`, 3 `<name>`, 4 `NonError`. In Node 24, a `DOMException` is `instanceof Error` and has a numeric `code`, so it falls under rule 3.
+- `codeOfError` applies the rules of 3.8 in order: 1 `AppError`, meaning `isAppError(err)` from `errors.ts` is true (structural; this also matches Darwaza's AppError; never `instanceof`) → `err.code`; 2 `<name>/<code>`; 3 `<name>`; 4 `NonError`. In Node 24, a `DOMException` is `instanceof Error` and has a numeric `code`, so it falls under rule 3.
 - `formatSignature(code, site)` returns `` `${code} @ ${site.fn}, ${site.path}:${site.line}` ``, or `` `${code} @ unknown` `` when `site` is null. The result always matches `SIGNATURE_RE`.
 - `signatureOfError(err)`:
   - `code` = `codeOfError(err)`;
@@ -1598,6 +1631,7 @@ export function signatureOfError(err: unknown, skipPrefixes?: readonly string[])
 | SG6 | `'boom'` (a string) | `'NonError'` |
 | SG7 | `formatSignature('HTTP_502', null)` | `'HTTP_502 @ unknown'` |
 | SG8 | `formatSignature('NO_SUCH_ID', { fn: 'signIn', path: 'apps/darwaza-api/src/auth/signin.ts', line: 14 })` | `'NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14'` |
+| SG9 | `Object.assign(new Error('x'), { name: 'AppError', code: 'NO_SUCH_ID', status: 404 })` (an AppError-shaped error not made by `@btm/shared`, like Darwaza's) | `'NO_SUCH_ID'` (not `'AppError/NO_SUCH_ID'`) |
 
 #### `site.ts`: Y [Y-T01b] stub → A [A-T10] real body
 
@@ -1614,7 +1648,8 @@ export function siteFromStack(stack: string | undefined, skipPrefixes?: readonly
   6. `fn` = group 1 with a leading `async ` removed; if absent or empty, `<anonymous>`. `line` = `Number(group 3)`.
   7. Return the first frame that survives, or `null`.
 - **Pre for useful results:** every Lambda function runs with `NODE_OPTIONS=--enable-source-maps` (section 7). Without it, frames point at the bundle file and every signature becomes `@ unknown`.
-- **Determinism:** esbuild renames a top-level function when two bundled modules use the same name (for example `signIn2`), which changes the signature. **Rule (DECIDED HERE):** the six Darwaza handler functions have unique names across every Lambda bundle: `signUp`, `signIn`, `getMe`, `getGuestPass`, `payDues`, `preapproveGuest`.
+- Darwaza's files are reached through the `darwaza/` submodule (the `node_modules/@darwaza/api` symlink resolves to `darwaza/apps/darwaza-api`). Never set esbuild `preserveSymlinks` or Node `--preserve-symlinks`: frame paths would then read `node_modules/@darwaza/api/src/...`, match no rule, and give `@ unknown`.
+- **Determinism:** esbuild renames a top-level function when two bundled modules use the same name (for example `signIn2`), which changes the signature. **Rule:** Darwaza as built already gives its six route functions these unique names: `signUp`, `signIn`, `getMe`, `getGuestPass`, `payDues`, `preapproveGuest` (darwaza/docs/SEAMS.md). BTM keeps them unique. No BTM file that goes into a Lambda bundle (`packages/*/src`, `services/*/src`, `apps/darwaza-btm/src`) may declare a top-level function, class or const with any of these six names.
 
 Test table (`site.test.ts`, A-T10). Each stack is the lines shown, joined with `\n`, with four spaces before each `at`. These results were checked with Node 24.22.
 
@@ -1632,18 +1667,20 @@ Test table (`site.test.ts`, A-T10). Each stack is the lines shown, joined with `
 | SF10 | `at signIn (file:///Users/dev/code/btm/packages/causes/test/fixtures/hero-handler.ts:14:11)` · `at runReplay (file:///Users/dev/code/btm/packages/replay/src/run-replay.ts:40:7)` | `{ fn: 'signIn', path: 'packages/causes/test/fixtures/hero-handler.ts', line: 14 }` |
 | SF11 | `at runReplay (file:///var/task/packages/replay/src/run-replay.ts:40:7)` · `at handler (file:///var/task/services/analyze/src/handler.ts:12:3)` | `null` |
 | SF12 | `undefined` instead of a stack | `null` |
+| SF13 | `at new AppError (file:///Users/dev/code/btm/darwaza/apps/darwaza-api/src/errors.ts:9:5)` · `at signIn (file:///Users/dev/code/btm/darwaza/apps/darwaza-api/src/auth/signin.ts:14:11)` | `{ fn: 'signIn', path: 'apps/darwaza-api/src/auth/signin.ts', line: 14 }` |
+| SF14 | `at handler (file:///var/task/apps/darwaza-btm/src/handler.ts:20:5)` | `null` |
 
 #### `permalink.ts`: A [A-T12]
 
 ```ts
 export function permalink(site: SourceSite | null, sha: string, repo?: string): string | null;
 ```
-- Returns `https://github.com/<repo>/blob/<sha>/<site.path>#L<site.line>`, where `<repo>` is the `repo` argument, or `GITHUB_REPO` when it is not given.
+- Returns `https://github.com/<repoSlug>/blob/<sha>/<site.path>#L<site.line>`, where `<repoSlug>` is the `repo` argument, or `GITHUB_REPO` when it is not given.
 - Returns `null` when `site` is null or `sha` does not match `/^[0-9a-f]{40}$/` (for example `"unknown"`).
 
 | Test (`permalink.test.ts`) | Input | Expected |
 |---|---|---|
-| P1 | site from SF1, sha `3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b`, repo `'ORG/REPO'` | `'https://github.com/ORG/REPO/blob/3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b/apps/darwaza-api/src/auth/signin.ts#L14'` |
+| P1 | site from SF1, sha `3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b`, repo `'Yuvii2109/bug-time-machine'` | `'https://github.com/Yuvii2109/bug-time-machine/blob/3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b/apps/darwaza-api/src/auth/signin.ts#L14'` |
 | P2 | same site, sha `'unknown'` | `null` |
 | P3 | site `null` | `null` |
 
@@ -1770,7 +1807,7 @@ export function ticketFromItems(items: readonly Item[], nowEpochSeconds: number)
 - It never throws. An item whose `json` attribute does not parse is ignored.
 - Test table in 6.3.
 
-**Done when (4.1):** F1 to F24, M1 to M5, D1 to D24, ST1 to ST10, SF1 to SF12, H1 to H7, I1 to I8, SG1 to SG8 and P1 to P3 pass. `packages/shared/src` imports nothing outside the package.
+**Done when (4.1):** F1 to F24, M1 to M5, D1 to D24, ST1 to ST10, SF1 to SF14, H1 to H7, I1 to I8, SG1 to SG9, AE1 to AE5 and P1 to P3 pass. `packages/shared/src` imports nothing outside the package.
 **Do NOT:** import `node:*` in `packages/shared/src`; use `Buffer` (use `TextEncoder`); count length with `.length` where the field says code points or graphemes.
 **If stuck** on a Unicode value: the AI stops (AGENTS R44). The human runs `node -e "console.log([...'<value>'].length)"` and compares the result with the table before any code changes. If the table looks wrong, ask Yuvraj; never edit the table.
 
@@ -1847,7 +1884,7 @@ export function createWithTimeMachine(deps: TimeMachineDeps): (app: AppHandler, 
 - **Pre:**
   - `options.app` is not empty;
   - `options.tables` names every table the app uses;
-  - the app's DynamoDB client was passed to `instrumentDynamo` when its module loaded.
+  - Darwaza's base client `ddb` (from `@darwaza/api/db`) was passed to `instrumentDynamo(ddb, btmOptions.tables)` once, at the top level of `apps/darwaza-btm/src/handler.ts` (4.9). Darwaza itself never instruments anything.
 - **Post:** the returned handler never throws or rejects. For each invocation, in order:
   1. **Replay block.** If the event has a `__btm` key:
      - when the environment variable `BTM_REPLAY_ALLOWED` is exactly `'true'`, go to step 8;
@@ -1859,12 +1896,14 @@ export function createWithTimeMachine(deps: TimeMachineDeps): (app: AppHandler, 
 
      | App result | Capture | Response |
      |---|---|---|
-     | throws `AppError` whose code is in `captureCodes` | yes, trigger `capture-code` | `appErrorResult(err, captureHeaders)` |
-     | throws `AppError` not in `captureCodes` | no | `appErrorResult(err)` |
+     | throws an error for which `isAppError(err)` from `@btm/shared` is true (structural; Darwaza's AppError counts; never `instanceof`), code in `captureCodes` | yes, trigger `capture-code` | `appErrorResult(err, captureHeaders)` |
+     | throws an error for which `isAppError(err)` from `@btm/shared` is true (structural; Darwaza's AppError counts; never `instanceof`), code not in `captureCodes` | no | `appErrorResult(err)` |
      | throws anything else | yes, trigger `exception` | `crashResult(storedRef, captureHeaders)` |
      | returns `statusCode >= 500` | yes, trigger `status-5xx` | the app's result plus `captureHeaders` |
      | returns `< 500` on a `keepRecent` route (Y-T13) | pending capsule (4.2 `pending.ts`) | the app's result, unchanged |
      | returns `< 500` otherwise | no | the app's result, unchanged |
+
+     Pass that error to `appErrorResult` from `@btm/shared`. It reads only `status`, `code` and `message`, and Darwaza's messages are the same texts as 5.4.
 
   6. **Capture.** Sub-steps in order. If any of sub-steps 1 to 5 throws, skip to sub-step 6 with reason `'write-failed'` (the log line and headers are still written).
      1. Signature: `signatureOfError` of the thrown value; for a 5xx result, `formatSignature` of the code `HTTP_<status>` (for example `HTTP_502`) with a `null` site.
@@ -1908,13 +1947,16 @@ export function createWithTimeMachine(deps: TimeMachineDeps): (app: AppHandler, 
 | TM6 | event has `__btm`, `BTM_REPLAY_ALLOWED` unset | 403 `{"code":"REPLAY_NOT_ALLOWED","message":"Replay is not allowed on this function"}` | none |
 | TM7 | no `traceparent` header, throws a capture code, writer returns `stored` | `x-btm-ref` matches `TRACE_ID_RE` | `BTM_CRASH` |
 | TM8 | any case | the raw email never appears in `JSON.stringify` of the response, the log line or the stored item | — |
+| TM9 | throws `Object.assign(new Error('No account with this email'), { name: 'AppError', code: 'NO_SUCH_ID', status: 404 })` (AppError-shaped, not made by `@btm/shared`), code in `captureCodes`, writer returns `stored` | 404, body H3, header `x-btm-ref` | one `BTM_CRASH`, `stored: true`, `signature` starts with `NO_SUCH_ID @ ` |
+
+TM9 is part of Y-T04a's test list.
 
 #### `safe-handler.ts`: Y [Y-T04a]
 
 ```ts
 export function safeHandler(fn: 'BtmApiFn' | 'AnalyzeFn' | 'ControlFn', inner: AppHandler): LambdaHandler;
 ```
-- A thrown `AppError` → `appErrorResult(err)`. Anything else → `writeLogLine({ tag: 'BTM_ERROR', fn, signature })`, then `crashResult(null)`. It never throws.
+- A thrown error for which `isAppError(err)` (from `@btm/shared`, structural, never `instanceof`) is true → `appErrorResult(err)`. Anything else → `writeLogLine({ tag: 'BTM_ERROR', fn, signature })`, then `crashResult(null)`. It never throws.
 
 #### `recorder.ts`: Y [Y-T04a] `attachRecorder` → Y [Y-T04b] `instrumentDynamo`
 
@@ -1936,8 +1978,10 @@ export function instrumentDynamo(client: DynamoDBClient, tables: Record<string, 
     - a thrown error → `{ kind: 'error', name: err.name }`, then the same error is rethrown to the app.
   - `$metadata` is never recorded. The call is pushed to `ctx.dbCalls`.
 - **`instrumentDynamo`** calls `attachReplay(client, tables)` (4.3, priority `'high'`), then `attachRecorder(client, tables)`.
-  - Call it once per client, when the module loads.
-  - Pass the **base** `DynamoDBClient` that `DynamoDBDocumentClient.from(...)` wraps. lib-dynamodb shares the base client's middleware stack, so the middleware sees plain JS input (research 02).
+  - Call it exactly once per process, in `apps/darwaza-btm/src/handler.ts`, as `instrumentDynamo(ddb, btmOptions.tables)`, with `import { ddb } from '@darwaza/api/db'`. No other module or test calls it on Darwaza's `ddb`, because a second call fails on the duplicate middleware name.
+  - `ddb` is Darwaza's base `DynamoDBClient`. Darwaza's `doc` is `DynamoDBDocument.from(ddb)` (type `DynamoDBDocument`, not `DynamoDBDocumentClient`), and it shares `ddb`'s middleware stack, so the middleware sees plain JS input (research 02). There is no export named `baseClient`.
+  - Order at step `initialize`: `btmReplay` (high), then `btmRecorder` (normal), then Darwaza's local `localMemoryTable` (low) when a test or dev server attaches it with `attachMemoryTable` from `@darwaza/api/local/memory-table`.
+  - BTM's own client (`btmDocumentClient()`, 4.2 capsule-writer) stays a `DynamoDBDocumentClient` used with `.send(new GetCommand(...))` / `.send(new PutCommand(...))` / `.send(new UpdateCommand(...))`. Do not copy Darwaza's `doc.get` style onto that type, and never pass Darwaza's `doc` to `runProbes`.
 - **Determinism:** in replay, `btmReplay` (priority high) answers first and never calls `next`, so the recorder never runs.
 - **Pre:** DocumentClient calls only. Raw-client calls use AttributeValue shapes (a Known limit).
 
@@ -2184,7 +2228,7 @@ export function formatReplayLine(outcome: ReplayOutcome, recordedSignature: Erro
   6. Build the outcome, first match wins:
      - the table's `fatal` is a `ReplayUnknownKeyError` → `unknown-key` with its `table` and `key`. Checked first, so an app that swallows the error cannot hide it.
      - the table's `fatal` is a `ReplayUnsupportedError` → `unsupported` with its `op`.
-     - the app threw an `AppError` → `failure` with the `signatureOfError` signature, the error's `status` as `statusCode`, and its `appErrorResult` as `response`.
+     - the app threw an error for which `isAppError(err)` from `@btm/shared` is true (structural, never `instanceof`; the real Darwaza app throws Darwaza's own AppError) → `failure` with the `signatureOfError` signature, the error's `status` as `statusCode`, and `appErrorResult(err)` as `response`.
      - the app threw anything else → `failure` with `statusCode` 500 and `crashResult(null)` as `response`.
      - the app returned a `statusCode` of 500 or more → `failure` with signature `HTTP_<status> @ unknown`.
      - `target.btmOptions.expectations` has a rule for the event's `routeKey` and its `holds` returns false → `failure` with signature `EXPECTATION_FAILED/<id> @ unknown`.
@@ -2218,6 +2262,7 @@ Test table (`run-replay.test.ts`, `BTM_REPLAY_ALLOWED='true'`):
 | RR4 | body email `kiran.rao@example.com` | `{ kind: 'unknown-key', table: 'AppTable', key: 'ACCT#…' }` |
 | RR5 | `BTM_REPLAY_ALLOWED` unset | throws `AppError` `REPLAY_NOT_ALLOWED` |
 | RR6 | after any run (A-T10) | `Date` is the original constructor again and `process.env.TZ` is what it was before |
+| RR7 | target `{ app: async () => { throw Object.assign(new Error('No account with this email'), { name: 'AppError', code: 'NO_SUCH_ID', status: 404 }); }, btmOptions: HERO_OPTIONS }`, `eventFromCapsule(S)`, `replayBlockOf(S)` | `kind: 'failure'`, `statusCode: 404`, `response.body` `'{"code":"NO_SUCH_ID","message":"No account with this email"}'` |
 
 #### `event.ts`: A [A-T01b]
 
@@ -2251,7 +2296,7 @@ export function silenceLogs(): () => void;
 - Replaces `console.log`, `info`, `warn`, `error`, `debug` and `trace`, plus `process.stdout.write` and `process.stderr.write`, with no-ops. The returned function restores them.
 - Both are replaced because the Lambda runtime may route `console` output around `process.stdout` (UNVERIFIED).
 
-**Done when (4.3):** FT1 to FT12, MW1 to MW6, RR1 to RR6 and L1 to L5 pass.
+**Done when (4.3):** FT1 to FT12, MW1 to MW6, RR1 to RR7 and L1 to L5 pass.
 **Do NOT:** call `next()` in replay; use `Date.now` or `Math.random` outside `clock.ts`; print a full stand-in in an assumption or error.
 **If stuck** on middleware order: add a test that records the middleware names in call order, and check that `btmReplay` runs before `btmRecorder`.
 
@@ -2571,7 +2616,7 @@ The clock sweep returns a `ClockFinding` (3.7) instead of rows: `flips/clock.ts`
 **Done when (4.5):** X1 to X12 and CE1 to CE10 pass (CE0 from A-T10), and `npm run causes -- fixtures/capsules/hero.json` prints the table of 4.9 `local.ts`.
 - Thursday: `hero.json` is Yuvraj's real export (Y-T08), captured with the `site.ts` stub, so its signature ends in `@ unknown` and the stub replay matches it.
 - `hero.sample.json` reproduces only after A-T10, because its signature names `signin.ts:14`.
-**Do NOT:** call Bedrock from `analyze`; compare error messages; use `Date.now`; import `@btm/darwaza-api` in `packages/causes`.
+**Do NOT:** call Bedrock from `analyze`; compare error messages; use `Date.now`; import `@darwaza/api`, `@darwaza/web` or `@btm/darwaza-btm` in `packages/causes` (the app comes in only through the `ReplayTarget` argument).
 **If stuck** on a count: print each row's `failed/runs` and compare it with 8.3 row by row. The first row that differs is the bug.
 
 ### 4.6 Bedrock wording and the checker (`packages/causes/src/bedrock.ts`, `checker.ts`; A [A-T11a] checker, prompt and `bedrockInputOf`; A [A-T11b] `wordWithBedrock`)
@@ -2659,8 +2704,9 @@ export function init(options: InitOptions): BtmClient;
 export function routeTemplateOf(path: string): string;
 export function matchNavRoute(hashPath: string, routes: readonly string[]): string;
 export function trimEpisode(episode: Episode, maxBytes: number): Episode;
+export function flagCodeOf(status: number, bodyText: string): string | null;
 ```
-Rules (B1 to B14):
+Rules (B1 to B14, plus B12a):
 - **B1** `init` is a page-level singleton: a second call returns the first client (DECIDED HERE).
 - **B2 fetch wrapper.** `window.fetch` is wrapped once. For a same-origin URL whose path starts with `/api/` and does **not** start with `options.endpoint + '/'`:
   - add a `traceparent` header made by `formatTraceparent` from a fresh trace id and a fresh span id (new ids per request);
@@ -2672,9 +2718,9 @@ Rules (B1 to B14):
 - **B5 Inputs.**
   - Listen in the capture phase on `document`. `input` events add to `edits`; inputs with `inputType` `insertFromPaste` or `insertFromDrop` also add to `pasted`. A `change` event pushes the `InputStep` and resets both counters for that field.
   - **Secret** if `type="password"`, `autocomplete` is `one-time-code` or starts with `cc-`, or `name` matches `SECRET_FIELD_RE`. Then `fp` is null and `secret` is `'filled'` or `'empty'`.
-  - **Kind:** `type="email"` or `autocomplete="email"` → `'email'`; `inputmode="numeric"`/`"decimal"` or `data-btm-kind="number-like"` → `'number-like'`; else `'text'`.
+  - **Kind:** `type="email"` or `autocomplete="email"` → `'email'`; `inputmode="numeric"`/`"decimal"` → `'number-like'` (Darwaza's amount box `dues-amount` has `inputMode="decimal"`); else `'text'`. Darwaza has no `data-btm-*` attributes: never read or expect `data-btm-kind`.
 - **B6 Clicks.** On `click` (capture phase), take the closest `button`, `a`, `[role=button]`, `input[type=submit]` or `input[type=checkbox]`, and push a `ClickStep`.
-- **B7** `Target` follows 3.3. It never reads `innerText`, `value` (except to fingerprint it in memory), cookies or storage.
+- **B7** `Target` follows 3.3. It never reads `innerText`, `value` (except to fingerprint it in memory), cookies or storage. `label` is the element's `aria-label`, else `(unlabelled)`. Do not read `data-btm-label`: Darwaza has none, and every Darwaza control has an `aria-label` equal to its visible label (for example `Email`, `Sign in`). `testId` is `data-testid`.
 - **B8 Nav.** At `init` and on `hashchange`, push a `NavStep`:
   - `route` is `matchNavRoute` of the hash without its leading `#` (or `/` when the hash is empty), against `options.routes`;
   - a segment starting with `:` in a template matches any non-empty segment;
@@ -2693,6 +2739,9 @@ Rules (B1 to B14):
     - network error → `{ ok: false, code: 'NETWORK', message: 'Could not reach the server. Try again.' }`.
 - **B11 `discard(ref)`:** `DELETE {endpoint}/tickets/{ref}` → the `Deleted` body, or `null` on any error.
 - **B12 `flag(code)`:** ignored unless `FLAG_CODE_RE.test(code)`. It pushes a `FlagStep` only. No network, no `onCapture`. (An episode's trigger can only be a request or a report step, 3.3.)
+- **B12a autoFlag (B-T04, in `packages/browser/src/fetch-wrapper.ts`).** Always on; there is no option for it. Darwaza never calls `btm.flag`, so the fetch wrapper flags instead. For a request recorded under B2 whose response status is 400 to 499: return the response to the page at once, and read `response.clone().text()` in the background. Then: push the `RequestStep` (B3). Next, `const code = flagCodeOf(status, text)`; when `code` is not null, push `{ kind: 'flag', t: performance.now(), code }`. Only after that, run B4 (`onCapture`), so the consent preview already holds the flag step (8.2 order: request, then flag). If the clone read fails, push no flag step and still run B3 and B4. Never read a body for other statuses or for `/api/btm/*`. The SDK does not use `setApiObserver` from `@darwaza/web/api`.
+  - `flagCodeOf(status, bodyText)` returns `body.code` when `400 <= status <= 499`, the text parses as a JSON object, `code` is a string and `FLAG_CODE_RE.test(code)`; otherwise `null`. Export it from `packages/browser/src/index.ts`.
+  - In 8.2 (EF4), the flag step comes from B12a, not from Darwaza calling `btm.flag`.
 - **B13 `report()` (B-T18):**
   - The SDK keeps, in memory, the traceId it generated for each request (`RequestStep` has no traceId field).
   - It POSTs `{ traceId }` of the newest request to `{endpoint}/reports` as `application/json`.
@@ -2710,12 +2759,18 @@ Rules (B1 to B14):
 | BR6 | `matchNavRoute('/nope', WEB_ROUTES paths)` | `'(unmatched)'` |
 | BR7 | `trimEpisode` of the 8.2 episode with `maxBytes` 8192 | unchanged (1,380 bytes) |
 | BR8 | `trimEpisode` of an episode with 50 steps, max 1500 bytes | the oldest steps are dropped, the newest kept, and the size is `<= 1500` |
+| BR9 | `flagCodeOf(404, '{"code":"NO_SUCH_ID","message":"No account with this email"}')` (file `packages/browser/test/flag-code.test.ts`, BR9 to BR13) | `'NO_SUCH_ID'` |
+| BR10 | `flagCodeOf(500, '{"message":"Something went wrong"}')` | `null` |
+| BR11 | `flagCodeOf(400, 'not json')` | `null` |
+| BR12 | `flagCodeOf(404, '{"code":"bad code"}')` | `null` |
+| BR13 | `flagCodeOf(200, '{"code":"NO_SUCH_ID"}')` | `null` |
 
 ```ts
 // apps/web/src/issue-url.ts (B-T12)
 export function issueUrl(ticket: Ticket, pageUrl: string, repo?: string): string;
 ```
-- Returns `https://github.com/<repo>/issues/new?title=<title>&body=<body>`, where `<repo>` is the `repo` argument (or `GITHUB_REPO` when it is not given), and title and body are each encoded with `encodeURIComponent`.
+- Returns `https://github.com/<repoSlug>/issues/new?title=<title>&body=<body>`, where `<repoSlug>` is the `repo` argument (or `GITHUB_REPO` when it is not given), and title and body are each encoded with `encodeURIComponent`.
+- The ticket page passes no `repo`, so the issue form opens on `GITHUB_REPO`, the Darwaza repo `Yuvii2109/darwaza`, where the permalinked code lives (decided Dec 17).
 - `title` = `'BTM: ' + ticket.capsule.signature`.
 - `body` = the lines below, joined with `\n`:
 
@@ -2744,22 +2799,21 @@ npm run btm -- replay <id>
 
 | Test (`apps/web/test/issue-url.test.ts`) | Input | Expected |
 |---|---|---|
-| U1 | the 8.4 hero ticket, pageUrl `https://d111111abcdef8.cloudfront.net/`, repo `'ORG/REPO'` | starts with `https://github.com/ORG/REPO/issues/new?title=BTM%3A%20NO_SUCH_ID%20%40%20signIn` |
-| U2 | same, repo `'ORG/REPO'` | the decoded body contains no `copy.value` and no `canonical` of any stand-in (`Ashok`, `ashok`, `Bhadra`, `bhadra`) |
-| U3 | same, repo `'ORG/REPO'` | the decoded body contains `email · 24 chars · 3 capitals (at word starts)` and `npm run btm -- pull 4bf92f3577b34da6a3ce929d0e0e4736` |
+| U1 | the 8.4 hero ticket, pageUrl `https://d111111abcdef8.cloudfront.net/`, repo `'Yuvii2109/bug-time-machine'` | starts with `https://github.com/Yuvii2109/bug-time-machine/issues/new?title=BTM%3A%20NO_SUCH_ID%20%40%20signIn` |
+| U2 | same, repo `'Yuvii2109/bug-time-machine'` | the decoded body contains no `copy.value` and no `canonical` of any stand-in (`Ashok`, `ashok`, `Bhadra`, `bhadra`) |
+| U3 | same, repo `'Yuvii2109/bug-time-machine'` | the decoded body contains `email · 24 chars · 3 capitals (at word starts)` and `npm run btm -- pull 4bf92f3577b34da6a3ce929d0e0e4736` |
 
-`apps/web/src/api.ts` (B-T05) exports one typed helper per route in section 5, each returning:
+`apps/web/src/api.ts` exports one typed helper per **BTM** route of section 5, each returning:
 
 ```ts
 export type ApiResult<T> =
   | { ok: true; status: number; data: T; ref: Ref | null }
   | { ok: false; status: number; error: ApiError | ApiCrash; ref: Ref | null; quota: boolean };
 ```
-- `ref` = the `x-btm-ref` header. `quota` = whether `x-btm-status` is `quota`.
-- The helpers send `x-darwaza-user` from `sessionStorage[SESSION_STORAGE_KEY]` when it is set.
-- Helper names: `signUp`, `signIn`, `getMe`, `getGuestPass`, `payDues`, `preapproveGuest`, `getTicket`, `deleteTicket`, `analyzeTicket`, `getPlayground`.
+- `ref` = the `x-btm-ref` header. `quota` = whether `x-btm-status` is `quota`. `quota` stays in the type for the BTM helpers only. Darwaza's screens never read `x-btm-status`, so no "Demo quota reached" banner shows on them (a Known limit).
+- Helper names: `getTicket`, `deleteTicket`, `analyzeTicket`, `getPlayground` (and the private request helper they share). The six Darwaza helpers (`signUp`, `signIn`, `getMe`, `getGuestPass`, `payDues`, `preapproveGuest`) already exist in `@darwaza/web/api` and are used only by Darwaza's own screens. Never re-create them in `apps/web`, and never import them into BTM code. `@darwaza/web/api`'s result type is `{ ok, status, data }` / `{ ok, status, error }`, with no `ref` or `quota`. PLAN-B says which card creates `apps/web/src/api.ts` now that B-T05 is cut.
 
-**Done when (4.7):** BR1 to BR8 and U1 to U3 pass, and in Chrome the hero sign-in shows the consent preview with the 8.2 step list.
+**Done when (4.7):** BR1 to BR13 and U1 to U3 pass, and in Chrome the hero sign-in shows the consent preview with the 8.2 step list.
 **Do NOT:** send anything before the user clicks; read `innerText`; add `traceparent` to other origins or to `/api/btm/*`; use `sendBeacon`.
 **If stuck** on Windows paths or line endings in tests: the tests are pure functions with no files; check `.gitattributes`.
 
@@ -2787,7 +2841,7 @@ export function replay(ref: Ref, repoRoot: string): Promise<number>;
 export function replayInBrowser(ref: Ref, repoRoot: string): Promise<number>;
 ```
 - **`apiUrl`.** Precedence: `--api`, then `env.BTM_API_URL`, then the `BTM_API_URL=` line of `.env.local`. A trailing `/` is removed. Only `https://…`, `http://127.0.0.1…` or `http://localhost…` is accepted. Otherwise `null`.
-- **Before importing the app**, `replay` (and `replayInBrowser`, B-T22b) sets `BTM_REPLAY_ALLOWED=true`, `AWS_ENDPOINT_URL_DYNAMODB=http://127.0.0.1:9`, `AWS_REGION=ap-southeast-2`, `AWS_ACCESS_KEY_ID=replay` and `AWS_SECRET_ACCESS_KEY=replay`. Only then does it load `@btm/darwaza-api`, with a dynamic import, so the app's DynamoDB client sees those values.
+- **Before importing the app**, `replay` (and `replayInBrowser`, B-T22b) sets `BTM_REPLAY_ALLOWED=true`, `AWS_ENDPOINT_URL_DYNAMODB=http://127.0.0.1:9`, `AWS_REGION=ap-southeast-2`, `AWS_ACCESS_KEY_ID=replay` and `AWS_SECRET_ACCESS_KEY=replay`. Only then does it load the app with `const { app, btmOptions } = await import('@btm/darwaza-btm');`. That import loads `@darwaza/api/db`, which creates Darwaza's `ddb` with those values, and it attaches BTM's replay middleware to `ddb` (4.9). The target is `{ app, btmOptions }`. No static import in `tools/cli/src` may reach `@btm/darwaza-btm` or `@darwaza/api`. `tools/cli/package.json` lists `"@btm/darwaza-btm": "0.0.0"`, not `@btm/darwaza-api`. `replayInBrowser` (B-T22b) loads it the same way.
 - **AGENTS R36 carve-out.** `tools/cli/src/replay.ts`, `tools/cli/src/browser/run.ts` and `services/analyze/src/local.ts` may set the dummy replay values that section 7.4 lists, inside their own process only; they are never real credentials, and a card that sets them there is not a conflict with R36.
 
 Exit codes:
@@ -2830,28 +2884,34 @@ Reproduced: same signature (NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signi
 | CL2 | `apiUrl(undefined, {}, 'TEAM_ACCOUNT_ID=1\nBTM_API_URL=https://abc.execute-api.ap-southeast-2.amazonaws.com\n')` | `'https://abc.execute-api.ap-southeast-2.amazonaws.com'` |
 | CL3 | `apiUrl('ftp://x', {}, null)` | `null` |
 | CL4 | `main(['pull', 'XYZ'])` | resolves `2` |
-| CL5 | `replay('4bf92f3577b34da6a3ce929d0e0e4736', tmpRoot)` where `tmpRoot/events/` holds the 8.5 file, against the real `@btm/darwaza-api` | resolves `0` once A-T10 (`site.ts`) is merged; `1` before that, because the stub gives `@ unknown` |
+| CL5 | `replay('4bf92f3577b34da6a3ce929d0e0e4736', tmpRoot)` where `tmpRoot/events/` holds the 8.5 file, against the real app loaded from `@btm/darwaza-btm` (Darwaza from the `darwaza/` submodule, which must be checked out) | resolves `0` once A-T10 (`site.ts`) is merged; `1` before that, because the stub gives `@ unknown` |
 | CL6 | `replay('4bf92f3577b34da6a3ce929d0e0e4736', emptyTmpRoot)` | resolves `2` |
 
 ### 4.9 Lambda entry points
 
-#### AppFn: `apps/darwaza-api/src/handler.ts` (Y [Y-T05a])
+#### AppFn: `apps/darwaza-btm/src/handler.ts` (Y [Y-T05a]; package `@btm/darwaza-btm`, `"exports": { ".": "./src/handler.ts" }`)
 
 ```ts
-export const app: AppHandler;                       // router.ts: dispatches on event.routeKey
-export const btmOptions: WithTimeMachineOptions;    // from btm-options.ts
+export const app: AppHandler;                       // Darwaza's raw router, `app` from '@darwaza/api', re-exported unchanged (never wrapped)
+export const btmOptions: WithTimeMachineOptions;    // from ./btm-options.ts (apps/darwaza-btm/src/btm-options.ts)
 export const handler: LambdaHandler;                // withTimeMachine(app, btmOptions)
 ```
+- Module body, in order: `import { app } from '@darwaza/api';`, `import { ddb } from '@darwaza/api/db';`, `import { instrumentDynamo, withTimeMachine } from '@btm/node';`, `import type { LambdaHandler } from '@btm/shared';`, `import { btmOptions } from './btm-options.ts';`. Then `instrumentDynamo(ddb, btmOptions.tables);`, then `export const handler: LambdaHandler = withTimeMachine(app, btmOptions);` and `export { app, btmOptions };`.
+- Darwaza's `HttpApiEvent`/`HttpResult` types match 3.1 structurally: pass `app` with no cast.
+- Everything that replays the app (AnalyzeFn, `services/analyze/src/local.ts`, `tools/cli`) imports `{ app, btmOptions }` from `@btm/darwaza-btm`.
+- Before Y-T05a merges, Y-T02 points AppFn at Darwaza's own `handler` from `@darwaza/api/lambda` (file `darwaza/apps/darwaza-api/src/lambda.ts`). Y-T05a switches it to this file.
 
 | Route key | Function (unique name) | File | Task |
 |---|---|---|---|
-| `POST /api/app/signup` | `signUp` | `src/auth/signup.ts` | Y-T05b (→ Y-T12 #6) |
-| `POST /api/app/signin` | `signIn` | `src/auth/signin.ts` | Y-T05a |
-| `GET /api/app/me` | `getMe` | `src/me.ts` | Y-T14 |
-| `GET /api/app/guests/{id}/pass` | `getGuestPass` | `src/guests/pass.ts` | Y-T15 |
-| `POST /api/app/dues/pay` | `payDues` | `src/dues/pay.ts` | A-T16a |
-| `POST /api/app/guests/preapprove` | `preapproveGuest` | `src/guests/preapprove.ts` | A-T18 |
-| anything else | throws `new AppError('NOT_FOUND', 404)` | `src/router.ts` | Y-T05a |
+| `POST /api/app/signup` | `signUp` | `darwaza/apps/darwaza-api/src/auth/signup.ts` | built (Darwaza, read-only) |
+| `POST /api/app/signin` | `signIn` | `darwaza/apps/darwaza-api/src/auth/signin.ts` | built (Darwaza, read-only) |
+| `GET /api/app/me` | `getMe` | `darwaza/apps/darwaza-api/src/me.ts` | built (Darwaza, read-only) |
+| `GET /api/app/guests/{id}/pass` | `getGuestPass` | `darwaza/apps/darwaza-api/src/guests/pass.ts` | built (Darwaza, read-only) |
+| `POST /api/app/dues/pay` | `payDues` | `darwaza/apps/darwaza-api/src/dues/pay.ts` | built (Darwaza, read-only) |
+| `POST /api/app/guests/preapprove` | `preapproveGuest` | `darwaza/apps/darwaza-api/src/guests/preapprove.ts` | built (Darwaza, read-only) |
+| anything else | throws `new AppError('NOT_FOUND', 404)` | `darwaza/apps/darwaza-api/src/router.ts` | built (Darwaza, read-only) |
+
+All seven rows already exist in Darwaza as built (commit `619c1d8`, tag `pre-event-2026-12-16`). No BTM card creates or edits them. Code sites and permalinks still use the path without `darwaza/` (`apps/darwaza-api/src/...`). Bug lines: signin.ts 14 (key on line 10), signup.ts 17, me.ts 23, pass.ts 24, pay.ts 17, preapprove.ts 21.
 
 Each route function is `(event: HttpApiEvent) => Promise<HttpResult>` and may throw `AppError`. Request and response bodies are in 5.3.
 
@@ -2865,50 +2925,38 @@ Each route function is `(event: HttpApiEvent) => Promise<HttpResult>` and may th
 | `tables` | `{ AppTable: process.env.APP_TABLE ?? 'AppTable' }` (the fallback lets the CLI and tests run with no env) |
 | `probes` | `[{ table: 'AppTable', keyAttribute: 'pk', attributes: ['pk', 'sk', 'userId'] }]` |
 | `valueKinds` | `{ email: 'email', name: 'text', guestName: 'text', phone: 'text', amount: 'amount', amountPaise: 'amount', flat: 'id', head: 'id', when: 'id', validOn: 'id', type: 'id', slot: 'id', importedFrom: 'id' }` (`flat` is generated by `flatOf`, not personal) |
-| `valueLists` | `[]`; Y-T12 adds `{ name: 'disposable-domains', field: 'email', part: 'domain', has }` |
+| `valueLists` | `[]`; Y-T12 adds `{ name: 'disposable-domains', field: 'email', part: 'domain', has: isDisposableDomain }`, with `import { isDisposableDomain } from '@darwaza/api/disposable';` in `apps/darwaza-btm/src/btm-options.ts`. That is the exact predicate Darwaza's `signUp` uses. BTM never adds `disposable-email-domains` as its own dependency |
 | `labels` | routes: signup `'sign-up'`, signin `'sign-in'`, me `'home'`, guest pass `'guest pass'`, dues pay `'pay dues'`, preapprove `'pre-approve guest'`; storedBy: `{ 'ACCT#': 'sign-up', 'USER#': 'sign-up', 'PASS#': 'pre-approve guest' }` |
 | `keepRecent` | `[]`; Y-T13 sets `['POST /api/app/dues/pay', 'POST /api/app/guests/preapprove']` |
-| `expectations` | `{}`; A-T16a and A-T18 add entries from `src/expectations.ts` (ids `stored-amount-equals-screen` and `valid-on-matches-society-date`) |
+| `expectations` | `{}`; A-T16a and A-T18 (shrunk to BTM-only work) add entries from `apps/darwaza-btm/src/expectations.ts` (ids `stored-amount-equals-screen` and `valid-on-matches-society-date`). They do not touch `darwaza/` |
 
-Darwaza helpers (Y-T05a):
+Darwaza helpers: built, read-only, in `darwaza/apps/darwaza-api/src/`. BTM creates no `http.ts`, `ids.ts` or `db.ts` for Darwaza. As built:
+- `@darwaza/api/db`: `ddb` (`new DynamoDBClient({})`); `doc` (`DynamoDBDocument.from(ddb)`, type `DynamoDBDocument`, NOT instrumented by Darwaza); `tableName(logical: 'AppTable'): string` (returns `process.env.APP_TABLE ?? 'AppTable'`, read at call time, not from `btmOptions`). There is no `baseClient` export.
+- `@darwaza/api/ids`: `randomHex`, `newUserId` (`'u_' + randomHex(8)`), `newPassId` (`'p_'`), `newPayId` (`'pay_'`), `flatOf` (`flatOf('u_7c1e4a9b2d5f8036') === 'D-374'`).
+- `@darwaza/api` (root) also exports `json(statusCode, body, headers?)`, `readJsonBody(event)` (Darwaza's own, 2048 bytes), `requireUser(event)` (`NO_SESSION` 401), `appErrorResult(err, headers?)`, `crashResult(headers?)`, `AppError`, `isAppError`. BTM code does NOT use these. It uses `jsonResult`, `appErrorResult`, `crashResult(ref, headers?)`, `readJsonBody(event, maxBytes)`, `AppError` and `isAppError` from `@btm/shared`. Darwaza's `crashResult` takes headers as its first argument; BTM's takes `ref`.
 
-```ts
-// src/http.ts
-export function json(statusCode: number, body: JsonValue): HttpResult;          // = jsonResult
-export function readJsonBody(event: HttpApiEvent): JsonValue | null;           // shared readJsonBody with maxBytes 2048
-export function requireUser(event: HttpApiEvent): string;                       // x-darwaza-user matching USER_ID_RE, else throws AppError('NO_SESSION', 401)
-// src/ids.ts
-export function newUserId(): string;                                            // 'u_' + randomHex(8)
-export function newPassId(): string;                                            // 'p_' + randomHex(8)
-export function newPayId(): string;                                             // 'pay_' + randomHex(8)
-export function flatOf(userId: string): string;                                 // 'D-' + (100 + parseInt(userId.slice(2, 6), 16) % 900)
-// src/db.ts
-export const doc: DynamoDBDocumentClient;                                       // its base client went through instrumentDynamo(base, btmOptions.tables)
-export function tableName(logical: 'AppTable'): string;                         // btmOptions.tables[logical]
-```
-- `flatOf('u_7c1e4a9b2d5f8036') === 'D-374'` (checked with Node 24.22).
-
-**The hero bug (`signIn`, Y-T05a).** Exact behaviour:
+**The hero bug (`signIn`, as built in `darwaza/apps/darwaza-api/src/auth/signin.ts`; reference only, nobody writes it).** Exact behaviour:
 1. Read the body with `readJsonBody`. `email` must be a string that matches `EMAIL_RE` after NFC normalisation and trimming, else `BAD_EMAIL` (400).
-2. `GetItem` on `AppTable` with `Key: { pk: 'ACCT#' + email, sk: 'ACCOUNT' }`. The email is used **exactly as typed**. That is the bug: do not normalise it.
-3. No item → throw an `AppError` with code `NO_SUCH_ID` and status 404. That throw is on **line 14** of `signin.ts`, so real signatures match 8.1. If the line moves, update the samples in a `contract:` PR.
+2. `GetItem` on `AppTable` with `Key: { pk: 'ACCT#' + email, sk: 'ACCOUNT' }`. The email is used **exactly as typed**. That is the bug: do not normalise it. The key is built on line 10: `const key = { pk: 'ACCT#' + email, sk: 'ACCOUNT' };`.
+3. No item → throw an `AppError` with code `NO_SUCH_ID` and status 404. That throw is on **line 14** of `signin.ts`, so real signatures match 8.1. The line cannot move: Darwaza is pinned at commit `619c1d8` (tag `pre-event-2026-12-16`), and `demo/fixed` changes only line 10 (+1/-1).
 4. Item found → `200 { userId, name, flat }`. Read only these three attributes, and never call a method on `name` or `flat`: a probe-seeded replay row holds only `pk`, `sk` and `userId`.
 
-**`signUp` (Y-T05b):**
+**`signUp` (as built in `darwaza/apps/darwaza-api/src/auth/signup.ts`; reference only):**
 1. `email` as in `signIn`. `name` is a string of 1 to 60 code points after `trim()`, else `BAD_NAME`.
-2. (Y-T12) The domain is the part after the last `@` of `email.trim().toLowerCase()`. If the disposable list contains that domain, throw `DISPOSABLE_EMAIL` (400). This is bug #6, the package's documented usage on stale data.
+2. (already in Darwaza, line 17 of signup.ts; Y-T12 only adds `'DISPOSABLE_EMAIL'` to `captureCodes` and the `valueLists` rule in `apps/darwaza-btm/src/btm-options.ts`) The domain is the part after the last `@` of `email.trim().toLowerCase()`. If the disposable list contains that domain, throw `DISPOSABLE_EMAIL` (400). This is bug #6, the package's documented usage on stale data.
 3. The canonical email is `email.trim().toLowerCase()` (no NFC: this is the line the bug catalogue quotes).
 4. `PutItem` the account item of 6.2 with `ConditionExpression: 'attribute_not_exists(pk)'`. A `ConditionalCheckFailedException` → `ALREADY_REGISTERED` (409).
 5. `PutItem` the profile item of 6.2 with `vehicles: []`.
 6. Return `201 { userId, name, flat }`.
 
-On the branch `demo/fixed` only (never merged, 1.4), `signIn` builds the key with `email.trim().toLowerCase()`.
+Only on the **Darwaza** branch `demo/fixed` (repo `Yuvii2109/darwaza`, tag `demo-fixed-2026-12-17`, never merged). Yuvraj (human) creates it by hand on Thu at about 21:15. Line 10 of `apps/darwaza-api/src/auth/signin.ts` is `const key = { pk: 'ACCT#' + email.trim().toLowerCase(), sk: 'ACCOUNT' };`, and nothing else changes. A-T14b clones that branch. On it, Darwaza's own tests DZ8 and DZ10b fail by design. No AI creates or edits this branch, and no BTM branch carries the change.
 
-#### ControlFn: `apps/darwaza-api/src/control.ts` (Y [Y-T10a], btm-live only, no route)
+#### ControlFn: `services/control/src/control.ts` (Y [Y-T10a], btm-live only, no route; workspace `services/control`, package `@btm/control`)
 
 ```ts
 export function handler(event: { email: string }): Promise<{ statusCode: 404; body: string }>;
 ```
+- ControlFn imports nothing from `@darwaza/api`; its fixed body text below already matches Darwaza's message.
 - Behaves like a stock app, on purpose: one `console.error` call with the text `Sign-in failed: no account for` and the email from the event, then it returns `404` with body `{"code":"NO_SUCH_ID","message":"No account with this email"}`. It never throws.
 - Yuvraj invokes it once (Mac):
 
@@ -2973,11 +3021,11 @@ export function parseCausesArgs(argv: readonly string[]): { file: string; json: 
   2. Load the trace items and build the ticket with `ticketFromItems`, passing the current time in seconds; no ticket → `NO_SUCH_TICKET`.
   3. The ticket already has an analysis → 200 with it and `x-btm-cache: hit`. Nothing else is called.
   4. `takeDailySlot` for `analyses` returns false → `DEMO_QUOTA`.
-  5. Run `analyze` on the ticket's capsule, with the Darwaza `app` and `btmOptions` as the target, `analyzerSha` from the `GIT_SHA` environment variable (or `'unknown'`), `nowIso` from the wall clock, and `zone` from `SOCIETY_TZ` (A-T19).
+  5. Run `analyze` on the ticket's capsule, with the target `{ app, btmOptions }` from `import { app, btmOptions } from '@btm/darwaza-btm';` (this import also attaches BTM's replay middleware to Darwaza's `ddb`; never take `app` straight from `@darwaza/api`, or replays reach the network; `services/analyze/package.json` depends on `"@btm/darwaza-btm": "0.0.0"`, not `@btm/darwaza-api`), `analyzerSha` from the `GIT_SHA` environment variable (or `'unknown'`), `nowIso` from the wall clock, and `zone` from `SOCIETY_TZ` (A-T19).
   6. (A-T11b) When the verdict is `reproduced` and `word` is set, add the `wordWithBedrock` result as the report's `wording` (model id from `BEDROCK_MODEL_ID`).
   7. `putAnalysis` with the report, the capsule's `expiresAt` and the current time, then 200 with `x-btm-cache: miss`. The 200 body is the report as JSON, with the headers `jsonResult` gives plus `x-btm-cache`. The request body is ignored.
 - **`local.ts`** (`npm run causes -- <capsule.json>`):
-  - It sets the same env vars as the CLI `replay`, imports `@btm/darwaza-api`, and runs `analyze` with `analyzerSha` = the capsule's own `gitSha`.
+  - It sets the same env vars as the CLI `replay`, then loads `const { app, btmOptions } = await import('@btm/darwaza-btm');` (a dynamic import after the env vars are set, as in the CLI), and runs `analyze` with `analyzerSha` = the capsule's own `gitSha`.
   - It prints one header line, then one line per row: the label padded to 40 characters, then `failed/runs` (or `n/a`) padded to 5, two spaces, the note. Then the headline lines, then `<totalReplays> replays in <ms> ms`. Exit 0, or 2 on a bad argument.
   - With a second argument `--json` (`npm run causes -- <capsule.json> --json`), it prints only `JSON.stringify(report, null, 2)` and a newline. A-T07 uses this to regenerate `fixtures/reports/hero.json` (DECIDED HERE).
   - Lines are never trimmed: a row with an empty note ends in 4 spaces (`8/8` padded to 5, then the two separating spaces). The hero has 22 lines: 1 header, 16 rows, 4 headline lines, 1 total.
@@ -3003,7 +3051,7 @@ All lowercase                           0/8    fixes it
 4. **Error bodies.**
    - Every 4xx from our code is an `ApiError`: `{ "code": <ErrorCode>, "message": ERROR_MESSAGES[code] }`.
    - Every 500 from our code is an `ApiCrash`: `{ "message": "Something went wrong" }`, plus `"ref"` only when a capsule was stored.
-   - API Gateway's own bodies have no `code`: 429 `{"message":"Too Many Requests"}` (throttled), 404 `{"message":"Not Found"}` (unknown path), 500 `{"message":"Internal Server Error"}`, 503 `{"message":"Service Unavailable"}`. `apps/web/src/api.ts` maps them to the client-only codes of 5.4.
+   - API Gateway's own bodies have no `code`: 429 `{"message":"Too Many Requests"}` (throttled), 404 `{"message":"Not Found"}` (unknown path), 500 `{"message":"Internal Server Error"}`, 503 `{"message":"Service Unavailable"}`. For `/api/app/*` calls, Darwaza's `@darwaza/web/api` maps them (read-only file `darwaza/apps/darwaza-web/src/api.ts`): 429 with no `code` becomes `RATE_LIMITED`, any other body with no `code` becomes `HTTP_<status>`. BTM's `apps/web/src/api.ts` maps them only for its own `/api/btm/*` calls, to the client-only codes of 5.4.
 5. **Request headers that our code reads:**
    - `traceparent`: AppFn only, through `withTimeMachine`. The SDK adds it to `/api/app/*` only (rule B2, 4.7).
    - `x-darwaza-user`: AppFn routes that need a session (5.3.3 to 5.3.6). Its value is the userId from `sessionStorage['darwaza.userId']`.
@@ -3022,8 +3070,10 @@ All lowercase                           0/8    fixes it
    | `POST /api/btm/reports` | 256 |
    | every GET and DELETE route, and analyze | the body is ignored |
 
+   For the six `/api/app/*` routes, rules 3, 4 and 7 are kept by Darwaza's own helpers `json` and `readJsonBody` in `darwaza/apps/darwaza-api/src/http.ts`. They use `BODY_MAX_BYTES` = 2,048 from `@darwaza/api/constants`, the same `TOO_LARGE` 413 and `BAD_JSON` 400 codes, and the same `content-type: application/json; charset=utf-8`. BTM's `jsonResult` and `readJsonBody` (4.1) are used only by BtmApiFn and AnalyzeFn. Do not edit Darwaza's helpers, and do not make Darwaza import BTM's.
+
 8. **Path parameter `{id}`.** Ticket routes need `isTraceId(id)`; the guest pass route needs `PASS_ID_RE`. Otherwise → 400 `BAD_ID`.
-9. **Routes not built yet.** Y-T02 declares all 12 route keys on Thursday morning. Until a route's handler merges, the function's router answers 404 `NOT_FOUND`.
+9. **Routes not built yet.** Y-T02 declares all 12 route keys on Thursday morning. The six `/api/app/*` routes (AppFn) answer from the first deploy, because AppFn runs pre-built Darwaza code. From Y-T02 it runs Darwaza's plain `handler` from `@darwaza/api/lambda`: responses carry no `x-btm-*` header and 500 bodies have no `ref`. From Y-T05a it runs `apps/darwaza-btm/src/handler.ts`. Only BtmApiFn and AnalyzeFn routes answer 404 `NOT_FOUND` until their handler merges.
 10. **Function settings** (Y-T02): arm64, `nodejs24.x`, 512 MB each. Timeouts: AppFn 10 s, BtmApiFn 10 s, AnalyzeFn 8 s, ControlFn 10 s.
 
 ### 5.1 `WEB_ROUTES` (`apps/web/src/routes.ts`, B [B-T02])
@@ -3043,29 +3093,31 @@ export const WEB_ROUTES: readonly WebRoute[] = [
   { path: '/ticket/:id',       screen: 'TicketPage',       task: 'B-T08' },
   { path: '/playground',       screen: 'Playground',       task: 'B-T21b' },
 ] as const;
-export const WEB_ROUTE_PATHS: readonly string[];   // WEB_ROUTES paths in the same order; passed to init({ routes })
+export const WEB_ROUTE_PATHS: readonly string[];   // [...DARWAZA_ROUTE_PATHS, '/ticket/:id', '/playground'], DARWAZA_ROUTE_PATHS imported from '@darwaza/web/routes'; passed to init({ routes })
 ```
+
+The first seven entries are exactly Darwaza's `DARWAZA_ROUTES` from `@darwaza/web/routes` (same path, screen and order; checked against `darwaza/apps/darwaza-web/src/routes.ts`). Those seven screens are pre-built in `@darwaza/web` and rendered by `<App/>` from `@darwaza/web/app`. No BTM card builds them. Their `task` values (`B-T05`, `B-T19`, `B-T20`) are only labels, and no WR test reads `task`. `WEB_ROUTE_PATHS` is built from Darwaza's `DARWAZA_ROUTE_PATHS` plus the two BTM paths, so it never drifts from Darwaza; WR1 still expects the same nine paths in the same order. BTM's Shell uses `matchWebRoute` only to send `/ticket/:id` to TicketPage and `/playground` to Playground. Every other hash renders `<App landingExtra={...} signedInExtra={...} />`.
 
 | Path | Shows | Calls (5.3) |
 |---|---|---|
-| `/` | Darwaza landing: "Sign in", "Sign up", and a "Playground" link (Sat) | none |
+| `/` | Darwaza landing (pre-built): "Sign in", "Sign up". BTM adds the "Playground" link (Sat) through `landingExtra`, which Darwaza renders at the bottom of the landing screen. | none |
 | `/signup` | email and name form | 5.3.1 |
 | `/signin` | email form (no password: the demo is passwordless) | 5.3.2 |
-| `/home` | Thu and Fri: name and flat from the sign-in response (kept in React state). Sat (after Y-T14): from `GET /api/app/me` | 5.3.3 |
+| `/home` | Darwaza Home (pre-built). From Thursday it calls `GET /api/app/me` every time it opens, so there is no Thu/Fri versus Sat difference. It shows `Welcome, <first word of the name>`, `Flat <flat>`, the vehicles (or `No vehicles on record.`), the links "Pay dues" and "Pre-approve a guest", and a "Sign out" button. An error (for example the bug #4 500) shows `Something went wrong.` in a `role="alert"` paragraph. | 5.3.3 |
 | `/dues` | head select and amount box (formats as you type with `Intl.NumberFormat('en-IN')`) | 5.3.5 |
 | `/guests/new` | guest name, phone, "today" or "tomorrow" | 5.3.6 |
 | `/guests/:id/pass` | the pass and a "Show QR" button | 5.3.4 |
 | `/ticket/:id` | the ticket page | 5.3.8, 5.3.9, 5.3.10 |
 | `/playground` | one card per pinned bug, and always the "Sign in as an imported resident (demo)" button below the intro, even with no cards (bug #4 starts there) | 5.3.11 |
 
-**Element markers (DECIDED HERE).** The SDK reads only these attributes (3.3).
-- `data-testid` is `<screen>-<field>`.
-- `data-btm-label` is the visible label, fixed text, never user data.
-- `name` is the JSON body field the input fills.
+**Element markers (DECIDED HERE).** The SDK reads only `data-testid`, `aria-label` and `name` (3.3).
+1. `data-testid` is `<screen>-<field>`.
+2. `aria-label` is the visible label or text: fixed text, never user data. Darwaza's controls already carry it. Every BTM control in the table below (`landing-playground`, `app-report`, `consent-send`, `consent-delete`, `ticket-analyze`, `ticket-delete`, `ticket-issue`, `playground-imported`) must carry an `aria-label` with exactly the text in the table.
+3. `name` is the JSON body field the input fills.
 
-B-T22a and B-T22b (Playwright) and the 8.2 fixture depend on these exact values.
+No element anywhere has `data-btm-label` or `data-btm-kind`, and nobody adds them. B-T22a and B-T22b (Playwright) and the 8.2 fixture depend on these exact values.
 
-| Screen | Element | `data-testid` | `data-btm-label` | `name` |
+| Screen | Element | `data-testid` | `aria-label` | `name` |
 |---|---|---|---|---|
 | Landing | link to `/signin` | `landing-signin` | `Sign in` | — |
 | Landing | link to `/signup` | `landing-signup` | `Sign up` | — |
@@ -3079,7 +3131,7 @@ B-T22a and B-T22b (Playwright) and the 8.2 fixture depend on these exact values.
 | Home | link to `/guests/new` | `home-guest` | `Pre-approve a guest` | — |
 | any Darwaza screen after sign-in | "Report a problem" button (Sat, B-T18) | `app-report` | `Report a problem` | — |
 | PayDues | `<select>` of `maintenance`, `corpus` | `dues-head` | `What for` | `head` |
-| PayDues | `<input inputmode="decimal" data-btm-kind="number-like">` | `dues-amount` | `Amount` | `amount` |
+| PayDues | `<input type="text" inputmode="decimal">` | `dues-amount` | `Amount` | `amount` |
 | PayDues | submit button | `dues-submit` | `Pay` | — |
 | PreapproveGuest | `<input>` | `guest-name` | `Guest name` | `guestName` |
 | PreapproveGuest | `<input type="tel">` | `guest-phone` | `Phone` | `phone` |
@@ -3091,7 +3143,17 @@ B-T22a and B-T22b (Playwright) and the 8.2 fixture depend on these exact values.
 | TicketPage | button | `ticket-analyze` | `Find causes` | — |
 | TicketPage | button | `ticket-delete` | `Delete now` | — |
 | TicketPage | link from `issueUrl()` | `ticket-issue` | `File GitHub issue` | — |
-| Playground | button below the intro, always shown (even with no cards; never only inside card 4), that sets the session to `DEMO_IMPORTED_USER_ID` and opens `/home` | `playground-imported` | `Sign in as an imported resident (demo)` | — |
+| Playground | button below the intro, always shown (even with no cards; never only inside card 4), that calls `setUserId(DEMO_IMPORTED_USER_ID)` and then sets `window.location.hash = '#/home'`. Import `setUserId` from `@darwaza/web/session` and `DEMO_IMPORTED_USER_ID` from `@btm/shared` (value `u_00000000000000a4`, the same as Darwaza's). Never write `sessionStorage` directly | `playground-imported` | `Sign in as an imported resident (demo)` | — |
+
+Each Darwaza value in the `aria-label` column was checked against its screen's `aria-label`. The PayDues amount input is `type="text"` with `inputmode="decimal"`; the SDK's kind rule (3.3: `inputmode="numeric"`/`"decimal"` gives `number-like`) already treats it as number-like.
+
+These rows are rendered by Darwaza (`darwaza/apps/darwaza-web/src/screens/*.tsx`, read-only) and already match the table: Landing `landing-signin` and `landing-signup`, SignUp, SignIn, Home, PayDues, PreapproveGuest and GuestPass. BTM renders the rest. `landing-playground` is an `<a href="#/playground">` passed to `<App landingExtra={...}>`. `app-report` is a `<button>` passed to `<App signedInExtra={...}>`, which Darwaza shows at the bottom of Home, PayDues, PreapproveGuest and GuestPass, and only when signed in. The ConsentPreview, TicketPage and Playground rows are on BTM pages.
+
+Darwaza also renders these markers. Nobody adds, renames or removes markers in `darwaza/`.
+- Controls with `data-testid` and `aria-label` equal to their visible text: `app-brand` ("Darwaza", the header link), `home-signout` ("Sign out"), `home-signin` ("Sign in", on a signed-out view), `back-home` ("Back to home"), `notfound-start` ("Go to the start").
+- Non-control markers with `data-testid` only: `form-error` (the `role="alert"` error paragraph), `dues-paid` (receipt text `Payment saved: ₹<amount>`), `pass-valid-on`, `pass-token`.
+
+The SDK records clicks on these controls with these labels. Playwright cards may use these ids.
 
 ### 5.2 Route list and throttles (plan §13.3)
 
@@ -3101,12 +3163,12 @@ Rates are requests per second (`ThrottlingRateLimit`); bursts are `ThrottlingBur
 
 | # | Route key | Function | Owner [task] | `event` rate / burst | `judging` rate / burst | `paused` |
 |---|---|---|---|---|---|---|
-| 1 | `POST /api/app/signup` | AppFn | Y [Y-T05b] | 0.5 / 3 | 0.2 / 2 | 0 / 0 |
-| 2 | `POST /api/app/signin` | AppFn | Y [Y-T05a] | 1 / 5 | 0.4 / 2 | 0 / 0 |
-| 3 | `GET /api/app/me` | AppFn | Y [Y-T14] | 0.25 / 2 | 0.1 / 2 | 0 / 0 |
-| 4 | `GET /api/app/guests/{id}/pass` | AppFn | Y [Y-T15] | 0.25 / 2 | 0.1 / 2 | 0 / 0 |
-| 5 | `POST /api/app/dues/pay` | AppFn | A [A-T16a] | 0.25 / 2 | 0.05 / 2 | 0 / 0 |
-| 6 | `POST /api/app/guests/preapprove` | AppFn | A [A-T18] | 0.25 / 2 | 0.05 / 2 | 0 / 0 |
+| 1 | `POST /api/app/signup` | AppFn | Darwaza (pre-built, read-only) | 0.5 / 3 | 0.2 / 2 | 0 / 0 |
+| 2 | `POST /api/app/signin` | AppFn | Darwaza (pre-built, read-only) | 1 / 5 | 0.4 / 2 | 0 / 0 |
+| 3 | `GET /api/app/me` | AppFn | Darwaza (pre-built, read-only) | 0.25 / 2 | 0.1 / 2 | 0 / 0 |
+| 4 | `GET /api/app/guests/{id}/pass` | AppFn | Darwaza (pre-built, read-only) | 0.25 / 2 | 0.1 / 2 | 0 / 0 |
+| 5 | `POST /api/app/dues/pay` | AppFn | Darwaza (pre-built, read-only) | 0.25 / 2 | 0.05 / 2 | 0 / 0 |
+| 6 | `POST /api/app/guests/preapprove` | AppFn | Darwaza (pre-built, read-only) | 0.25 / 2 | 0.05 / 2 | 0 / 0 |
 | 7 | `POST /api/btm/episodes` | BtmApiFn | B [B-T06b] | 1 / 5 | 0.3 / 2 | 0 / 0 |
 | 8 | `GET /api/btm/tickets/{id}` | BtmApiFn | B [B-T06b] | 1 / 5 | 0.4 / 2 | 0 / 0 |
 | 9 | `DELETE /api/btm/tickets/{id}` | BtmApiFn | B [B-T06b] | 0.25 / 2 | 0.1 / 2 | 0 / 0 |
@@ -3115,11 +3177,13 @@ Rates are requests per second (`ThrottlingRateLimit`); bursts are `ThrottlingBur
 | 12 | `POST /api/btm/reports` | BtmApiFn | Y [Y-T13] | 0.25 / 2 | 0.1 / 2 | 0 / 0 |
 | | **Total rate** | | | **5.75** | **2.0** | 0 |
 
+Rows 1 to 6 are Darwaza's routes. Do not change their route keys, functions or throttle values. The route keys match Darwaza's `ROUTE_KEYS` in `@darwaza/api/constants`.
+
 ### 5.3 Routes
 
-Every route below lists its request, every status it can return, the body for each status, and its database operations (6.2). In examples, the ids are the 8.1 hero ids, and `<ref>` is `4bf92f3577b34da6a3ce929d0e0e4736`.
+Every route below lists its request, every status it can return, the body for each status, and its database operations (6.2). Routes 5.3.1 to 5.3.6 are Darwaza's: live from the first deploy, and nobody edits them. Their request, status and body tables match Darwaza's source. In examples, the ids are the 8.1 hero ids, and `<ref>` is `4bf92f3577b34da6a3ce929d0e0e4736`.
 
-#### 5.3.1 `POST /api/app/signup`: AppFn `signUp` (Y [Y-T05b]; bug #6 Y [Y-T12])
+#### 5.3.1 `POST /api/app/signup`: AppFn `signUp` (Darwaza, pre-built: `darwaza/apps/darwaza-api/src/auth/signup.ts`; bug #6 at line 17. Y [Y-T12] adds only the BTM side: `DISPOSABLE_EMAIL` in `captureCodes` and the `disposable-domains` value list)
 
 Request headers: `content-type: application/json`, `traceparent`. Body: `{"email":"kiran.rao@example.com","name":"Kiran Rao"}`. Other keys are ignored.
 
@@ -3127,14 +3191,14 @@ Checks in order:
 1. `BAD_JSON` / `TOO_LARGE`.
 2. `BAD_EMAIL`.
 3. `BAD_NAME` (a string of 1 to 60 code points after `trim()`).
-4. (Sat) `DISPOSABLE_EMAIL`.
+4. `DISPOSABLE_EMAIL` (live from the first deploy; Darwaza checks the domain of `email.trim().toLowerCase()` with `isDisposableDomain`).
 5. Write.
 
 | Status | When | Body | Extra headers |
 |---|---|---|---|
 | 201 | account created | `{"userId":"u_2b8d4f6a1c3e5079","name":"Kiran Rao","flat":"D-449"}` | — |
 | 400 | `BAD_JSON`, `BAD_EMAIL`, `BAD_NAME` | `ApiError` | — |
-| 400 | `DISPOSABLE_EMAIL` (Sat; a capture code from Y-T12) | `{"code":"DISPOSABLE_EMAIL","message":"Disposable email addresses are not allowed"}` | `x-btm-ref` or `x-btm-status` |
+| 400 | `DISPOSABLE_EMAIL` (a capture code once Y-T12 adds it to `btmOptions.captureCodes`, Sat; before that the 400 carries no `x-btm-*` header) | `{"code":"DISPOSABLE_EMAIL","message":"Disposable email addresses are not allowed"}` | `x-btm-ref` or `x-btm-status` |
 | 409 | `ALREADY_REGISTERED` (the ACCT item exists) | `ApiError` | — |
 | 413 | `TOO_LARGE` | `ApiError` | — |
 | 500 | crash | `ApiCrash` | `x-btm-ref` or `x-btm-status` |
@@ -3145,7 +3209,7 @@ Writes:
 
 Both have `expiresAt` = `floor(timeEpoch/1000) + ACCOUNT_TTL_SECONDS`. On 201 the web stores `userId` in `sessionStorage['darwaza.userId']` and opens `/home`.
 
-#### 5.3.2 `POST /api/app/signin`: AppFn `signIn` (Y [Y-T05a]; HERO BUG #1)
+#### 5.3.2 `POST /api/app/signin`: AppFn `signIn` (Darwaza, pre-built: `darwaza/apps/darwaza-api/src/auth/signin.ts`; HERO BUG #1, key on line 10, throw on line 14; Y [Y-T05a] wires it through `apps/darwaza-btm/src/handler.ts`)
 
 Request: as 5.3.1. Body `{"email":"Tanvi.Rathod@Outlook.com"}` (the plan's fictional persona).
 
@@ -3159,7 +3223,7 @@ Request: as 5.3.1. Body `{"email":"Tanvi.Rathod@Outlook.com"}` (the plan's ficti
 
 Reads: `GetItem` AT1 with `Key: { pk: 'ACCT#' + email, sk: 'ACCOUNT' }`. On a miss, `withTimeMachine` runs the probes (4.2). On 200, the web stores the session as in 5.3.1.
 
-#### 5.3.3 `GET /api/app/me`: AppFn `getMe` (Y [Y-T14], Sat; bug #4)
+#### 5.3.3 `GET /api/app/me`: AppFn `getMe` (Darwaza, pre-built: `darwaza/apps/darwaza-api/src/me.ts`; bug #4 at line 23)
 
 Request headers: `x-darwaza-user: u_7c1e4a9b2d5f8036`, `traceparent`.
 
@@ -3171,7 +3235,7 @@ Request headers: `x-darwaza-user: u_7c1e4a9b2d5f8036`, `traceparent`.
 
 Reads: `GetItem` AT2. The response maps each vehicle to `{ type, slot }`. This is the bug line; there is no `?? []`.
 
-#### 5.3.4 `GET /api/app/guests/{id}/pass`: AppFn `getGuestPass` (Y [Y-T15], Sat; bug #5)
+#### 5.3.4 `GET /api/app/guests/{id}/pass`: AppFn `getGuestPass` (Darwaza, pre-built: `darwaza/apps/darwaza-api/src/guests/pass.ts`; bug #5 at line 24)
 
 Request headers: `x-darwaza-user`, `traceparent`. Path: `/api/app/guests/p_0123456789abcdef/pass`.
 
@@ -3189,7 +3253,7 @@ Checks in order: `NO_SESSION`, then `BAD_ID`, then read.
 - The token travels only in this JSON body, never in a URL (plan §6.3 #5).
 - Reads: `GetItem` AT4.
 
-#### 5.3.5 `POST /api/app/dues/pay`: AppFn `payDues` (A [A-T16a], Sat; bug #2; `keepRecent` from Y [Y-T13])
+#### 5.3.5 `POST /api/app/dues/pay`: AppFn `payDues` (Darwaza, pre-built: `darwaza/apps/darwaza-api/src/dues/pay.ts`; bug #2 at line 17; BTM side, Sat: expectation A [A-T16a] in `apps/darwaza-btm/src/expectations.ts`, `keepRecent` from Y [Y-T13])
 
 Request headers: `content-type`, `x-darwaza-user`, `traceparent`. Body: `{"head":"corpus","amount":"1,00,000"}`.
 
@@ -3205,12 +3269,12 @@ Checks in order: `NO_SESSION`, `BAD_JSON`/`TOO_LARGE`, `BAD_HEAD`, `BAD_AMOUNT`,
 
 - `amountPaise` is `Math.round(parseFloat(amount) * 100)`. This is the bug line: `parseFloat('1,00,000')` is `1`.
 - Writes: `PutItem` AT3.
-- Expectation (A-T16a, in `src/expectations.ts`):
+- Expectation (A-T16a, in `apps/darwaza-btm/src/expectations.ts`):
   - id `stored-amount-equals-screen`, text `The stored amount equals the amount on screen`;
   - holds when there is no AT3 write, or when the write's `amountPaise` equals `Math.round(Number(amount.replace(/[, ]/g, '')) * 100)`;
   - for `"1,00,000"`: 100 vs 10000000, so it does not hold.
 
-#### 5.3.6 `POST /api/app/guests/preapprove`: AppFn `preapproveGuest` (A [A-T18], Sat; bug #3; `keepRecent` from Y [Y-T13])
+#### 5.3.6 `POST /api/app/guests/preapprove`: AppFn `preapproveGuest` (Darwaza, pre-built: `darwaza/apps/darwaza-api/src/guests/preapprove.ts`; bug #3 at line 21; BTM side, Sat: expectation A [A-T18] in `apps/darwaza-btm/src/expectations.ts`, `keepRecent` from Y [Y-T13])
 
 Request headers: as 5.3.5. Body: `{"guestName":"Kiran Rao","phone":"+91 98765 43210","when":"tomorrow"}`.
 
@@ -3226,7 +3290,7 @@ Checks in order: `NO_SESSION`, `BAD_JSON`/`TOO_LARGE`, `BAD_NAME` (1 to 60 code 
 
 - Today's date is `new Date().toISOString().slice(0, 10)` (the bug line: a UTC date). `validOn` is that date, plus one day for `tomorrow`.
 - Writes: `PutItem` AT4, with `flat` from `flatOf` of the session's `userId`.
-- Expectation (A-T18):
+- Expectation (A-T18, in `apps/darwaza-btm/src/expectations.ts`):
   - id `valid-on-matches-society-date`, text `The pass date matches the chosen day in the society's time zone`;
   - holds when there is no AT4 write, or when the write's `validOn` equals the expected date: the instant `timeEpoch` (plus 86,400,000 ms for `tomorrow`) formatted as a `YYYY-MM-DD` date in the society's time zone, with an `Intl.DateTimeFormat` for locale `en-CA` and time zone `env.SOCIETY_TZ` (or `SOCIETY_TZ_DEFAULT` when it is not set, A-T18).
 - Example (Node 24.22): `timeEpoch` 1797534600000 (2026-12-17T19:10:00Z = 00:40 IST on Dec 18) with `tomorrow` gives `validOn` `2026-12-18`, but the expected value is `2026-12-19`, so it does not hold.
@@ -3359,14 +3423,14 @@ After a 201, the web opens the consent preview in report mode for that `ref`. "S
 
 ### 5.4 Error codes
 
-Every code, its HTTP status and its exact message (`ERROR_MESSAGES`, 3.12). "Captured" means the code is in `btmOptions.captureCodes`, so the response can carry `x-btm-ref`.
+Every code, its HTTP status and its exact message (`ERROR_MESSAGES`, 3.12). The 15 codes that Darwaza uses have exactly these messages in `@darwaza/api/constants`. "Captured" means the code is in `btmOptions.captureCodes`, so the response can carry `x-btm-ref`.
 
 | Code | Status | Message | Thrown by | Routes | Captured |
 |---|---|---|---|---|---|
 | `BAD_JSON` | 400 | `The request body is not valid JSON` | `readJsonBody` | every route with a body | no |
 | `BAD_EMAIL` | 400 | `Enter a valid email address` | `signUp`, `signIn` | 5.3.1, 5.3.2 | no |
 | `BAD_NAME` | 400 | `Enter your name (1 to 60 characters)` | `signUp`, `preapproveGuest` | 5.3.1, 5.3.6 | no |
-| `DISPOSABLE_EMAIL` | 400 | `Disposable email addresses are not allowed` | `signUp` (Y-T12) | 5.3.1 | **yes** (Sat) |
+| `DISPOSABLE_EMAIL` | 400 | `Disposable email addresses are not allowed` | `signUp` (Darwaza, from the first deploy) | 5.3.1 | **yes** (Sat, once Y-T12 adds it to `captureCodes`) |
 | `ALREADY_REGISTERED` | 409 | `This email is already registered` | `signUp` | 5.3.1 | no |
 | `NO_SUCH_ID` | 404 | `No account with this email` | `signIn` | 5.3.2 | **yes** |
 | `NO_SESSION` | 401 | `Please sign in again` | `requireUser`, `getMe` | 5.3.3 to 5.3.6 | no |
@@ -3376,7 +3440,7 @@ Every code, its HTTP status and its exact message (`ERROR_MESSAGES`, 3.12). "Cap
 | `BAD_WHEN` | 400 | `Choose today or tomorrow` | `preapproveGuest` | 5.3.6 | no |
 | `BAD_ID` | 400 | `That id is not valid` | path or body id checks | 5.3.4, 5.3.8 to 5.3.10, 5.3.12 | no |
 | `NO_SUCH_PASS` | 404 | `No such guest pass` | `getGuestPass` | 5.3.4 | no |
-| `NOT_FOUND` | 404 | `No such route` | each function's router | a declared route whose handler is not built yet | no |
+| `NOT_FOUND` | 404 | `No such route` | each function's router | BtmApiFn and AnalyzeFn: a declared route whose handler is not built yet. AppFn (Darwaza's router): a route key outside Darwaza's `ROUTE_KEYS`, which API Gateway never sends | no |
 | `REPLAY_NOT_ALLOWED` | 403 | `Replay is not allowed on this function` | `withTimeMachine`, `runReplay` | any AppFn event with `__btm` while `BTM_REPLAY_ALLOWED` is not `true` | no |
 | `BAD_EPISODE` | 400 | `The episode does not match the contract` | episodes route | 5.3.7 | no |
 | `TOO_LARGE` | 413 | `The request body is too large` | `readJsonBody` | every route with a body | no |
@@ -3392,6 +3456,8 @@ Every code, its HTTP status and its exact message (`ERROR_MESSAGES`, 3.12). "Cap
 | `NETWORK` | SDK `send()`, `api.ts` | `fetch` rejected | `Could not reach the server. Try again.` |
 | `RATE_LIMITED` | `api.ts` | status 429 and the body has no `code` (API Gateway throttle) | `Too many requests right now. Try again in a minute.` |
 | `HTTP_<status>` | `api.ts` | any other non-2xx body with neither `code` nor our `ApiCrash` shape | `Something went wrong. Try again.` |
+
+For `/api/app/*` calls, Darwaza's `@darwaza/web/api` (read-only) makes its own client codes. `NETWORK`, `RATE_LIMITED` and `HTTP_<status>` work exactly as in this table, with the same messages. It also makes two more: `CRASH` (a 500 whose body `message` is `Something went wrong`, with or without `ref`; the screen shows `Something went wrong.`) and `NO_SESSION` with status 0 (no stored session, so nothing was sent). These stay inside Darwaza's screens: BTM never makes them and never reads them. `TOO_SOON` exists only in the BTM SDK. BTM's `apps/web/src/api.ts` handles only `/api/btm/*` calls.
 
 The capture headers (`x-btm-ref`, `x-btm-status`) are not error codes. The web shows them as defined in PLAN-B (consent preview, "quota" banner).
 
@@ -3430,7 +3496,7 @@ AnalyzeFn never touches `AppTable`: replays use `FakeTable` only.
 
 All string attributes are DynamoDB `S`, numbers `N`, lists `L`, maps `M`. An attribute marked "absent when ..." is not written at all (never `null`, never `""`). Times: `createdAt` is ISO 8601 UTC; `expiresAt` and `hiddenAfter` are epoch **seconds**.
 
-**AppTable** (Darwaza; owner Y, except AT3 and AT4 owner A)
+**AppTable** (Darwaza as built, read-only. Darwaza's code in `darwaza/apps/darwaza-api/src/**` writes these shapes, and `darwaza/docs/SEAMS.md` lists them. BTM code never changes them. Only BTM's `scripts/seed.ts` writes this table outside Darwaza.) The AT1 to AT4 rows below match Darwaza.
 
 | Id | `pk` | `sk` | Attributes | `expiresAt` | Written by | Read by |
 |---|---|---|---|---|---|---|
@@ -3446,7 +3512,7 @@ Examples (the hero account, created at the hero instant `t` = 1797517800000):
 { "pk": "USER#u_7c1e4a9b2d5f8036", "sk": "PROFILE", "userId": "u_7c1e4a9b2d5f8036", "name": "Tanvi Rathod", "flat": "D-374", "vehicles": [], "createdAt": "2026-12-17T14:30:00.000Z", "expiresAt": 1797604200 }
 ```
 
-Seed (`scripts/seed.ts`, Y [Y-T14]). It writes exactly these two AT2 items, both fictional, and prints `Seeded 2 fictional residents`:
+Seed (`scripts/seed.ts`, Y [Y-T14]). The script starts with `import { SEED_ITEMS } from '@darwaza/api/seed';`. That is its one import outside `node:*`, an allowed exception to 1.5: Darwaza's `seed.ts` has only a type import, so nothing else loads. It writes every item of `SEED_ITEMS` unchanged, and never types the items itself. Today that is exactly the two fictional AT2 items below. It prints `Seeded ${SEED_ITEMS.length} fictional residents`, which is `Seeded 2 fictional residents`. The JSON below is what `SEED_ITEMS` holds (checked against `darwaza/apps/darwaza-api/src/seed.ts`), shown for reference only:
 
 ```json
 { "pk": "USER#u_00000000000000a4", "sk": "PROFILE", "userId": "u_00000000000000a4", "name": "सुनीता देवी", "flat": "D-100", "phone": "+91 98765 43210", "importedFrom": "sheet-2024", "createdAt": "2024-03-01T00:00:00.000Z" }
@@ -3538,7 +3604,7 @@ Test table (`packages/shared/test/ticket.test.ts`). `CAP(x)` is a BT1 item built
 | AP15 | reports route | AP11, `PutItem` BT1 (re-put), `PutItem` BT4 | |
 | AP16 | playground route | `Query` `pk = PLAYGROUND` | |
 | AP17 | `scripts/pin-playground.ts` | AP11, `PutItem` per item, `PutItem` BT6, BT7 | through `aws dynamodb` CLI calls (scripts use `node:*` only, 1.5) |
-| AP18 | `scripts/seed.ts` | `PutItem` AT2 twice | through `aws dynamodb put-item` |
+| AP18 | `scripts/seed.ts` | `PutItem` AT2, once per item of `SEED_ITEMS` from `@darwaza/api/seed` (2 items) | through `aws dynamodb put-item --profile btm --table-name <AppTableName> --item <json>`, run with `run` from `guard.ts`. The script turns each plain item into DynamoDB JSON itself with a local function: string → `{"S":...}`, number → `{"N":"..."}`, array → `{"L":[...]}`, plain object → `{"M":{...}}`. The seed has no numbers or booleans today. Do not import `@aws-sdk/util-dynamodb` |
 
 AP9, the daily counter (exact `UpdateItem` input for `kind = 'capsules'` at `nowEpochMs` 1797517800000):
 
@@ -3567,7 +3633,7 @@ Rule: code reads only the variables listed here. A new variable needs a `contrac
 
 | Parameter | Type | Allowed values | Default | Set by |
 |---|---|---|---|---|
-| `GitSha` | String | `AllowedPattern` `^([0-9a-f]{40}\|unknown)$` | `unknown` | `scripts/deploy.ts`: `git rev-parse HEAD` (the tree must be clean) |
+| `GitSha` | String | `AllowedPattern` `^([0-9a-f]{40}\|unknown)$` | `unknown` | `scripts/deploy.ts`: `git -C darwaza rev-parse HEAD`, the commit of the Darwaza submodule, for every function. Signatures and permalinks (`https://github.com/Yuvii2109/darwaza/blob/<sha>/apps/darwaza-api/src/...`) point at that commit. The BTM tree must still be clean (7.4 `deploy.ts` step 2) |
 | `Mode` | String | `event`, `judging`, `paused` | `event` | `deploy.ts --mode`; `scripts/kill-switch.ts` deploys `paused`; Mon Dec 21 redeploy uses `judging` |
 | `WithCdn` | String | `true`, `false` | `false` | `deploy.ts`: `true` exactly for `btm-live` and `btm-fixed` |
 | `BedrockModelId` | String | any | `apac.amazon.nova-micro-v1:0` (UNVERIFIED example; Sachin records the real Nova Micro profile id in plan §9 item 17; fallback `global.amazon.nova-2-lite-v1:0`, plan §12) | `deploy.ts` passes `BEDROCK_MODEL_ID` from `.env.local` when it is set |
@@ -3607,16 +3673,17 @@ Other template settings that code depends on (Y-T02 unless stated):
 
 Notes:
 1. **Why AppFn declares `BTM_REPLAY_ALLOWED`, `AWS_ENDPOINT_URL_DYNAMODB` and `APP_TABLE`.** `sam local invoke --env-vars` overrides only variables that the template already declares for that function. AppFn declares all three with safe values: the real regional DynamoDB endpoint and replay off. Only `replay.env.json` (7.4) changes them on a laptop.
-2. **AnalyzeFn has `BTM_REPLAY_ALLOWED=true` and no `APP_TABLE`.** It imports Darwaza's `app`, and `btmOptions.tables` falls back to `'AppTable'` (4.9). Every DynamoDB call goes to `FakeTable` through the replay middleware.
+2. **AnalyzeFn has `BTM_REPLAY_ALLOWED=true` and no `APP_TABLE`.** It imports Darwaza's raw `app` from `@darwaza/api`. `btmOptions.tables` falls back to `'AppTable'` (4.9), and so does Darwaza's own `tableName('AppTable')`, which reads `APP_TABLE` at call time. Every DynamoDB call goes to `FakeTable` through the replay middleware.
 3. **Set by Lambda itself; never set them:** `AWS_REGION` (`ap-southeast-2`), `TZ` (`:UTC`), `AWS_LAMBDA_FUNCTION_NAME`, and the credential variables. `Instant.tz` records `process.env.TZ`.
 4. Code reads `process.env` only in these places:
-   - `apps/darwaza-api/src/btm-options.ts` and `src/db.ts`;
-   - `apps/darwaza-api/src/expectations.ts` (through `ExpectationContext.env`);
+   - `apps/darwaza-btm/src/btm-options.ts`;
+   - `apps/darwaza-btm/src/expectations.ts` (through `ExpectationContext.env`);
    - `packages/node/src/*`: `BTM_TABLE`, `BTM_REPLAY_ALLOWED`, `TZ`, `SOCIETY_TZ`, `GIT_SHA` (the capsule's `gitSha`, 4.2);
    - `packages/replay/src/run-replay.ts`: `BTM_REPLAY_ALLOWED`, `TZ`, `SOCIETY_TZ` (passed to expectations as `ExpectationContext.env`, A-T01b);
    - `services/*/src/handler.ts` and `store.ts` (AnalyzeFn also reads `GIT_SHA`, `SOCIETY_TZ` and `BEDROCK_MODEL_ID` in `handler.ts`);
    - `apps/web/vite.config.ts`: `BTM_API_URL` (2.6);
-   - `tools/cli/src/*`, `scripts/*`.
+   - `tools/cli/src/*`, `scripts/*`;
+   - Darwaza's own code (read-only, not BTM code) reads `APP_TABLE` in `darwaza/apps/darwaza-api/src/db.ts`. Its dev tools read `DARWAZA_LOCAL_PORT` (`npm run local`) and `DARWAZA_API_URL` (its standalone Vite on 5180). BTM code never reads or sets these two.
 
 ### 7.3 Stack outputs (Y [Y-T02]; `ControlFnName` Y [Y-T10a]; CDN outputs B [B-T11a])
 
@@ -3680,11 +3747,11 @@ export function stackOutputs(stack: string): Record<string, string>;
 
 **`scripts/deploy.ts`** (Y [Y-T02]). Command: `npm run deploy -- [--stack <name>] [--mode event|judging|paused]`. Steps, in order; any failure prints one line starting `deploy: ` and exits 1:
 1. Load `.env.local`; the stack comes from `stackFrom` (`--stack`, else `BTM_STACK`, checked against `STACK_RE`). A mode other than `event`, `judging` or `paused` → `deploy: unknown mode "<mode>"; use event, judging or paused`.
-2. Refuse when `git status --porcelain` prints anything (the dirty-tree message).
+2. If `darwaza/package.json` does not exist → `deploy: the darwaza submodule is not checked out; run git submodule update --init`. Then refuse (the dirty-tree message) when `git status --porcelain --ignore-submodules=all` prints anything in the BTM root, or when `git -C darwaza status --porcelain` prints anything. The `darwaza` submodule may be at any commit (for `btm-fixed`, the `demo-fixed-2026-12-17` commit), but it must have no local edits.
 3. and 4. `accountGuard`.
 5. Run `sam build --build-in-source`. Failure → `deploy: sam build failed (see the output above)`.
-6. Run `sam deploy --stack-name <stack> --no-fail-on-empty-changeset --parameter-overrides GitSha=<sha> Mode=<mode> WithCdn=<true|false>`, adding `BedrockModelId=` and `AlarmEmail1..3=` per 7.1 (only non-empty values; alarm emails for `btm-live` only). `--no-fail-on-empty-changeset` lets a repeat deploy of the same commit succeed. Failure → `deploy: sam deploy failed (see the output above)`.
-7. Print `Deployed <stack> at <sha>`, for example `Deployed btm-yuvraj at 3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b`.
+6. Run `sam deploy --stack-name <stack> --no-fail-on-empty-changeset --parameter-overrides GitSha=<sha> Mode=<mode> WithCdn=<true|false>`, adding `BedrockModelId=` and `AlarmEmail1..3=` per 7.1 (only non-empty values; alarm emails for `btm-live` only). `<sha>` in `GitSha=<sha>` is the output of `run('git', ['-C', 'darwaza', 'rev-parse', 'HEAD'])`, not the BTM commit. `--no-fail-on-empty-changeset` lets a repeat deploy of the same commit succeed. Failure → `deploy: sam deploy failed (see the output above)`.
+7. Print `Deployed <stack> at <sha>`, where `<sha>` is the BTM commit (`git rev-parse HEAD`), not the Darwaza commit of step 6, so the posted line still names the deployed BTM commit. For example `Deployed btm-yuvraj at 3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b`.
 
 **`scripts/deploy-web.ts`** (B [B-T11b]). Command: `npm run deploy-web -- [--stack <name>]`, for example `npm run deploy-web -- --stack btm-fixed` (A-T14b) or `--stack btm-live` (B-C06, or A-T13a as its fallback). The stack comes from `stackFrom`: `--stack`, else `BTM_STACK`, with the same `STACK_RE` check and messages as `deploy.ts`, prefix `deploy-web`. It works only on a `WithCdn=true` stack (10.4 B-T11a and B-T11b, step 6). A stack without the CDN outputs → `deploy-web: the stack has no web bucket; deploy-web works only on btm-live and btm-fixed (WithCdn=true)`, before any build.
 
@@ -3706,7 +3773,7 @@ The canary reads every stack log group except ControlFn's with `aws logs filter-
 
 It holds no credentials and no other variables. It is used only as `sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json`.
 
-**Web build variable.** `VITE_GIT_SHA` is set by `scripts/deploy-web.ts` to `git rev-parse HEAD` for `vite build`. `apps/web/src/btm.ts` passes it as `release` when it is a non-empty string, else `'dev'`. The dev server leaves it unset, so `release` is `"dev"`.
+**Web build variable.** `VITE_GIT_SHA` is set by `scripts/deploy-web.ts` to `git rev-parse HEAD` (the BTM commit) for `vite build`. `apps/web/src/btm.ts` passes it as `release` when it is a non-empty string, else `'dev'`. The dev server leaves it unset, so `release` is `"dev"`.
 
 **Set in-process by tools, never in a shell profile:**
 - `tools/cli/src/replay.ts`, `tools/cli/src/browser/run.ts` and `services/analyze/src/local.ts` set `BTM_REPLAY_ALLOWED`, `AWS_ENDPOINT_URL_DYNAMODB`, `AWS_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (the dummy values of 4.8) before they import the app. These three files are the only AGENTS R36 carve-out (4.8).
@@ -3901,7 +3968,7 @@ Why these key paths: copies are listed in walk order (4.4 step 1). `sk: "ACCOUNT
 | EF1 | UTF-8 bytes | 1,380 (under `EPISODE_MAX_BYTES` 8,192) |
 | EF2 | the input step's `fp` deep-equals the 8.1 fingerprint | yes: the browser and the server fingerprint the same typed value |
 | EF3 | `edits: 1` | the browser autofill fired one `input` event; `pasted: 0` |
-| EF4 | the `flag` step | Darwaza calls `btm.flag(body.code)` after any 4xx with a `code` (B-T05); it is a step only (B12) |
+| EF4 | the `flag` step | The BTM SDK adds this step from its own fetch wrap (autoFlag), after any `/api/app/*` response with a 4xx status whose JSON body has a `code`. Darwaza never calls `btm.flag`, and BTM does not use `setApiObserver`. It is a step only (B12) |
 | EF5 | `stepText` of the 7 steps | `Opened /` · `Clicked "Sign in" (link)` · `Opened /signin` · `Entered "Email" (email: 24 chars · 3 capitals)` · `Clicked "Sign in" (button)` · `POST /api/app/signin → 404 in 187 ms` · `App flagged NO_SUCH_ID` |
 | EF6 | `isEpisode` | `true` |
 
@@ -4076,7 +4143,7 @@ This is what `npm run btm -- pull 4bf92f3577b34da6a3ce929d0e0e4736` writes (B-T1
 
 ### 9.1 Test-only hero handler (`packages/causes/test/fixtures/hero-handler.ts`, A [A-T04a])
 
-**Why it exists.** `@btm/causes` may not import `@btm/darwaza-api` (1.5 rule 2). Its tests still need an app with the hero bug. This file is that app: the same mistake as `signIn`, in about 20 lines, test-only. It is never imported from any `src/` folder.
+**Why it exists.** `@btm/causes` may not import `@darwaza/api` or `@btm/darwaza-btm` (1.5 rule 2). Its tests still need an app with the hero bug. This file is that app: the same mistake as `signIn`, in about 20 lines, test-only. It is never imported from any `src/` folder.
 
 ```ts
 export const HERO_TEST_SIGNATURE = 'NO_SUCH_ID @ signIn, packages/causes/test/fixtures/hero-handler.ts:14';
@@ -4106,49 +4173,25 @@ The twin for the replay package: `packages/replay/test/fixtures/hero-app.ts` (A 
 
 ### 9.2 Samarth's local mock API (`apps/web/mock/server.ts` and `mock/routes.ts`, B [B-T02M]; later routes B-T18 to B-T21b)
 
-**Why it exists.** Samarth builds the UI on Windows on Thursday before any stack has real data, and must never depend on Yuvraj's deploy. The mock answers every route of section 5 with the 8.x fixtures. Vite proxies `/api` to it whenever `BTM_API_URL` is not set (2.6).
+**Why it exists.** Samarth builds the UI on Windows on Thursday before any stack has real data, and must never depend on Yuvraj's deploy. The mock answers the six `/api/btm/*` routes of section 5 itself, with the 8.x fixtures. It forwards every `/api/app/*` request to Darwaza's real local API on `127.0.0.1:8780` (`npm run local -w @darwaza/api`) and adds the `x-btm-*` headers a deployed AppFn would add. Vite proxies `/api` to the mock on 8787 whenever `BTM_API_URL` is not set (2.6).
 
 Settings:
-- **Files:** `mock/routes.ts` holds the pure answer function (request in, status, headers and body out), so the routes are tested without a network; `mock/server.ts` is only the `node:http` listener around it.
+- **Files:** `mock/routes.ts` holds the pure answer function for `/api/btm/*` (request in, status, headers and body out) and the pure `decorateAppResponse` (below), so both are tested without a network; `mock/server.ts` is the `node:http` listener around them and does the forwarding of `/api/app/*`.
 - **Tool:** `node:http` only (no Express, no new dependency). Run with `npm run mock`. It listens on `127.0.0.1:8787` and prints `mock API on http://127.0.0.1:8787`. It logs one line per request, `<METHOD> <path> -> <status>` (`console` is allowed in `apps/web/mock/**`, 2.4).
 - **Types (DECIDED HERE):** the file's first line is `/// <reference types="node" />`. `@btm/web`'s tsconfig lists only `vite/client` types (2.3), and this line lets `tsc` see `node:http` without a config change.
 - **Data:** at start it reads `fixtures/tickets/hero.sample.json`, `fixtures/reports/hero.sample.json` and `fixtures/episodes/hero.sample.json`, with paths built from `import.meta.dirname` (`../../../fixtures/...`). It never writes files.
 - **State:** in memory only, reset on restart:
   - `deleted` (boolean);
   - `analysed` (boolean);
-  - `episode` (starts as the 8.2 object);
-  - `passes` (a map from passId to the preapprove body);
-  - a pass counter.
+  - `episode` (starts as the 8.2 object).
+
+  Guest passes, accounts and profiles live in Darwaza's local API, in its own in-memory table, which starts with `SEED_ITEMS` and is reset when that server restarts.
 - **Every ref points at the hero ticket** `4bf92f3577b34da6a3ce929d0e0e4736`, whatever bug produced it. The mock is for UI work, not for checking causes.
-- **Response details:** every response is JSON with `content-type: application/json; charset=utf-8`. 4xx bodies use `ERROR_MESSAGES` from `@btm/shared`. There are no artificial delays, except analyze.
+- **Response details:** every response is JSON with `content-type: application/json; charset=utf-8`. The mock's own `/api/btm/*` 4xx bodies use `ERROR_MESSAGES` from `@btm/shared`. There are no artificial delays, except analyze.
 
 | Route | Request | Response |
 |---|---|---|
-| `POST /api/app/signup` | `email` fails `EMAIL_RE` | 400 `BAD_EMAIL` |
-| | `name` empty after trim | 400 `BAD_NAME` |
-| | `email` is `taken@example.com` | 409 `ALREADY_REGISTERED` |
-| | domain is `mailinator.com` | 400 `DISPOSABLE_EMAIL` with `x-btm-ref: <hero ref>` |
-| | otherwise | 201 `{"userId":"u_2b8d4f6a1c3e5079","name":<trimmed name>,"flat":"D-449"}` |
-| `POST /api/app/signin` | `email` fails `EMAIL_RE` after trim | 400 `BAD_EMAIL` |
-| | `email` is `quota@example.com` | 404 `NO_SUCH_ID` with `x-btm-status: quota` |
-| | `email` is `notstored@example.com` | 404 `NO_SUCH_ID` with `x-btm-status: not-stored` |
-| | `email` contains `[A-Z]` or has a leading or trailing space | 404 `NO_SUCH_ID` with `x-btm-ref: <hero ref>` (the hero) |
-| | otherwise | 200 `{"userId":"u_2b8d4f6a1c3e5079","name":"Kiran Rao","flat":"D-449"}` |
-| `GET /api/app/me` | `x-darwaza-user` missing or not `USER_ID_RE` | 401 `NO_SESSION` |
-| | `x-darwaza-user` is `u_00000000000000a4` (`DEMO_IMPORTED_USER_ID`) | 500 `{"message":"Something went wrong","ref":<hero ref>}` with `x-btm-ref` |
-| | otherwise | 200 `{"userId":<header>,"name":"Kiran Rao","flat":"D-449","vehicles":[{"type":"car","slot":"B-12"}]}` |
-| `POST /api/app/dues/pay` | no valid session | 401 `NO_SESSION` |
-| | `head` not `maintenance` or `corpus` | 400 `BAD_HEAD` |
-| | `parseFloat(amount) > 0` is false | 400 `BAD_AMOUNT` |
-| | otherwise | 201 `{"payId":"pay_0123456789abcdef","head":<head>,"amountPaise":Math.round(parseFloat(amount)*100),"createdAt":<now ISO>}` (the mock has bug #2 too) |
-| `POST /api/app/guests/preapprove` | no valid session | 401 `NO_SESSION` |
-| | the checks of 5.3.6 | 400 `BAD_NAME`, `BAD_PHONE` or `BAD_WHEN` |
-| | otherwise | 201 `{"passId":"p_" + counter as 16 hex digits,"guestName":<trimmed>,"when":<when>,"validOn":<UTC date today, plus one day for tomorrow>}`; the body is kept in `passes` |
-| `GET /api/app/guests/{id}/pass` | no valid session | 401 `NO_SESSION` |
-| | `id` not `PASS_ID_RE` | 400 `BAD_ID` |
-| | `id` not in `passes` | 404 `NO_SUCH_PASS` |
-| | the stored `guestName` has a code point above U+00FF | 500 with `ref` and `x-btm-ref` |
-| | otherwise | 200 `{"passId","guestName","validOn","token":btoa(JSON.stringify({g,f:"D-449",d}))}` |
+| any `/api/app/*` path | any | forwarded to `http://127.0.0.1:8780` with the same method, path, query and body, and only the request headers `content-type` and `x-darwaza-user` when present (use global `fetch` or `node:http`; never set `DARWAZA_LOCAL_PORT`). The mock returns the upstream status and body with `content-type: application/json; charset=utf-8`, decorated by `decorateAppResponse` (below). If the forward fails (nothing listens on 8780), the mock answers 503 `{"message":"Service Unavailable"}` and logs `<METHOD> <path> -> 503` |
 | `POST /api/btm/episodes` | over 8,192 bytes | 413 `TOO_LARGE` |
 | | not JSON | 400 `BAD_JSON` |
 | | `v !== 1` or `traceId` not `TRACE_ID_RE` | 400 `BAD_EPISODE` (the mock checks only these two; the real `isEpisode` is stricter) |
@@ -4164,26 +4207,46 @@ Settings:
 | | not the hero ref, or `deleted` | 404 `NO_SUCH_TICKET` |
 | | `id` is the hero ref and `analysed` is false | waits 1,500 ms, sets `analysed`, 200 with the 8.3 object and `x-btm-cache: miss` |
 | | `analysed` is true | 200 at once with `x-btm-cache: hit` |
-| `GET /api/btm/playground` | — | 200 `{"v":1,"cards":[<the bug 1 card of 5.3.11 with ticketId = hero ref>]}`. The Playground page shows the imported-resident button even so (5.1), and with the mock it leads to the `GET /api/app/me` 500 row above |
+| `GET /api/btm/playground` | — | 200 `{"v":1,"cards":[<the bug 1 card of 5.3.11 with ticketId = hero ref>]}`. The Playground page shows the imported-resident button even so (5.1), and with the mock it leads to Darwaza's real 500 for `u_00000000000000a4` (seeded in Darwaza's local table), which decoration rule 5 turns into a 500 with `ref` and `x-btm-ref` |
 | `POST /api/btm/reports` | not JSON | 400 `BAD_JSON` |
 | | `traceId` not `TRACE_ID_RE` | 400 `BAD_ID` |
 | | otherwise (any valid `traceId`) | 201 `{"ref":"4bf92f3577b34da6a3ce929d0e0e4736"}`: always the hero ref, so the ticket link opens (B-T18 rule 4; MK19, MK20) |
 | anything else | — | 404 `{"code":"NOT_FOUND","message":"No such route"}` |
 
-Special emails for UI work: `Test.User@Example.com` (the hero path), `quota@example.com`, `notstored@example.com`, `taken@example.com`, `someone@mailinator.com`.
+**Decoration of forwarded `/api/app/*` answers** (DECIDED HERE). `mock/routes.ts` exports this pure function, tested without a network (one test per rule below):
 
-**Done when:** with `npm run mock` and `npm run dev` (no `BTM_API_URL` in `.env.local`), signing in as `Test.User@Example.com` shows the consent preview. "Send" then opens `/ticket/4bf92f3577b34da6a3ce929d0e0e4736` with 7 steps, and "Find causes" fills the causes table after about 1.5 s.
-**Do NOT:** import `@btm/node`, `@btm/replay`, `@btm/causes` or any AWS SDK in the mock; add Express or any other package; bind to `0.0.0.0`.
+```ts
+export function decorateAppResponse(
+  req: { method: string; path: string; body: string },
+  upstream: { status: number; body: string },
+): { status: number; headers: Record<string, string>; body: string };
+```
+
+The headers it returns always include `content-type: application/json; charset=utf-8`. Match the first rule that fits:
+1. upstream 404 with body `code` `NO_SUCH_ID`, and the request body's `email` is exactly `quota@example.com` → add `x-btm-status: quota`.
+2. the same, with `email` exactly `notstored@example.com` → add `x-btm-status: not-stored`.
+3. any other upstream 404 `NO_SUCH_ID` → add `x-btm-ref: 4bf92f3577b34da6a3ce929d0e0e4736`.
+4. upstream 400 with `code` `DISPOSABLE_EMAIL` → add `x-btm-ref: 4bf92f3577b34da6a3ce929d0e0e4736`.
+5. any upstream 500 → the body becomes `{"message":"Something went wrong","ref":"4bf92f3577b34da6a3ce929d0e0e4736"}`, and add `x-btm-ref: 4bf92f3577b34da6a3ce929d0e0e4736`.
+6. anything else → unchanged.
+
+`mock/server.ts` does the forwarding and calls `decorateAppResponse` on the upstream answer.
+
+Special emails for UI work: `Test.User@Example.com` (the hero path: sign-up stores emails in lowercase, so this always gives 404 `NO_SUCH_ID`), `quota@example.com`, `notstored@example.com`, `someone@mailinator.com` (real bug #6 400). `taken@example.com` is no longer special: to see 409 `ALREADY_REGISTERED`, sign up the same email twice. Any email that was never signed up also gives the captured 404, as on a deployed stack.
+
+**Done when:** the human runs three commands, each in its own terminal: `npm run local -w @darwaza/api` (prints `Darwaza local API on http://127.0.0.1:8780 (in-memory table, 2 seeded residents)`), then `npm run mock`, then `npm run dev` (no `BTM_API_URL` in `.env.local`). The AI runs none of the three (AGENTS R28). Signing in as `Test.User@Example.com` then shows the consent preview. "Send" then opens `/ticket/4bf92f3577b34da6a3ce929d0e0e4736` with 7 steps, and "Find causes" fills the causes table after about 1.5 s.
+**Do NOT:** import `@btm/node`, `@btm/replay`, `@btm/causes` or any AWS SDK in the mock; import `@darwaza/api`, `@darwaza/web` or any file under `darwaza/` in the mock (reach Darwaza only over HTTP); add Express or any other package; bind to `0.0.0.0`.
 **If stuck** on Windows paths: build every path with `new URL('../../../fixtures/...', import.meta.url)` and `fileURLToPath`; never join strings with `/` or `\`.
 
 ### 9.3 Other stubs and fallbacks
+
+Deleted row "Darwaza routes 3 to 6": all six Darwaza routes and all six bugs answer from the first deploy. The playground still shows a card only for pinned bugs (5.3.11).
 
 | Item | Stub or first version | Replaced by | If the real one is late |
 |---|---|---|---|
 | `siteFromStack` (`packages/shared/src/site.ts`) | Y-T01b: returns `null`, so signatures end in `@ unknown` | A-T10 (Fri 11:30–13:00) | Signatures stay `@ unknown`: the ticket shows "Where it failed: unknown" and no permalink. The engine works unchanged |
 | `withTimeMachine` side effects | Y-T04a: the stubs of 4.2 (`createWithTimeMachine`) | Y-T06b (Thu 17:00–18:00) | No capsule is stored. `BTM_CRASH` still prints. The T2 gate (1) fails, so follow plan §8 "If T2 fails" |
 | `fixtures/*/hero.json` | Y-T01b: copies of the samples | Y-T08 (capsule, episode, ticket), A-T07 (report) | Everyone keeps using the samples. The engine runs on `hero.sample.json` only after A-T10 (4.5 Done when) |
-| Darwaza routes 3 to 6 | Y-T02 declares them; the router answers 404 `NOT_FOUND` | Y-T14, Y-T15, A-T16a, A-T18 (Sat) | The playground shows a card only for built bugs (plan §6.2) |
 | AnalyzeFn route | A-T06 shell (router answers 404 `NOT_FOUND` for the route) | A-T09a and A-T09b (Fri 09:15–11:30) | F1 gate fallback: B renders the analysis from engine JSON (`fixtures/reports/hero.json`) |
 | Bedrock wording | none; `wording: null` | A-T11b | The page shows `CauseReport.sentence` and hides the chip (plan §8 S1) |
 | CloudFront (`WithCdn`) | dev stacks use the Vite proxy | B-T11a, B-T11b | Amplify Basic fallback (plan §12); same-origin rules of 5.0 still hold |
@@ -4196,6 +4259,8 @@ Special emails for UI work: `Test.User@Example.com` (the hero path), `quota@exam
 
 ## 10. Tasks, owners and due times
 
+> **Schedule rule (Yuvraj, Dec 17).** Work started at about 16:00 IST on Thursday, not 08:00. The clock times in this section are now only a guide to order and size. Everyone does their cards in order. A time-based trigger or fallback ("if X is not merged by HH:MM", "at 09:30 do Y", "post at 09:00") does NOT fire on the clock: ask Yuvraj in the team chat instead. Event-based instructions ("when Y-T01a is merged, do Z") still apply.
+
 ### 10.1 How to read this section
 
 1. **Task ids.**
@@ -4207,13 +4272,20 @@ Special emails for UI work: `Test.User@Example.com` (the hero path), `quota@exam
 2. **Branches.** One branch and one PR per task or part: `<letter>/<ID>-<slug>`, for example `y/Y-T01a-skeleton`, `a/A-T03a-fake-shapes`, `b/B-T03a-sdk-steps` (REPO-SETUP 6.1). The card's Steps give the exact name. A follow-up gets its own branch.
    - Every branch starts from an up-to-date `origin/main`, except a stacked branch. The next lettered part of a split card may branch from the previous part's branch while that part's PR is still open. So may a Saturday chain step that its plan names. Its PR still targets `main`.
    - A card whose "Before you start" says **Stack on `<branch>`** may also branch from one of its owner's earlier branches (usually the previous card's) (AGENTS R23). It opens its PR only after the earlier PR merges and `origin/main` is merged in.
-   - Once an earlier PR merges, the human runs `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on each open later branch, then pushes. Never rebase.
-3. **Commits.** The AI stops at every checkpoint (START-HERE). The human runs the git commands. PRs merge with a merge commit, never squash or rebase.
+   - Once an earlier PR merges, the human (never the AI) runs, on each open later branch: `git fetch origin`, then `git merge --no-edit origin/main`, then `git submodule update --init`, then `npm ci`, then pushes. Never rebase. `git submodule update --init` fills `darwaza/` the first time and does nothing after that. If you skip it, `npm ci` fails because the workspaces `darwaza/apps/darwaza-api` and `darwaza/apps/darwaza-web` are empty folders. The AI may run only `git submodule status`, and only to check the result: one line that starts with a space (not `-` or `+`), then `619c1d8`, and has ` darwaza` after the full sha. Ignore any text in parentheses after `darwaza`.
+3. **Commits.** The AI stops at every checkpoint (START-HERE). The human runs the git commands. PRs merge with a merge commit, never squash or rebase. Only Yuvraj merges into `main` or pushes to it (ruleset `main`: 1 approval, checks `check` and `guard`). Sachin and Samarth approve each other's PRs; any teammate's approval counts. Where a card says Sachin or Samarth merges, Yuvraj merges instead.
 4. **"Due"** means the PR is **merged into `main`** by that time (IST). A task with no code (a deploy or rehearsal) is due when its result is posted in the team chat. A card opens its PR at least 20 minutes before its due time, for CI and review; the card's PR step gives that time.
 5. **Thursday morning.**
-   - A-T01a and B-T01a both start at 08:50, after the REPO-SETUP section 5 tests of A-C01 and B-C01. Their first step is the human's: Sachin runs V21 and V22 (08:50–09:00), Samarth runs V24 (08:50–08:55). They work on branches cut from commit 3, before `main` has any package files.
-   - **Y-T01a merges by 09:30.** It holds the root `package.json` with workspaces, every workspace with its `typecheck` and `test` scripts (2.8), the shared types and constants (section 3), the root `.npmrc` (1.2) and the final CI. From 09:30 Sachin and Samarth merge `main` into their branch (`git fetch origin`, then `git merge --no-edit origin/main`, never rebase), run `npm ci`, then follow their card's 09:30 step. Their tests run for real from then. They do not run `npm run check` at 09:30: a red `check` is expected while stubs still throw "not implemented". DECIDED HERE.
-   - Y-T01b (shared helpers, fixtures, `scripts/guard.ts`, root `tsconfig.json`) merges by 10:00. They merge `main` again then.
+   - BOOT is done (10.2 BOOT row). Sachin and Samarth each clone once:
+     ```
+     git clone --recurse-submodules https://github.com/Yuvii2109/bug-time-machine.git
+     cd bug-time-machine
+     git config submodule.recurse true
+     ```
+     On Windows, run `git config --global core.longpaths true` before cloning. If you cloned without submodules, run `git submodule update --init`. `darwaza/` is read-only for every person except Yuvraj and for every AI; an AI may run only `git submodule status` on it.
+   - A-T01a and B-T01a both start at 08:50, after the REPO-SETUP section 5 tests of A-C01 and B-C01. A-T01a's first step is the human's: Sachin runs V21 and V22 (08:50–09:00). (V24 is deleted: there is no tag ruleset.) They work on branches cut from `main` at BOOT's last commit `41ab1d3`, before `main` has any package files.
+   - **Y-T01a merges by 09:30.** It holds the root `package.json` with the explicit workspace list of the 10.2 Y-T01a row (it includes `darwaza/apps/darwaza-api` and `darwaza/apps/darwaza-web`) and Darwaza's `overrides`, every BTM workspace with its `typecheck` and `test` scripts (2.8; the two Darwaza workspaces already have theirs and are never edited), the shared types and constants (section 3), the root `.npmrc` (1.2) and the final CI. Once Y-T01a is merged (planned 09:30), Sachin and Samarth merge `main` into their branch (`git fetch origin`, then `git merge --no-edit origin/main`, never rebase), run `git submodule update --init`, then run `npm ci`, then follow their card's 09:30 step. Their tests run for real from then. `npm test` also runs Darwaza's own tests (`@darwaza/api`, `@darwaza/web`); they pass on the pinned commit. They do not run `npm run check` at 09:30: a red `check` is expected while BTM stubs still throw "not implemented". DECIDED HERE.
+   - Y-T01b (shared helpers, fixtures, `scripts/guard.ts`, root `tsconfig.json`) merges by 10:00. They merge `main` again once it is merged.
 6. **Times** are from plan §8, except the deviations in rule 7. If a gate fails (T1, T2, F1, F2, S1, S2), plan §8 says what moves.
 7. **Deviations from plan §8 (DECIDED HERE).**
    - The SDK fetch wrapper (B-T03b) merges at Thu 15:30, not in plan §8's 11:00–13:30 SDK slot. Nothing before B-T04 needs it; B-T03a (ring, ids, inputs, clicks) keeps the 13:30 slot.
@@ -4229,35 +4301,35 @@ Generated from the `###` card headings of PLAN-A, PLAN-B and PLAN-Y (Dec 8): one
 | ID | Who | When | Branch slug | What (files) | Sections | Done when |
 |---|---|---|---|---|---|---|
 | A-T28 | A | 07:45 (then daily) | (no PR) | Daily billing check | plan §13 | The day's BL1–BL3 numbers posted |
-| BOOT | Y | 08:00–08:50 | (no PR) | Repo, commits 1 to 3, rulesets (REPO-SETUP 3) | — | "rules on" posted; REPO-SETUP 5 tests pass |
-| B-C01 | B | 08:00–08:50 | (no PR) | Kickoff, clone, rules tests (REPO-SETUP 5) | — | Every expected refusal happened |
-| A-C01 | A | 08:30–08:50 | (no PR) | Ruleset tests V2, V4, V8, V9, V10, V12, V13, V15, V16, V17 (REPO-SETUP 5) | — | The result line is in the team chat by 08:50; every test PR and test branch is closed or deleted |
+| BOOT | Y | DONE Thu Dec 17, 15:12–15:50 | (no PR) | DONE by Claude Code at Yuvraj's request, as direct pushes to `main`: `4481850` "docs: plans written before the event"; `6e1a9b7` "chore: fill in real GitHub logins"; `c1d23fe` "ci: CODEOWNERS, check and guard workflows" (bootstrap `ci.yml` with `submodules: true` on checkout); `41ab1d3` "chore: mount Darwaza (demo app built before the event) at darwaza/" (submodule from `https://github.com/Yuvii2109/darwaza`, pinned at `619c1d8`). Ruleset `main` (id 29792266) is on. No AI runs the submodule commands | — | Done: CI green on `c1d23fe` and `41ab1d3`; `git submodule status` prints one line that starts with a space, then `619c1d8`, and has ` darwaza` after the full sha |
+| B-C01 | B | 08:00–08:50 | (no PR) | Kickoff, clone (the commands in 10.1 rule 5), rules tests (REPO-SETUP 5) | — | Every expected refusal happened |
+| A-C01 | A | 08:30–08:50 | (no PR) | Ruleset tests V2, V4, V8, V9, V10, V12, V13, V15, V16, V17 (REPO-SETUP 5) | — | The result line is in the team chat before A-T01a starts; every test PR and test branch is closed or deleted |
 | A-T01a | A | 08:50–10:05 | `fake-table` | V21 and V22 first (08:50–09:00, the human's). `packages/replay`: `errors.ts`, `fake/canonical.ts`, `fake-table.ts`, their `index.ts` lines, `test/fake-table.test.ts` | 4.3, 4.4 `canonical.ts` | FT1–FT19 pass (FT13–FT19 are in PLAN-A); PR by 10:05; merged by 11:10 |
-| Y-T01a | Y | 08:50–09:30 | `skeleton` | Root files (no root `tsconfig.json`; the root `.npmrc` and the `.gitignore` entries of 1.2), every workspace's `package.json` (with `typecheck` and `test`), `tsconfig.json`, `README.md`, and `test/workspace.test.ts` (nine workspaces); `packages/shared` `types.ts`, `constants.ts`, two-line `index.ts`, `test/constants.test.ts`; final `ci.yml` (by hand) | 1, 2, 3 | CI `check` green; CN1, CN2 pass; WS1, WS2 pass in the nine other workspaces (the type-stripping check of 2.5); `node node_modules/esbuild/bin/esbuild --version` prints `0.28.2` |
-| B-T01a | B | 08:50–10:10 | `fingerprint` | V24 first (08:50–08:55, the human's). `packages/shared/src/fingerprint.ts`, `test/fingerprint.test.ts`, one `index.ts` line | 3.2, 4.1 | F1–F24, M1–M5 and PLAN-B's FE1–FE46, ME1–ME12 pass; PR by about 10:20; merged by 11:00 |
-| Y-T01b | Y | 09:30–10:00 | `shared-helpers` | `packages/shared`: `errors`, `http`, `ids`, `signature`, `site.ts` stub, five more `index.ts` lines, their tests and `fixtures.test.ts`; `fixtures/*` samples and `hero.json` copies; `events/.gitkeep`; `scripts/guard.ts`; root `tsconfig.json` and the root `tsc` step | 2.3, 2.7, 4.1, 7.4, 8 | H1–H7, I1–I8, SG1–SG8, FX1–FX6 pass; `npm run typecheck` checks `scripts/` |
-| Y-T02 | Y | 10:00–10:30 | `sam-v0` | `template.yaml` v0 (3 functions, 2 tables, HTTP API with all 12 routes and the throttle mapping, log groups, parameters, outputs, both CDN marker pairs), `samconfig.toml`, `replay.env.json`, `.env.local.example`, `scripts/deploy.ts`; a placeholder `handler.ts` for AppFn, BtmApiFn and AnalyzeFn that answers every route with 404 `NOT_FOUND` (DECIDED HERE: Y-T05a, B-T06b and A-T06 replace them) | 5.0, 5.2, 6.1, 7 | TV1–TV3 (`sam validate --lint` passes; `sam build --build-in-source` succeeds), DP1 and DP2 pass before approval (the PR opens by 10:10, right after COMMIT 1); DP3–DP6 run after T1, results posted by 11:30 |
-| A-T01b | A | 10:05–10:40 and 11:00–11:15 | `replay-run` | `packages/replay`: `replay-middleware.ts`, `event.ts`, `run-replay.ts` (no clock yet), their `index.ts` lines, `test/fixtures/hero-app.ts`, and their tests | 4.3, 9.1 | MW1–MW6, RR1–RR5, L1–L5 and PLAN-A's MW7, MW8, EV1–EV4, RX1–RX4 pass; PR by 11:15; merged by 12:15 |
+| Y-T01a | Y | 08:50–09:30 | `skeleton` | (1) Root `package.json` with `workspaces` listed explicitly, no globs, in this order: `packages/shared`, `packages/node`, `packages/replay`, `packages/causes`, `packages/browser`, `apps/darwaza-btm`, `apps/web`, `services/btm-api`, `services/analyze`, `services/control`, `tools/cli`, `darwaza/apps/darwaza-api`, `darwaza/apps/darwaza-web`; and `"overrides": { "@aws-sdk/util-dynamodb": "3.996.9" }`, copied from Darwaza. (2) Root devDependencies at Darwaza's exact pins: typescript 6.0.3, typescript-eslint 8.74.0, eslint 10.16.0, @eslint/js 10.0.1, @types/node 24.19.4; esbuild 0.28.2 and fast-check 4.11.x as before. (3) `eslint.config.js` with `darwaza/**` in its `ignores`. (4) No root `tsconfig.json`; the root `.npmrc` and the `.gitignore` entries of 1.2. (5) Every BTM workspace gets `package.json` (with `typecheck` and `test`), `tsconfig.json` and `README.md`; every BTM workspace except `@btm/shared` also gets `test/workspace.test.ts` (ten workspaces). The Darwaza wiring workspace is `apps/darwaza-btm` (`@btm/darwaza-btm`, dependency `"@darwaza/api": "1.0.0"`, `exports` `{ ".": "./src/handler.ts" }`). `services/control` is workspace `@btm/control`, created empty here (Y-T10a adds its files). Create no `apps/darwaza-api` or `apps/darwaza-web` at the repo root. (6) `@btm/web` adds the dependency `"@darwaza/web": "1.0.0"` and uses Darwaza's pins: react and react-dom 19.3.1, vite 8.4.1, @vitejs/plugin-react 6.3.1, @types/react 19.3.3, @types/react-dom 19.3.0. (7) Every AWS SDK package is at 3.1185.0. (8) `packages/shared`: `types.ts`, `constants.ts` (with `GITHUB_REPO = 'Yuvii2109/darwaza'` in place of the `'ORG/REPO'` of 3.12), two-line `index.ts`, `test/constants.test.ts`. (9) Final `ci.yml` (by hand); its `actions/checkout@v6` step keeps `submodules: true` next to `persist-credentials: false` (BOOT's bootstrap `ci.yml` already has it). Create or edit nothing under `darwaza/` | 1, 2, 3 | CI `check` green; CN1, CN2 pass; WS1, WS2 pass in the ten other workspaces (the type-stripping check of 2.5); `node node_modules/esbuild/bin/esbuild --version` prints `0.28.2`; `npm test` also runs `@darwaza/api` and `@darwaza/web` tests and they pass; `git submodule status` is unchanged |
+| B-T01a | B | 08:50–10:10 | `fingerprint` | `packages/shared/src/fingerprint.ts`, `test/fingerprint.test.ts`, one `index.ts` line | 3.2, 4.1 | F1–F24, M1–M5 and PLAN-B's FE1–FE46, ME1–ME12 pass; PR by about 10:20; merged by 11:00 |
+| Y-T01b | Y | 09:30–10:00 | `shared-helpers` | `packages/shared`: `errors`, `http`, `ids`, `signature`, `site.ts` stub, five more `index.ts` lines, their tests and `fixtures.test.ts`; `fixtures/*` samples and `hero.json` copies; `events/.gitkeep`; `scripts/guard.ts`; root `tsconfig.json` and the root `tsc` step | 2.3, 2.7, 4.1, 7.4, 8 | H1–H7, I1–I8, SG1–SG9, AE1–AE5, FX1–FX6 pass; `npm run typecheck` checks `scripts/` |
+| Y-T02 | Y | 10:00–10:30 | `sam-v0` | `template.yaml` v0 (3 functions, 2 tables, HTTP API with all 12 routes and the throttle mapping, log groups, parameters, outputs, both CDN marker pairs), `samconfig.toml`, `replay.env.json`, `.env.local.example`, `scripts/deploy.ts`; a placeholder `handler.ts` only for BtmApiFn (`services/btm-api/src/handler.ts`) and AnalyzeFn (`services/analyze/src/handler.ts`) that answers every route with 404 `NOT_FOUND` (DECIDED HERE: B-T06b and A-T06 replace them). AppFn has no placeholder. Its esbuild `EntryPoints` is `[darwaza/apps/darwaza-api/src/lambda.ts]` and its `Handler` is `lambda.handler`: Darwaza's own plain `handler` (`@darwaza/api/lambda`). Y-T05a changes these two values to `[apps/darwaza-btm/src/handler.ts]` and `handler.handler`. In `scripts/deploy.ts`, the `GitSha` parameter value is `git -C darwaza rev-parse HEAD` | 5.0, 5.2, 6.1, 7 | TV1–TV3 (`sam validate --lint` passes; `sam build --build-in-source` succeeds), DP1 and DP2 pass before approval (the PR opens by 10:10, right after COMMIT 1); DP3–DP6 run after T1, results posted by 11:30 |
+| A-T01b | A | 10:05–10:40 and 11:00–11:15 | `replay-run` | `packages/replay`: `replay-middleware.ts`, `event.ts`, `run-replay.ts` (no clock yet), their `index.ts` lines, `test/fixtures/hero-app.ts`, and their tests | 4.3, 9.1 | MW1–MW6, RR1–RR5, L1–L5 and PLAN-A's MW7, MW8, EV1–EV4, RX1–RX5 pass; PR by 11:15; merged by 12:15 |
 | B-T01b | B | 10:10–10:45 | `describe` | `packages/shared/src/describe.ts`, `test/describe.test.ts`, one `index.ts` line | 3.2.2, 4.1 | D1–D24, ST1–ST10 and PLAN-B's DE1–DE46 pass; PR by 10:45 (before B-C02); merged by 12:00 |
-| Y-T03 | Y | 10:30–11:00 | `deploy-doc` | First deploy to `btm-yuvraj`; `docs/DEPLOY.md` (Mac and PowerShell steps) | 7.4 | `Deployed btm-yuvraj at <sha>`; `POST <ApiUrl>/api/app/signin` answers 404 `{"code":"NOT_FOUND","message":"No such route"}` |
+| Y-T03 | Y | 10:30–11:00 | `deploy-doc` | First deploy to `btm-yuvraj`; `docs/DEPLOY.md` (Mac and PowerShell steps). `docs/DEPLOY.md` starts both the Mac and the PowerShell steps with `git clone --recurse-submodules https://github.com/Yuvii2109/bug-time-machine.git`, then `cd bug-time-machine`, then `git config submodule.recurse true` (Windows: `git config --global core.longpaths true` before cloning; in an existing clone: `git submodule update --init`), before `npm ci` | 7.4 | `Deployed btm-yuvraj at <sha>`; `POST <ApiUrl>/api/app/signin` with body `{"email":"a@example.com"}` answers 404 `{"code":"NO_SUCH_ID","message":"No account with this email"}` with no `x-btm-ref` and no `x-btm-status` header. This is Darwaza's plain handler on an empty table; BTM headers appear only after Y-T05a is deployed |
 | A-T02 | A | 10:40–11:00 | (no PR) | Check SAM CLI 1.174.x and Finch 1.19 on Sachin's Mac; **T1**: deploy `btm-a` at 11:00 | 7.4 | `Deployed btm-a at <sha>` posted |
-| B-C02 | B | 10:45–11:30 | (no PR) | **T1**: deploy `btm-b` from Windows (Sachin deploys it if Windows fails for 30 min) | 7.4 | `Deployed btm-b at <sha>` and the smoke test's 404 `NOT_FOUND` posted |
+| B-C02 | B | 10:45–11:30 | (no PR) | **T1**: deploy `btm-b` from Windows (Sachin deploys it if Windows fails for 30 min) | 7.4 | `Deployed btm-b at <sha>` and the smoke test's 404 `{"code":"NO_SUCH_ID","message":"No account with this email"}` posted |
 | Y-T04a | Y | 11:00–12:15 | `time-machine-core` | `packages/node`: `context.ts`, `headers.ts`, `log.ts`, `recorder.ts` (record mode), `safe-handler.ts`, `scrubber.ts` (interface only), `with-time-machine.ts` (classification, stub deps), `index.ts` | 4.2 | HD1–HD2, RC1–RC3, TM2, TM5, TM6 and the SA rows pass |
 | A-T03a | A | 11:15–12:20 | `fake-shapes` | `packages/replay/src/fake/`: `paths.ts`, `classify.ts`, `shape.ts`, `names.ts`, `domains.ts`; their `index.ts` lines; `test/classify.test.ts`, `shape.test.ts`, `names.test.ts` | 3.5.1, 4.4 | CK1–CK20 (10.4), SH1–SH13 and PLAN-A's LR1–LR4, PA1–PA4, ND1–ND4, DM1–DM6 pass; PR by 12:20 |
-| B-T02 | B | 11:30–12:00 | `web-scaffold` | `apps/web`: `index.html`, `vite.config.ts`, `src/main.tsx`, `src/App.tsx`, `src/routes.ts`, `src/copy.ts`, `src/styles.css`, `src/screens/Landing.tsx` | 2.6, 5.1 | WR1–WR9 pass; `npm run dev` shows the Landing screen; the hash routes of 5.1 open |
+| B-T02 | B | 11:30–12:00 | `web-scaffold` | `apps/web`: `index.html`, `vite.config.ts` (port 5173, the proxy order of 2.6, plus `resolve.dedupe: ['react', 'react-dom']`), `src/main.tsx`, `src/App.tsx` (the Shell: `#/ticket/:id` and `#/playground` render BTM pages; every other hash renders `<App/>` imported from `@darwaza/web/app`), `src/routes.ts` (5.1; `WEB_ROUTE_PATHS` built from `DARWAZA_ROUTE_PATHS` of `@darwaza/web/routes`), `src/copy.ts`, `src/styles.css`. No `src/screens/` folder: Landing and the six other Darwaza screens come from `@darwaza/web/app` | 2.6, 5.1 | WR1–WR9 pass; with `npm run dev`, `http://localhost:5173/#/` shows Darwaza's landing screen (links with `data-testid` `landing-signin` and `landing-signup`); `#/ticket/<any ref>` and `#/playground` show the BTM placeholder text, not Darwaza's `Page not found.` |
 | B-T03a | B | 12:00–13:30 | `sdk-steps` | `packages/browser`: `index.ts` (`init`), `ring.ts`, `ids.ts`, `inputs.ts`, `clicks.ts`, `targets.ts`; `apps/web/src/btm.ts` | 3.3, 4.7 B1, B5–B7, B9, B12 | ID, RG, TG, IK rows pass; in Chrome, clicking Sign in on the landing page records one click step, and `btm.flag` records only a valid code |
 | Y-T04b | Y | 12:15–13:30 | `time-machine-capture` | `with-time-machine.ts` capture line, capture headers and replay branch; `instrumentDynamo` in `recorder.ts` (needs B-T01a, B-T01b, A-T01a and A-T01b) | 4.2 | TM1, TM3, TM4, TM7, TM8, TM9, TM11, TM12, IN1, IN2 pass with fakes |
 | A-T03b | A | 12:20–13:30 | `fake-capsule` | `packages/replay/src/fake/fake-capsule.ts`, its `index.ts` line; `test/fake.test.ts` (without FK7), `test/fixtures/hero-raw.ts` | 4.4 | FK1–FK6, FK8 and PLAN-A's FK9–FK11 pass; PR by about 13:05; `fakeCapsule` merged by **13:30** |
-| B-T02M | B | 14:15–15:00 | `mock` (branch `b/B-T02M-mock`) | `apps/web/mock/server.ts`, `mock/routes.ts` (Thursday routes), `test/mock.test.ts` | 9.2 | MK1–MK18 pass; `npm run mock` prints its line |
-| Y-T05a | Y | 14:15–15:15 | `darwaza-signin` | `apps/darwaza-api`: `http.ts`, `db.ts`, `btm-options.ts`, `ids.ts`, `router.ts`, `handler.ts`, `auth/signin.ts` (the `throw` on line 14) | 4.9, 5.3.2, 6.2 | Its unit rows pass; the hero `throw` is on line 14 |
+| B-T02M | B | 14:15–15:00 | `mock` (branch `b/B-T02M-mock`) | `apps/web/mock/server.ts`, `mock/routes.ts` (the Thursday `/api/btm/*` routes of 9.2, answered by the mock itself, and `decorateAppResponse`; every `/api/app/*` request is forwarded to Darwaza's real local API at `http://127.0.0.1:8780`, and the mock adds the `x-btm-*` decorations of 9.2), `test/mock.test.ts`. The mock answers no `/api/app/*` route from its own table | 9.2 | MK11–MK18 pass, plus one `decorateAppResponse` test per decoration rule 1 to 6 of 9.2 (these replace MK1–MK10); with `npm run local -w @darwaza/api` running in another terminal (the human starts it: it listens on 127.0.0.1:8780), `npm run mock` prints `mock API on http://127.0.0.1:8787` |
+| Y-T05a | Y | 14:15–15:15 | `darwaza-signin` | `apps/darwaza-btm/src/handler.ts`: attach BTM's DynamoDB recorder (`instrumentDynamo`, Y-T04b) to `ddb` imported from `@darwaza/api/db`, and export `handler` = `withTimeMachine` applied to `app` imported from `@darwaza/api` and `btmOptions`; also re-export `app` and `btmOptions`, so consumers import `{ app, btmOptions } from '@btm/darwaza-btm'`. `apps/darwaza-btm/src/btm-options.ts`: `btmOptions`, the 4.9 table. Their tests go in `apps/darwaza-btm/test/`. In `template.yaml`, set AppFn `EntryPoints` to `[apps/darwaza-btm/src/handler.ts]` and `Handler` to `handler.handler`. No `http.ts`, `db.ts`, `ids.ts`, `router.ts` or `auth/signin.ts`: those are Darwaza's, read-only under `darwaza/apps/darwaza-api/src/`. The rest of the 14:15–15:15 slot is buffer | 4.9, 5.3.2, 6.2 | BO1 and the card's wiring rows pass; tests check errors with a structural `isAppError` (name, code, status), never `instanceof AppError`; `npm test -w @darwaza/api` passes (Darwaza's DZ9 pins the `NO_SUCH_ID` throw on line 14 of `darwaza/apps/darwaza-api/src/auth/signin.ts`) |
 | A-T03c | A | 14:15–14:40 | `refake` | `packages/replay/src/fake/refake.ts`, its `index.ts` lines; FK7 in `test/fake.test.ts` | 4.4 | FK7 passes; PR by 14:40; merged by 15:00 |
 | A-T04a | A | 14:40–15:45 | `causes-variants` | `packages/causes`: `runner.ts`, `properties.ts`, `flips/email-shape.ts`, `variants.ts` (shape flips), their `index.ts` lines, `test/fixtures/hero-handler.ts` | 3.7, 4.5, 9.1 | X1–X7, PP1–PP5, RO1–RO6 (10.4) and PLAN-A's OC1–OC6, BV1–BV6 pass; PR by 15:45 |
 | B-T03b | B | 15:00–15:30 | `fetch-wrapper` | `packages/browser/src/fetch-wrapper.ts` (`traceparent`, request steps, `routeTemplateOf`) | 4.7 B2, B3 | BR1–BR4 and the FW rows pass |
-| Y-T05b | Y | 15:15–16:00 | `darwaza-signup` | `auth/signup.ts`, the router's sign-up line | 5.3.1 | DZ1–DZ6 pass; on `btm-yuvraj`, sign-up as `test.user@example.com` then sign-in as `Test.User@Example.com` returns 404 `NO_SUCH_ID` with `x-btm-status: not-stored` |
+| Y-T05b | Y | 15:15–16:00 | (no PR) | SHRUNK (Darwaza was built before the event): no files. `signUp` is Darwaza's (`darwaza/apps/darwaza-api/src/auth/signup.ts`) and is already routed. Its tests are Darwaza's own (`npm test -w @darwaza/api`). Only the deployed check remains, after Y-T05a is merged and deployed to `btm-yuvraj`. The rest of 15:15–16:00 is buffer for Yuvraj | 5.3.1 | On `btm-yuvraj`, sign-up as `test.user@example.com` then sign-in as `Test.User@Example.com` returns 404 `NO_SUCH_ID` with `x-btm-status: not-stored` |
 | B-T04 | B | 15:30–16:30 | `sdk-triggers` | `nav.ts`, `episode.ts`, `transport.ts`, `errors.ts`; ref trigger in `fetch-wrapper.ts` and `index.ts` (`flag()` comes with `init` in B-T03a) | 4.7 B4, B8, B10–B12, B14 | BR5–BR8 pass; with the mock, `onCapture` fires once for the hero sign-in |
 | A-T04b | A | 15:45–16:55 | `causes-analyze` | `packages/causes/src/analyze.ts` (`pickField`, control runs, verdicts, rows), its `index.ts` line, `test/causes.test.ts` | 3.7, 4.5 | CE1, CE9, CE10 and PLAN-A's AN1–AN3 pass; PR by 16:55; merged by 17:40 |
 | Y-T06a | Y | 16:00–17:00 | `counter-writer` | `counters.ts`, `capsule-writer.ts` | 4.2, 6.4 | CT and CW rows pass; `dayKey(1797517800000) === '2026-12-17'` |
-| B-T05 | B | 16:30–18:00 | `darwaza-screens` | `screens/SignUp.tsx`, `SignIn.tsx`, `Home.tsx`, `api.ts`, `session.ts` | 5.1, 5.3.1, 5.3.2, 5.4 | With the mock, the hero path shows `No account with this email` and opens the consent preview hook; the element markers of 5.1 are present |
+| B-T05 | B | 16:30–18:00 | `darwaza-screens` | SHRUNK (Darwaza was built before the event; about 30 minutes): no Darwaza files. SignUp, SignIn, Home, `api.ts` and `session.ts` are Darwaza's (`@darwaza/web/app`, `@darwaza/web/api`, `@darwaza/web/session`). BTM-only work: the `onCapture` hook in the Shell `apps/web/src/App.tsx` that sets the consent target state B-T07's ConsentPreview reads. Touch only `apps/web/src/App.tsx`. The rest of 16:30–18:00 is buffer for Samarth | 5.1, 5.3.1, 5.3.2, 5.4 | With Darwaza local (8780) and the mock (8787): sign up `test.user@example.com`, then sign in `Test.User@Example.com`. Darwaza shows `No account with this email` and the consent-preview hook fires. Darwaza's controls carry `data-testid` and `aria-label` (no `data-btm-label`) |
 | A-T05 | A | 16:55–18:25 | `causes-rules` | `rules.ts`, `sentences.ts`; their use in `analyze.ts` | 3.7.2, 4.5 | TH1–TH5 (10.4) and PLAN-A's RU1–RU4, SE1–SE6 pass |
 | Y-T06b | Y | 17:00–18:00 | `probes-real-deps` | `probes.ts`; real deps in `with-time-machine.ts` (needs A-T03b) | 4.2 | PR rows, TM10 and every earlier TM row pass; the deployed check (the capitals sign-in returns `x-btm-ref`, the BT1 item holds stand-ins only) is Y-T07 |
 | Y-T07 | Y | 18:00–19:00 | (no PR unless fixes) | Deploy `btm-yuvraj`; capture the first real capsule from the deployed UI | — | A BT1 item exists; the `BTM_CRASH` line shows `stored: true` |
@@ -4275,10 +4347,12 @@ Generated from the `###` card headings of PLAN-A, PLAN-B and PLAN-Y (Dec 8): one
 
 **Friday Dec 18** (A and B; Yuvraj at work, offline)
 
+Friday merging: only Yuvraj merges, and he is offline most of Friday. A PR opened on Friday waits for Yuvraj, who merges it in the evening or on a break. Approve each other's PRs as usual. Meanwhile keep working: stack the next card on your own unmerged branch (AGENTS R23).
+
 | ID | Who | When | Branch slug | What (files) | Sections | Done when |
 |---|---|---|---|---|---|---|
 | A-T28 | A | 08:45 | (no PR) | Daily billing check | plan §13 | Posted |
-| A-T29 | A | 09:00–22:30 | (no PR) | Friday reviews and merge duty | — | Every PR assigned to Sachin has an approval or a change request |
+| A-T29 | A | 09:00–22:30 | (no PR) | Friday reviews: approve or request changes (Yuvraj merges in the evening or on a break) | — | Every PR assigned to Sachin has an approval or a change request |
 | B-C04 | B | 09:00–09:15 | (no PR) | Friday standup | — | Three lines posted; `main` green locally |
 | B-C05 | B | all day | (no PR) | Reviews of Sachin's PRs | — | No PR waits on Samarth over 30 minutes |
 | A-T09a | A | 09:15–10:30 | `analyze-store-route` | `services/analyze/src/route.ts`, `store.ts` and their tests | 4.9, 5.3.10, 6.4 AP14 | PLAN-A's AZ1–AZ7, ST1–ST3 pass; PR by 10:30 |
@@ -4294,11 +4368,11 @@ Generated from the `###` card headings of PLAN-A, PLAN-B and PLAN-Y (Dec 8): one
 | B-T13 | B | 16:00–17:15 | `cli-pull` | `tools/cli`: `main.ts`, `api-url.ts`, `pull.ts` | 4.8, 8.5 | CL1–CL4 pass; `npm run btm -- pull <real ref>` writes `events/<ref>.json` |
 | A-T12 | A | 17:00–18:00 | `permalink` | `packages/shared/src/permalink.ts` | 4.1 | P1–P3 pass |
 | B-T14 | B | 17:15–18:00, 19:00–19:45 | `cli-replay` | `tools/cli/src/replay.ts` | 4.8 | CL5, CL6 pass; `npm run btm -- replay <real ref>` prints `Reproduced: ...` |
-| A-T13a | A | 19:00–20:30 | (no PR) | Deploy **`btm-live`** from a fresh clone (`~/btm-live-clone`) using only `DEPLOY.md` and `RECOVERY.md`; doc problems go to a scratch note | 7 | `Deployed btm-live at <sha>` posted by 20:30; `ApiUrl` and `WebUrl` noted; the scratch note lists every doc problem, or "none" |
-| B-T12 | B | 19:45–20:30 | `issue-button` | `src/issue-url.ts`, the button, the "where it failed" permalink | 4.7 `issueUrl` | U1–U3 pass; the ticket link opens `signin.ts#L14` at the deployed sha |
+| A-T13a | A | 19:00–20:30 | (no PR) | Deploy **`btm-live`** from a fresh clone (`~/btm-live-clone`), made with `git clone --recurse-submodules https://github.com/Yuvii2109/bug-time-machine.git btm-live-clone`, using only `DEPLOY.md` and `RECOVERY.md`. Before `npm ci`, `git submodule status` must print one line that starts with a space, then `619c1d8`, and has ` darwaza` after the full sha. If DEPLOY.md lacks this step, the scratch note lists it as a doc problem. Doc problems go to a scratch note | 7 | `Deployed btm-live at <sha>` posted by 20:30; `ApiUrl` and `WebUrl` noted; the scratch note lists every doc problem, or "none" |
+| B-T12 | B | 19:45–20:30 | `issue-button` | `src/issue-url.ts`, the button, the "where it failed" permalink | 4.7 `issueUrl` | U1–U3 pass; the ticket link opens `https://github.com/Yuvii2109/darwaza/blob/<sha>/apps/darwaza-api/src/auth/signin.ts#L14`, where `<sha>` is the capsule's `gitSha`, that is `git -C darwaza rev-parse HEAD` at deploy time (the Darwaza commit, not the BTM commit) |
 | A-T13b | A | 20:30–22:30 | `live-rehearsal` (only if docs need fixes) | Smoke tests on `btm-live` (MVP-core twice, signed out, on `WebUrl`; Finch replay); `docs/DEPLOY.md` and `docs/RECOVERY.md` fixes from A-T13a's note; F2 | 7, 8.5 | The `BTM_REPLAY` line shows `"result":"reproduced"`; any doc fixes merged; the F2 post is in the chat |
 | B-C06 | B | 20:30–21:30 | (no PR) | Web build on `btm-live` (`npm run deploy-web -- --stack btm-live`; A-T13a runs it only if this fails for 30 min); **F2** by 22:30 | — | The web build is live from the stack's commit; the F2 line is posted |
-| B-T15 | B | 21:30–22:30 | `readme` | `README.md` skeleton; `docs/bug-provenance.md` | — | RM1–RM3 pass; PR open by 22:30, merged by Sat 09:00 |
+| B-T15 | B | 21:30–22:30 | `readme` | `README.md` skeleton, with a short "Provenance" section (owned by B); `docs/bug-provenance.md`. The README "Provenance" section and the top of `docs/bug-provenance.md` carry this disclosure, word for word: `Darwaza (the demo app) was built Dec 9–16 by Yuvraj with Claude Code in its own repo (https://github.com/Yuvii2109/darwaza, tag pre-event-2026-12-16). All Bug Time Machine code and every integration line were written Dec 17–20. The demo/fixed branch was made at the event.` `docs/bug-provenance.md` cites each bug's line in the submodule: signin.ts:10 and :14, pay.ts:17, preapprove.ts:21, me.ts:23, pass.ts:24, signup.ts:17 (all under `apps/darwaza-api/src/`) | — | RM1–RM3 pass; PR open by 22:30, merged by Sat 09:00 |
 
 **Saturday Dec 19** (all three)
 
@@ -4307,33 +4381,33 @@ Generated from the `###` card headings of PLAN-A, PLAN-B and PLAN-Y (Dec 8): one
 | A-T28 | A | 08:15 | (no PR) | Daily billing check | plan §13 | Posted |
 | JOB-AUDIT | Y | 08:30–09:00 | (no PR) | Standup; audit Friday's merged PRs (REPO-SETUP 6.10) | — | By 09:00: settings diff empty; workflow-runs audit clean; hand checks done for every PR; full reviews posted for the risky PRs (capture, privacy, protected paths, CONTRACTS, A-T10); the other reviews listed in the chat with a time in the Saturday gaps after S1 |
 | B-C07 | B | 08:30–09:00 | (no PR) | Standup and the audit | — | `main` green; `btm-b` deployed from it |
-| Y-T10a | Y | 09:00–10:00 | `cloudwatch` | `template.yaml`: data protection on every log group, ControlFn (`IsLive`), `BTM_CRASH` metric filter, alarms, SNS; `src/control.ts` | 4.9 ControlFn, 7.1 | CO rows pass; `sam validate --lint` passes; DPR checks on `btm-yuvraj` |
+| Y-T10a | Y | 09:00–10:00 | `cloudwatch` | `template.yaml`: data protection on every log group, ControlFn (`IsLive`), `BTM_CRASH` metric filter, alarms, SNS; `services/control/src/control.ts` and its test `services/control/test/control.test.ts` (workspace `@btm/control`, created empty by Y-T01a). In `template.yaml`, ControlFn's esbuild `EntryPoints` is `[services/control/src/control.ts]` and its `Handler` is `control.handler`. ESLint's `no-console` override names `services/control/src/control.ts` (not `apps/darwaza-api/src/control.ts`). Nothing under `darwaza/` is touched | 4.9 ControlFn, 7.1 | CO rows pass; `sam validate --lint` passes; DPR checks on `btm-yuvraj` |
 | A-T14a | A | 09:00–09:45 | `fix-<slug>` (one branch and PR per gap) | Fix MVP gaps in Sachin's own files: the file with the gap and its test | — | Every gap in Sachin's files has a merged fix PR or is posted as parked at 09:45 |
 | B-T16 | B | 09:00–10:00 | `bedrock-chip` | `ticket/BedrockChip.tsx` showing `wording.input` exactly | 4.6 | BC1–BC4 pass; hidden when `wording` is null |
-| A-T14b | A | 09:45–11:00 | (branch `demo/fixed`, never merged; no PR) | First, redeploy `btm-live` from `main` right after Y-T10a merges (about 10:00, when Yuvraj posts "Y-T10a merged"). Then deploy **`btm-fixed`** from `demo/fixed` (the one-line fix, 1.4), then `npm run deploy-web -- --stack btm-fixed`; rehearse the Finch take | 1.4 | `Deployed btm-live at <sha>` for Y-T10a's merge is posted; PLAN-A's FX1–FX5 hold; on `btm-fixed`, the hero sign-in returns 200 |
+| A-T14b | A | 09:45–11:00 | (BTM branch `demo/fixed`, pushed, never merged; no PR) | Nobody at BTM writes the fix. `demo/fixed` is a Darwaza branch that Yuvraj (human) creates on Thu at about 21:15: +1/-1 on line 10 of `apps/darwaza-api/src/auth/signin.ts`, giving `const key = { pk: 'ACCT#' + email.trim().toLowerCase(), sk: 'ACCOUNT' };`, tagged `demo-fixed-2026-12-17`, never merged. First, redeploy `btm-live` from `main` right after Y-T10a merges (about 10:00, when Yuvraj posts "Y-T10a merged"). Then deploy **`btm-fixed`** from a BTM checkout whose `darwaza` submodule is at tag `demo-fixed-2026-12-17`: the human clones `git clone --recurse-submodules https://github.com/Yuvii2109/bug-time-machine.git btm-fixed-clone` into `~/btm-fixed-clone`, creates BTM branch `demo/fixed`, runs `git -C darwaza fetch --tags origin`, then `git -C darwaza checkout demo-fixed-2026-12-17`, then `git add darwaza`, then commits `chore(repo): A-T14b point darwaza at demo-fixed-2026-12-17 (never merged)` and pushes the branch (never a PR, never merged). This moves only the submodule pointer; no file under `darwaza/` is edited. Then `npm run deploy -- --stack btm-fixed`, then `npm run deploy-web -- --stack btm-fixed`; rehearse the Finch take. After every `git switch` in that clone, run `git submodule update --init` before `sam build`. Darwaza's own tests DZ8 and DZ10b fail on `demo/fixed` by design; do not run or fix them | 1.4, 7.4 | `Deployed btm-live at <sha>` for Y-T10a's merge is posted; PLAN-A's FX1–FX5 hold (FX1 is now: `git diff main demo/fixed --stat` lists one entry, `darwaza`, with `1 insertion(+), 1 deletion(-)`); in `~/btm-fixed-clone`, `git -C darwaza rev-parse HEAD` equals the commit of tag `demo-fixed-2026-12-17`; on `btm-fixed`, the hero sign-in returns 200 |
 | B-C08 | B | 10:00–10:30 (fixes to 11:00) | (no PR, or `b/B-C08-fix-mobile`) | Judge path on a phone | — | The five checks pass |
 | Y-T10b | Y | 10:00–11:00 | `canary-kill-switch` | `scripts/canary.ts`, `scripts/kill-switch.ts` (tested on `btm-yuvraj`), `docs/DEPLOY.md` sections 11 and 12 | 7.4 | `npm run canary` ends `Canary: 0 hits`; `npm run kill-switch` ends `Paused btm-yuvraj`, then `--undo` restores it (the human runs KS1–KS5 on a clean tree after the kill-switch checkpoint); merged by 10:45 |
 | B-C09 | B | 11:00 | (no PR) | Gate S1, web part | — | The S1 line is posted |
 | Y-T11a | Y | 11:00–12:00 | `scrubber` | `@aws-lambda-powertools/logger` 2.37.0; `createScrubber` in `scrubber.ts` | 4.2 | SC1–SC7, SR1–SR4 pass |
 | A-T15 | A | 11:00–11:45 | `honest-card` | `honestCard` in `sentences.ts`; the `needs-real-value` path | 3.7.2 rule 9 | With a hand-made #6 capsule, `honest` matches the plan §6.3 #6 lines |
 | B-T17 | B | 11:00–11:45 | `honest-card` | `ticket/HonestCard.tsx` | 3.7 `HonestCard` | HC1–HC3 pass |
-| A-T16a | A | 11:45–12:40 | `bug2-dues` | `dues/pay.ts`, `expectations.ts`, the router line, the `expectations` field of `btm-options.ts`, BO1's `expectations` value (1.4) | 1.4, 4.9, 5.3.5 | PLAN-A's DU1–DU7, EX1–EX3 and BO1 pass; PR by 12:40; merged after Y-T12, or by 13:45 |
-| B-T18 | B | 11:45–12:45 | `report` | SDK `report()` (B13); `ConsentPreview` report mode; the `app-report` button; mock route | 4.7, 5.3.12 | RE1–RE6, MK19, MK20 pass |
+| A-T16a | A | 11:45–12:40 | `bug2-dues` | SHRUNK (Darwaza was built before the event; the rest of the slot is buffer): `apps/darwaza-btm/src/expectations.ts` (`storedAmountEqualsScreen`), the `expectations` field and its import in `apps/darwaza-btm/src/btm-options.ts`, BO1's `expectations` value (1.4), and their tests in `apps/darwaza-btm/test/` (import `{ app, btmOptions } from '@btm/darwaza-btm'`; check errors with a structural `isAppError`). No `dues/pay.ts` and no router line: `payDues` is Darwaza's (`darwaza/apps/darwaza-api/src/dues/pay.ts`, the `parseFloat` bug on line 17) and is already routed. Darwaza's own `test/pay.test.ts` (its DU1–DU9 are different rows with the same ids) lives in the submodule and is never edited | 1.4, 4.9, 5.3.5 | PLAN-A's EX1–EX3, BO1, DU1 and DU2 pass (DU3–DU7 are not written: they only re-test Darwaza); PR by 12:40; merged after Y-T12, or by 13:45 |
+| B-T18 | B | 11:45–12:45 | `report` | SDK `report()` (B13); `ConsentPreview` report mode; the `app-report` button (`data-testid="app-report"`, `aria-label="Report a problem"`, no `data-btm-label`), passed as `<App signedInExtra={...}/>` from the Shell `apps/web/src/App.tsx`, so it shows only on Darwaza's four signed-in screens; mock route `/api/btm/reports` | 4.7, 5.3.12 | RE1–RE6, MK19, MK20 pass |
 | Y-T11b | Y | 12:00–13:00 | `formatter` | `BtmFormatter` in `powertools.ts`; a new scrubber per invocation in `with-time-machine.ts`, which registers the body's email and text fields; `BtmFormatter` puts the scrubbed lines in `ctx.logs`, so the capsule's log lines hold scrubber tokens | 4.2, 4.4 step 8 | BF1–BF5 and TM13 pass |
 | A-T16b | A | 12:40–13:30 | `number-flips` | `flips/number.ts`; number rows in `variants.ts`; `pickField` in `analyze.ts`; `PROPERTY_PHRASES` and `rowNote` in `sentences.ts`; `test/fixtures/pay-handler.ts` | 4.5 Saturday catalogue | PLAN-A's NF1–NF10, NR1–NR4 pass. Number rows: grouped 8/8, no separators 0/8, `.00` 0/8, `₹` fails differently 8/8 |
-| B-T19 | B | 12:45–13:30 | `pay-dues` | `screens/PayDues.tsx`, `src/dues.ts` | 5.1, 5.3.5 | FA, PT, MK21–MK24 rows pass; the amount box shows `1,00,000` while typing `100000` |
-| Y-T12 | Y | 13:00–13:30 | `disposable` | Disposable check in `signup.ts`; `scene-facts.ts`; `captureCodes` and `valueLists` in `btm-options.ts` | 4.2, 5.3.1 | `someone@mailinator.com` sign-up returns 400 `DISPOSABLE_EMAIL` with `x-btm-ref`; `sceneFacts` has `matchedAppValueList: true` |
-| Y-T13 | Y | 14:15–15:45 | `pending-reports` | `pending.ts`; `keepRecent` in `btm-options.ts`; `services/btm-api/src/routes/reports.ts` and its handler line | 4.2, 5.3.12, 6.2 | A pay request writes a pending BT1 item; the report makes it `reported` and visible |
+| B-T19 | B | 12:45–13:30 | (no PR) | DELETED: Darwaza's Pay dues screen and `dues.ts` are pre-built (`@darwaza/web/app`; its FA1–FA11 and PT1 tests are Darwaza's). The mock forwards `/api/app/dues/pay` to Darwaza local, so MK21–MK24 are not written. 12:45–13:30 is buffer for Samarth. B-T20 no longer waits for B-T19 | — | — |
+| Y-T12 | Y | 13:00–13:30 | `disposable` | SHRUNK (the disposable check is already in Darwaza): `packages/node/src/scene-facts.ts`; in `apps/darwaza-btm/src/btm-options.ts`, `captureCodes` gains `'DISPOSABLE_EMAIL'` and `valueLists` gets `{ name: 'disposable-domains', field: 'email', part: 'domain', has }`, where `has` uses `isDisposableDomain` imported from `@darwaza/api/disposable` (the exact predicate `signUp` uses; it takes a lowercase domain). No `signup.ts` edit: the check is line 17 of `darwaza/apps/darwaza-api/src/auth/signup.ts` | 4.2, 5.3.1 | `someone@mailinator.com` sign-up returns 400 `DISPOSABLE_EMAIL` with `x-btm-ref`; `sceneFacts` has `matchedAppValueList: true` |
+| Y-T13 | Y | 14:15–15:45 | `pending-reports` | `pending.ts`; `keepRecent` in `apps/darwaza-btm/src/btm-options.ts`; `services/btm-api/src/routes/reports.ts` and its handler line | 4.2, 5.3.12, 6.2 | A pay request writes a pending BT1 item; the report makes it `reported` and visible |
 | A-T17 | A | 14:15–15:45 | `text-kind` | `fake/text.ts`; `text` leaves faked instead of `[DROPPED]` | 4.4, plan §4.2 | A Devanagari name stays Devanagari, the same length in code points |
-| B-T20 | B | 14:15–15:30 | `guest-screens` | `screens/PreapproveGuest.tsx`, `screens/GuestPass.tsx` | 5.1, 5.3.4, 5.3.6 | MK25–MK34 pass |
+| B-T20 | B | 14:15–15:30 | (no PR) | DELETED: Darwaza's Pre-approve and Guest pass screens are pre-built (`@darwaza/web/app`). The mock forwards the guest routes to Darwaza local, so MK25–MK34 are not written. 14:15–15:30 is buffer for Samarth. B-T21b no longer waits for B-T20 | — | — |
 | B-T21a | B | 15:30–16:15 | `playground-route` | `routes/playground.ts`, `listPins` in `store.ts`, the handler's route line | 5.3.11 | PL1–PL5 pass |
-| Y-T14 | Y | 15:45–17:00 (seed `btm-live` after 22:30) | `bug4-home` | `me.ts`, `scripts/seed.ts` | 5.3.3, 6.2 seed | The imported resident's Home returns 500 with `x-btm-ref`; `npm run seed` ends `Seeded 2 fictional residents` |
-| A-T18 | A | 15:45–16:45 | `bug3-preapprove` | `guests/preapprove.ts`, the expectation, router line, BO1's `expectations` value (1.4) | 5.3.6 | The example of 5.3.6 gives `held: false` |
-| B-T21b | B | 16:15–17:00 | `playground-page` | `playground/Playground.tsx`; Home from `GET /api/app/me` | 5.1, 5.3.3, 5.3.11 | MK35–MK38 pass; the "Sign in as an imported resident (demo)" button shows below the intro, even with no cards |
+| Y-T14 | Y | 15:45–17:00 (seed `btm-live` after 22:30) | `bug4-home` | SHRUNK (`getMe` is Darwaza's; the slot beyond the script is buffer): `scripts/seed.ts` only. It imports `SEED_ITEMS` from `@darwaza/api/seed` (the two fictional PROFILE items, `u_00000000000000a4` and `u_00000000000000a1`); this one import is an allowed exception to 1.5's `scripts/*.ts → node:* only`. For each item, a local function of about 10 lines turns it into DynamoDB JSON (string `S`, number `N`, list `L`, map `M`), then `run('aws', ['dynamodb', 'put-item', '--profile', 'btm', '--table-name', <AppTableName>, '--item', <json>])` writes it (6.4 AP18; no new dependency). No `me.ts`: `getMe` is Darwaza's (crash on line 23 of `darwaza/apps/darwaza-api/src/me.ts`). No router edit, so there is no merge order with A-T18 | 5.3.3, 6.2 seed | The imported resident's Home returns 500 with `x-btm-ref`; `npm run seed` ends `Seeded 2 fictional residents` |
+| A-T18 | A | 15:45–16:45 | `bug3-preapprove` | SHRUNK (`preapproveGuest` is Darwaza's; the rest of the slot is buffer): the `validOnMatchesSocietyDate` expectation in `apps/darwaza-btm/src/expectations.ts`, its entry in the `expectations` field of `apps/darwaza-btm/src/btm-options.ts`, BO1's `expectations` value (1.4), and their tests in `apps/darwaza-btm/test/`: PLAN-A's PG1 and PG2 only (PG3–PG6 are not written: they only re-test Darwaza), importing `{ app, btmOptions } from '@btm/darwaza-btm'`. No `guests/preapprove.ts` and no router line: the `new Date()` bug is on line 21 of `darwaza/apps/darwaza-api/src/guests/preapprove.ts` | 5.3.6 | The example of 5.3.6 gives `held: false` |
+| B-T21b | B | 16:15–17:00 | `playground-page` | SHRUNK (Darwaza's Home already loads `GET /api/app/me`; the rest of the slot is buffer): `apps/web/src/playground/Playground.tsx` (the BTM page at `#/playground`). Its "Sign in as an imported resident (demo)" button (`data-testid="playground-imported"`, `aria-label` equal to its text) calls `setUserId(DEMO_IMPORTED_USER_ID)` (`setUserId` from `@darwaza/web/session`, `DEMO_IMPORTED_USER_ID` from `@btm/shared`), then sets `location.hash = '#/home'`. The Playground link on the landing page goes in through `<App landingExtra={...}/>` in the Shell. No Home or `getMe` work | 5.1, 5.3.3, 5.3.11 | MK38 passes (MK35–MK37 are not written: the mock forwards `/api/app/me`); the button shows below the intro, even with no cards |
 | A-T19 | A | 16:45–18:00 | `clock-sweep` | `flips/clock.ts` (`clockFinding`); `AnalyzeOptions.zone` | 3.7 `ClockFinding`, 4.5 | Hours 00:00–05:00 wrong, 06:00–23:00 right; boundaries `05:29`/`05:30` and `23:59`/`00:00` |
-| Y-T15 | Y | 17:00–18:00 | `bug5-pass` | `guests/pass.ts` | 5.3.4 | `राहुल शर्मा` gives 500 `InvalidCharacterError @ getGuestPass, ...`; `José Mañas` gives 200 |
+| Y-T15 | Y | 17:00–18:00 | (no PR) | SHRUNK (Darwaza was built before the event): no files. `getGuestPass` is Darwaza's (the `btoa` crash on line 24 of `darwaza/apps/darwaza-api/src/guests/pass.ts`). A deployed check only, about 15 minutes, on `btm-yuvraj`; the rest of 17:00–18:00 is buffer | 5.3.4 | A pass for `राहुल शर्मा` gives 500 with `x-btm-ref` and signature `InvalidCharacterError @ getGuestPass, apps/darwaza-api/src/guests/pass.ts:24`; `José Mañas` gives 200 |
 | B-T22a | B | 17:00–18:00 | `spec-generator` | `tools/cli/src/browser/generate.ts`; `pull.ts` saves the ticket | 4.8 | GN1–GN13, PU7 pass |
-| B-C10 | B | 18:00 | (no PR, or `b/B-C10-cut-bugs`) | Gate S2: keep only correct bugs | — | The S2 line is posted; a cut-bugs PR, if any, opens by 18:40 and merges by 19:00 |
+| B-C10 | B | 18:00 | (no PR, or `b/B-C10-cut-bugs`) | Gate S2: keep only correct bugs. A cut bug stays in Darwaza's code, because `darwaza/` is read-only. A cut-bugs PR changes only BTM files: playground cards and pins, `apps/darwaza-btm/src/expectations.ts`, `apps/darwaza-btm/src/btm-options.ts`, README lines. It never touches `darwaza/` or the submodule pointer | — | The S2 line is posted; a cut-bugs PR, if any, opens by 18:40 and merges by 19:00 |
 | A-T24a | A | 19:00–19:20 (Sun part 08:45–10:00) | (no PR) | Storyboard lines and the `btm-fixed` check (TK1, TK2) | plan §10 | TK1 held; TK2 posted for Yuvraj |
 | B-T22b | B | 18:20–19:00 (Playwright install and COMMIT 1, after Yuvraj's OK at S2), then 19:20–20:30 | `browser-run` | `tools/cli/src/browser/replay-server.ts`, `run.ts`; `@playwright/test` 1.65.2 | 4.8 | RS1–RS3 pass; BRW1 ends `Browser replay: saw 404 on POST /api/app/signin (recorded 404).` |
 | JOB-STORY | Y | 19:00–22:00 | (no PR) | Storyboard, voice lines, hero B-roll | plan §10 | Storyboard pinned; stills and B-roll in the shared folder |
@@ -4341,7 +4415,7 @@ Generated from the `###` card headings of PLAN-A, PLAN-B and PLAN-Y (Dec 8): one
 | A-T21 | A | 20:30–22:00 | `script-flips` | `flips/script.ts` | 4.5 Saturday catalogue | #5: above-Latin-1 rows 8/8, ASCII and Latin-1 0/8 |
 | B-T21c | B | 20:30–21:10 (19:20–20:00 if B-T22b is cut) | `pin-script` | `scripts/pin-playground.ts` | 5.3.11, 6.2 rule 3, 7.4 | PG1–PG3 pass; PR by 21:10 (20:00); merged by 21:40 (20:30), before the 22:00 freeze |
 | B-T23 | B | 21:10–22:00 (20:00–22:00 if B-T22b is cut) | `readme-draft` | `docs/architecture.drawio`, `docs/architecture.png`, README draft | — | AR1–AR3 pass; PR open by 22:00 |
-| A-T22 | A | 22:00–22:30, then Sun 00:30–00:50 | (no PR) | Final `btm-live` deploy (darwaza-api frozen); the #3 night capture, posted for Samarth's pin (B-C11) | plan §8 | `Deployed btm-live` posted by 22:45; a #3 ticket captured between 00:00 and 05:29 IST posted by 00:50, which Samarth pins at 08:15 with B-T21c's script (B-C11); with no night capture, #3 is not pinned (a daytime #3 ticket never is), and "clock set by replay" is a video-only fallback, posted by 08:30 |
+| A-T22 | A | 22:00–22:30, then Sun 00:30–00:50 | (no PR) | Final `btm-live` deploy (`apps/darwaza-btm` frozen; the `darwaza` submodule stays at `619c1d8`, tag `pre-event-2026-12-16`); the #3 night capture, posted for Samarth's pin (B-C11) | plan §8 | `Deployed btm-live` posted by 22:45; a #3 ticket captured between 00:00 and 05:29 IST posted by 00:50, which Samarth pins at 08:15 with B-T21c's script (B-C11); with no night capture, #3 is not pinned (a daytime #3 ticket never is), and "clock set by replay" is a video-only fallback, posted by 08:30 |
 | B-C11 | B | 22:30–23:00 (Sun 00:30–00:50 if asked; Sun 08:15–08:30) | (no PR) | Playground pins on `btm-live` (`npm run pin`, B-T21c) | 5.3.11, 7.4 | Every kept bug has a pinned, analysed ticket; #3 only from a night capture |
 
 **Sunday Dec 20** (all three)
@@ -4361,12 +4435,12 @@ Generated from the `###` card headings of PLAN-A, PLAN-B and PLAN-Y (Dec 8): one
 | JOB-UPLOAD | Y | 16:00–17:00 | (no PR) | YouTube upload | plan §11 | Plays signed out, with captions |
 | B-C14 | B | 16:00–17:00 | `screenshots` | `docs/img/` screenshots in the README | — | Four screenshots render on GitHub |
 | A-T26 | A | 16:00–17:00 | (no PR) | Judge path in incognito, phone and laptop | — | "Judge path OK (laptop, phone)" posted |
-| JOB-README | Y | 17:00–17:45 | `writeup-links` | README writeup links and the AI tools list | plan §11 | Merged before 19:30 |
+| JOB-README | Y | 17:00–17:45 | `writeup-links` | README writeup links and the AI tools list; the AI tools list includes the B-T15 disclosure sentence, word for word | plan §11 | Merged before 19:30 |
 | A-T27 | A | 17:00–19:30 (and Mon Dec 21) | `teardown` | README teardown dates; Monday teardown | plan §13.5 | Merged before 19:30; Monday checks hold |
 | B-C15 | B | 17:00–19:30 | `readme-fixes` | README fixes | — | Merged by 19:15 |
-| JOB-WRITEUP | Y | 17:45–19:30 | (no PR) | Submission text | plan §11 | Both teammates replied "ok" |
+| JOB-WRITEUP | Y | 17:45–19:30 | (no PR) | Submission text; it includes the B-T15 disclosure sentence, word for word | plan §11 | Both teammates replied "ok" |
 | JOB-SUBMIT | Y | 19:30–21:00 | (no PR) | Submit and tag | plan §11 | Submitted; the tag is on `origin` |
-| JOB-FREEZE | Y | 23:59 | (no PR) | Repo to read-only | — | The team shows Read |
+| JOB-FREEZE | Y | 23:59 | (no PR) | Repo to read-only: `Yuvii2109/bug-time-machine` is a personal repo with no team, so Yuvraj archives it (Settings → General → Archive this repository) | — | GitHub shows the repo as archived |
 
 Notes:
 - **B-T22b and Vite (DECIDED HERE).** `vite.config.ts` (B-T02) chooses the proxy target in the order of 2.6: `process.env.BTM_API_URL`, then `BTM_API_URL` from `.env.local`, then `http://127.0.0.1:8787`. B-T22b starts Vite with `BTM_API_URL=http://127.0.0.1:8788` in the child process only.
@@ -4380,7 +4454,7 @@ Notes:
 
 | Contract item | Produced by | Due (merged) | Consumed by |
 |---|---|---|---|
-| Root `package.json` (workspaces, the 14 scripts of 2.7), every workspace's `typecheck` and `test` scripts, root `.npmrc` and `.gitignore` (1.2), `ci.yml` final (2.9) | Y-T01a | Thu 09:30 | every task and PR |
+| Root `package.json` (the explicit workspace list of the 10.2 Y-T01a row, including `darwaza/apps/darwaza-api` and `darwaza/apps/darwaza-web`; Darwaza's `overrides`; the 14 scripts of 2.7), every BTM workspace's `typecheck` and `test` scripts, `apps/darwaza-btm` (`@btm/darwaza-btm`), `services/control` (`@btm/control`), `eslint.config.js` ignoring `darwaza/**`, root `.npmrc` and `.gitignore` (1.2), `ci.yml` final (2.9) with checkout `submodules: true` | Y-T01a | Thu 09:30 | every task and PR |
 | Section 3 `types.ts`, `constants.ts` | Y-T01a | Thu 09:30 | every task |
 | `AppError`, `http.ts`, `ids.ts`, `signature.ts` (4.1) | Y-T01b | Thu 10:00 | Y-T02 (placeholder handlers), Y-T04a, Y-T05a, A-T01b, B-T03b, B-T06b, A-T09a |
 | `site.ts` stub → real body | Y-T01b → A-T10 | Thu 10:00 → Fri 13:00 | Y-T04b; then A-T12, B-T12, B-T14, A-T13a |
@@ -4398,17 +4472,18 @@ Notes:
 | `fakeCapsule` | A-T03b | Thu 13:30 (PR by about 13:05) | Y-T06b, A-T17 |
 | `refake`, `rebuildCopies` | A-T03c | Thu 15:00 (PR by 14:40) | A-T04a (its variant slice), A-T08, A-T16b, A-T17 |
 | SDK `init`, ring, ids, input and click steps; `apps/web/src/btm.ts` | B-T03a | Thu 13:30 | B-T03b, B-T04, B-T05 |
-| Mock API, Thursday routes (9.2) | B-T02M | Thu 15:00 | B-T03b to B-T10 hand checks |
+| Mock API, Thursday routes (9.2) (answers `/api/btm/*`; forwards `/api/app/*` to Darwaza local `npm run local -w @darwaza/api` on 127.0.0.1:8780, which must be running) | B-T02M | Thu 15:00 | B-T03b to B-T10 hand checks |
 | SDK fetch wrapper, `traceparent`, request steps, `routeTemplateOf` | B-T03b | Thu 15:30 (plan deviation, 10.1 rule 7) | B-T04, B-T05 |
-| Darwaza `app`, `btmOptions`, `handler`, `signIn` line 14 | Y-T05a | Thu 15:15 | Y-T05b, Y-T06b, Y-T07, A-T06, B-T13, B-T14 |
-| `signUp` | Y-T05b | Thu 16:00 | Y-T07, B-T05 (live) |
+| Darwaza `app`, `signIn` (throw on line 14), `ddb`, `doc`, `AppError`, `isAppError` (`@darwaza/api`, `@darwaza/api/db`) | pre-built (submodule, BOOT) | done (BOOT) | Y-T05a, Y-T06b, Y-T07, A-T06, B-T13, B-T14 |
+| `btmOptions`, the BTM-wrapped AppFn `handler` and the re-exported `app` (`@btm/darwaza-btm`, file `apps/darwaza-btm/src/handler.ts`; consumers import `{ app, btmOptions } from '@btm/darwaza-btm'` and depend on `"@btm/darwaza-btm": "0.0.0"`) | Y-T05a | Thu 15:15 | Y-T05b (deployed check), Y-T06b, Y-T07, A-T06, A-T09b, B-T13, B-T14, B-T22b |
+| `signUp` (`@darwaza/api`, with the disposable check) | pre-built (submodule, BOOT) | done (BOOT) | Y-T07, Y-T12 |
 | SDK triggers, nav, `send`, `discard` | B-T04 | Thu 16:30 | B-T05, B-T07, B-T10 |
 | `buildVariants`, `runVariant`, `classify`, `propertiesOf`, `rowOutcome`, shape flips, 9.1 fixture | A-T04a | PR by Thu 15:45; merged by 16:35, before A-T04b's PR | A-T04b, A-T05, A-T08 |
 | `analyze`, `pickField`, `AnalyzeOptions` | A-T04b | Thu 17:40 (PR by 16:55) | A-T05, A-T06 |
 | `takeDailySlot`, `writeCapsule`, `capItemOf`, `btmDocumentClient` | Y-T06a | Thu 17:00 | Y-T06b, B-T06b, A-T09a, A-T09b |
 | `runProbes`, real deps in `withTimeMachine` | Y-T06b | Thu 18:00 | Y-T07 |
 | `computeRules`, sentences | A-T05 | Thu 18:25 (PR by 18:05) | A-T07, B-T09a |
-| Darwaza screens, `api.ts`, `session.ts` | B-T05 | Thu 18:00 | Y-T07, B-T07 |
+| Darwaza screens and API calls (`@darwaza/web/app`, `@darwaza/web/api`, `@darwaza/web/session`) | pre-built (submodule, BOOT); rendered by B-T02's Shell | Thu 12:00 (B-T02 merged) | Y-T07, B-T07, B-T18, B-T21b |
 | `ticketFromItems` (6.3) | B-T06a | Thu 18:30 | B-T06b, A-T09a |
 | First real capsule | Y-T07 | Thu 19:00 | Y-T08 |
 | `local.ts` (`npm run causes`), `format.ts` | A-T06 | Thu 19:25 | A-T07 |
@@ -4439,16 +4514,16 @@ Notes:
 | Bedrock chip | B-T16 | Sat 10:00 | S1 |
 | `createScrubber` | Y-T11a | Sat 12:00 | Y-T11b |
 | `BtmFormatter`; the capsule's log lines scrubbed (4.4 step 8) | Y-T11b | Sat 13:00 | capsule `logs` |
-| Disposable check, scene facts | Y-T12 | Sat 13:30 | A-T15 (end-to-end check), B-T17 |
+| Scene facts; `DISPOSABLE_EMAIL` in `captureCodes`; the disposable `valueLists` entry | Y-T12 | Sat 13:30 | A-T15 (end-to-end check), B-T17 |
 | Honest card | A-T15 | Sat 11:45 | B-T17 |
-| `payDues`, its expectation | A-T16a | Sat: after Y-T12 merges, or by 13:45 | B-T19, Y-T13 (deployed check), A-T16b, A-T18 |
+| `storedAmountEqualsScreen` expectation (`payDues` itself is pre-built in `@darwaza/api`) | A-T16a | Sat: after Y-T12 merges, or by 13:45 | Y-T13 (deployed check), A-T16b, A-T18 |
 | Number flips | A-T16b | Sat 13:30 | S2 (the #2 rows) |
 | Report modal, SDK `report()` | B-T18 | Sat 12:45 | Y-T13 end-to-end |
 | Pending capsules, reports route | Y-T13 | Sat 15:45 | B-T18 (live), A-T16b (bug #2 end-to-end check), A-T19 (bug #3 S2 check), A-T22 |
-| `getMe`, seed | Y-T14 | Sat 17:00 | A-T20, B-T21b |
-| `getGuestPass` | Y-T15 | Sat 18:00 | A-T21, B-T20 |
+| Seed script (`npm run seed`; `getMe` is pre-built) | Y-T14 | Sat 17:00 | A-T20, B-T21b |
+| `getGuestPass` | pre-built (submodule, BOOT) | — | A-T21 |
 | Text stand-ins | A-T17 | Sat 15:45 | Y-T14, Y-T15 captures, A-T21 |
-| `preapproveGuest`, its expectation | A-T18 | Sat 16:45 | A-T19, B-T20, A-T22 |
+| `validOnMatchesSocietyDate` expectation (`preapproveGuest` is pre-built) | A-T18 | Sat 16:45 | A-T19, A-T22 |
 | Playground route, `listPins` | B-T21a | Sat 16:15 | B-T21b, B-C11 |
 | Pin script (`npm run pin`) | B-T21c | Sat 21:40 (20:30 if B-T22b is cut) | A-T22, B-C11 |
 | Playground page | B-T21b | Sat 17:00 | judges |
@@ -4599,17 +4674,17 @@ Every "DECIDED HERE" closes an open choice; change one only by a `contract:` PR 
 | `createWithTimeMachine` and the Thursday stub deps | 4.2 |
 | `BEDROCK_SYSTEM_PROMPT` text, checker order and word lists | 4.6 |
 | `init` singleton; sending only on the user's click; `flag` records a step only | 4.7 |
-| Darwaza element markers (`data-testid`, `data-btm-label`, `name`) | 5.1 |
+| Darwaza element markers are Darwaza's as built: every control has `data-testid` and `aria-label` (equal to its visible text); inputs also have `name`. There is no `data-btm-label` or `data-btm-kind`. The SDK reads labels from `aria-label` | `darwaza/docs/SEAMS.md` "Markers the web app keeps"; 5.1 |
 | Judging burst 2 on every route | 5.2 |
-| Darwaza request and response bodies, validation order, expectations | 5.3 |
+| Expectations (`stored-amount-equals-screen`, `valid-on-matches-society-date`). Darwaza's request and response bodies, validation order, item shapes and error messages are not decided here: they are Darwaza's as built (`darwaza/docs/SEAMS.md` and `darwaza/apps/darwaza-api/src/`), with 15 error codes including `TOO_LARGE` and `BODY_MAX_BYTES` 2048 | 5.3 |
 | Client-only codes `TOO_SOON`, `NETWORK`, `RATE_LIMITED`, `HTTP_<status>` | 5.4 |
 | Key design of both tables; JSON string attribute; BT7 pin marker; visibility rules T1 to T7 | 6.2, 6.3 |
 | Counter `UpdateItem` | 6.4 |
 | AppFn declares replay variables with safe values so `--env-vars` can override them | 7.2 |
 | `deploy.ts` steps; `.env.local` keys | 7.4 |
-| Mock API behaviour; the triple-slash `node` types line; `POST /api/btm/reports` always answers the hero ref | 9.2 |
-| Y-T02 placeholder handlers; the 08:50 branch rule (A-T01a and B-T01a from commit 3); the `--json` flag of `local.ts`; Vite proxy order for B-T22b | 10.1, 10.2, 4.9 |
-| The Y-T01a and Y-T01b split: Y-T01a skeleton merged by 09:30 with every workspace's `typecheck` and `test` scripts and `test/workspace.test.ts`; Y-T01b helpers, fixtures, `guard.ts` and root `tsconfig.json` by 10:00 | 2.3, 2.7, 2.8, 10.1 |
+| Mock API behaviour for `/api/btm/*`; forwarding of `/api/app/*` to Darwaza local on 127.0.0.1:8780 with the `x-btm-*` decorations (`decorateAppResponse`), and 503 `{"message":"Service Unavailable"}` when the forward fails; the triple-slash `node` types line; `POST /api/btm/reports` always answers the hero ref | 9.2 |
+| Y-T02 placeholder handlers for BtmApiFn and AnalyzeFn only (AppFn starts on Darwaza's `handler`, `darwaza/apps/darwaza-api/src/lambda.ts`); the 08:50 branch rule (A-T01a and B-T01a from BOOT's last commit `41ab1d3`); the `--json` flag of `local.ts`; Vite proxy order for B-T22b | 10.1, 10.2, 4.9 |
+| The Y-T01a and Y-T01b split: Y-T01a skeleton merged by 09:30 with every BTM workspace's `typecheck` and `test` scripts and `test/workspace.test.ts` (none in `darwaza/`); Y-T01b helpers, fixtures, `guard.ts` and root `tsconfig.json` by 10:00 | 2.3, 2.7, 2.8, 10.1 |
 | Log group names `/aws/lambda/<stack>-<LogicalId>` through `LoggingConfig.LogGroup`; function names stay generated | 7.1 |
 | `scripts/guard.ts`: declarations, messages, the Windows `sam` rule | 7.4 |
 | The one test phone number `+91 98765 43210`; no other phone number anywhere | 0 |
@@ -4617,8 +4692,8 @@ Every "DECIDED HERE" closes an open choice; change one only by a `contract:` PR 
 | `standInDomain` choices; letter runs outside 3 to 8 and digits; claims include "domain differs"; 20 attempts, then `[DROPPED]` | 4.4 (A-T03a, A-T03b) |
 | The `NAME_PARTS` anti-match: a picked entry equal to the run itself moves to index `(i + 1)` (FK11) | 4.4 step 4 (A-T03b) |
 | `fakeCapsule` passes `raw.logs` through unchanged; Y-T11b scrubs the capsule's log lines with scrubber tokens (TM13) | 4.2 `powertools.ts`, 4.4 step 8 |
-| Lint options: `no-unused-vars` with `args` and `caughtErrors` set to `none` and `ignoreRestSiblings` set to `true`; `require-await` off; `no-misused-promises` with `checksVoidReturn.attributes` set to `false`; `no-console` off in `packages/replay/src/silence.ts`, `test/silence.test.ts` and `test/run-replay.test.ts` | 2.4 |
-| Test files of `@btm/darwaza-api` may import `@btm/replay`; its `src` never does | 1.5 |
+| Lint options: `no-unused-vars` with `args` and `caughtErrors` set to `none` and `ignoreRestSiblings` set to `true`; `require-await` off; `no-misused-promises` with `checksVoidReturn.attributes` set to `false`; `no-console` off in `packages/replay/src/silence.ts`, `test/silence.test.ts` and `test/run-replay.test.ts`; ESLint ignores `darwaza/**` (Darwaza lints itself in its own repo) | 2.4 |
+| Test files of `@btm/darwaza-btm` (`apps/darwaza-btm/test/**`) may import `@btm/replay`; its `src` never does | 1.5 |
 | `refake` in A-T03c; A-T08 before A-T07; ticket page v0 in B-T08; the pin script in B-T21c, with no option beyond `--stack` | 10.1 rule 7, 10.2 notes, 6.2 rule 3 |
 | `add-decimals` uses the digits without `,` and spaces; rows keyed by (`flip`, `casing`, `param`) | 4.5 (A-T16b, A-T19) |
 | AnalyzeFn files `format.ts` and `route.ts`; `AnalyzeOptions.zone` | 4.9, 4.5 |
@@ -4626,16 +4701,16 @@ Every "DECIDED HERE" closes an open choice; change one only by a `contract:` PR 
 | `NBSP_CHARS` and `ZERO_WIDTH_CHARS` written with `\u` escapes | 3.12 |
 | Pending-capsule signature `HTTP_<2xx status> @ unknown` when the expectation held | 4.2 `pending.ts` |
 | Root `.npmrc` with `ignore-scripts` set to `true`; `.claude/` and `.idea/` git-ignored | 1.2 |
-| CI is exactly two jobs, `check` and `guard`, with the settings of REPO-SETUP 3.6; no Playwright CI job | 2.9 |
+| CI is exactly two jobs, `check` and `guard`, with the settings of REPO-SETUP 3.6; no Playwright CI job; the `check` job's `actions/checkout@v6` step has `submodules: true` (with `persist-credentials: false`), so `npm ci` finds the two Darwaza workspaces | 2.9 |
 | The AGENTS R36 carve-out for the dummy replay values in three files | 4.8, 7.4 |
-| Merge orders: Y-T12 before A-T16a (`btm-options.ts`, BO1); A-T18 before Y-T14 (`router.ts`) | 1.4 |
+| Merge order: Y-T12 before A-T16a (`apps/darwaza-btm/src/btm-options.ts`, BO1). There is no router merge order: no BTM card edits a router | 1.4 |
 
 Marked **UNVERIFIED** (check on the day; if wrong, tell Yuvraj and follow the fallback):
 1. The Nova Micro inference profile id `apac.amazon.nova-micro-v1:0`. Fallback: the id Sachin recorded in plan §9 item 17, else `global.amazon.nova-2-lite-v1:0`.
-2. Node type stripping through `node_modules/@btm/*` symlinks (2.5). Fallback: `tsx`.
+2. Node type stripping through `node_modules/@btm/*` and `node_modules/@darwaza/*` symlinks (2.5; the `@darwaza/*` ones point into `darwaza/apps/*/src`). Fallback: `tsx`.
 3. Whether Lambda's Node runtime routes `console.*` around `process.stdout` (`silenceLogs` patches both, 4.3).
 4. Powertools 2.37.0 `LogFormatter` method names and import paths (4.2 `powertools.ts`). Checked against the 2.37.0 type declarations on Dec 8 (`formatAttributes` abstract, `formatError` concrete, so it takes `override`); check again after the install. Fallback: copy the names from `node_modules/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.d.ts`.
-5. The exact JSON import path of `disposable-email-domains` 1.0.62 (2.2 rule 6).
+5. Settled: Darwaza imports `disposable-email-domains/index.json` with `{ type: 'json' }` (in `darwaza/apps/darwaza-api/src/disposable.ts`). BTM no longer imports this package; it uses `isDisposableDomain` from `@darwaza/api/disposable`.
 6. Whether a `sam deploy` resets a function's reserved concurrency (the kill switch re-checks it, PLAN-Y Y-T10b, rule 5 of the "Y-T10a and Y-T10b" card).
 
 **Open (needs Yuvraj):** none. The former item 1 (who scrubs `raw.logs`) is decided above: `fakeCapsule` passes `raw.logs` through unchanged, and Y-T11b owns the scrubbing, so TM13 runs on Y-T11b's branch and does not wait (4.4 step 8).
@@ -4663,3 +4738,7 @@ Words used only in this file:
 | Slice | One checkpoint's worth of a task, about 100 changed lines (10.4) |
 | DECIDED HERE | A choice this file makes that plan.md left open (10.5) |
 | UNVERIFIED | A fact to check on the day, with a fallback (10.5) |
+| `darwaza/` | The Darwaza demo app as a git submodule, pinned at commit `619c1d8` (tag `pre-event-2026-12-16`). Read-only for every person except Yuvraj and for every AI; an AI may run only `git submodule status` on it |
+| `@darwaza/api`, `@darwaza/web` | Darwaza's two npm workspaces (`darwaza/apps/darwaza-api`, `darwaza/apps/darwaza-web`). Their public exports are listed in `darwaza/docs/SEAMS.md` |
+| `@btm/darwaza-btm` | `apps/darwaza-btm`, the BTM wiring package (`src/handler.ts`, `src/btm-options.ts`, `src/expectations.ts`) |
+| Shell | BTM's `apps/web/src/App.tsx`: `#/ticket/:id` and `#/playground` are BTM pages, and every other hash renders Darwaza's `<App/>` |
