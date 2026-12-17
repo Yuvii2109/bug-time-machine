@@ -6,3 +6,4 @@ export * from './ids.ts';
 export * from './signature.ts';
 export * from './site.ts';
 export * from './ticket.ts';
+export * from './fingerprint.ts';
