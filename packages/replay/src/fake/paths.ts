@@ -1,7 +1,75 @@
 export function getAtPath(root: unknown, path: string): unknown {
-  throw new Error('not implemented');
+  const steps = parsePath(path);
+  let current: unknown = root;
+  for (const step of steps) {
+    if (typeof current !== 'object' || current === null) {
+      return undefined;
+    }
+    current = (current as Record<string, unknown>)[step];
+  }
+  return current;
 }
 
 export function setAtPath<T>(root: T, path: string, value: string): T {
-  throw new Error('not implemented');
+  const copy = structuredClone(root);
+  const steps = parsePath(path);
+  if (steps.length === 0) {
+    return copy;
+  }
+  let current: unknown = copy;
+  for (const step of steps.slice(0, -1)) {
+    if (typeof current !== 'object' || current === null) {
+      return copy;
+    }
+    current = (current as Record<string, unknown>)[step];
+  }
+  const last = steps[steps.length - 1];
+  if (last !== undefined && typeof current === 'object' && current !== null) {
+    (current as Record<string, unknown>)[last] = value;
+  }
+  return copy;
+}
+
+function parsePath(path: string): string[] {
+  const steps: string[] = [];
+  let index = 0;
+  while (index < path.length) {
+    if (index === 0 || path[index - 1] === '.') {
+      const property = /^[A-Za-z_$][A-Za-z0-9_$]*/u.exec(path.slice(index));
+      if (property === null) {
+        return [];
+      }
+      steps.push(property[0]);
+      index += property[0].length;
+      continue;
+    }
+    if (path[index] === '[') {
+      const numeric = /^\[(\d+)\]/u.exec(path.slice(index));
+      if (numeric !== null) {
+        const key = numeric[1];
+        if (key === undefined) {
+          return [];
+        }
+        steps.push(key);
+        index += numeric[0].length;
+        continue;
+      }
+      const quoted = /^\[("(?:[^"\\]|\\.)*")\]/u.exec(path.slice(index));
+      if (quoted !== null) {
+        const encoded = quoted[1];
+        if (encoded === undefined) {
+          return [];
+        }
+        steps.push(JSON.parse(encoded) as string);
+        index += quoted[0].length;
+        continue;
+      }
+    }
+    if (path[index] === '.') {
+      index += 1;
+      continue;
+    }
+    return [];
+  }
+  return steps;
 }
