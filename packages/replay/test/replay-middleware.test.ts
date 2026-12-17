@@ -10,6 +10,7 @@ import {
   replayMiddleware,
   withFakeTable,
 } from '../src/index.ts';
+import type { MiddlewareArgs } from '../src/index.ts';
 
 function readS(): Capsule {
   const text = readFileSync(import.meta.dirname + '/../../../fixtures/capsules/hero.sample.json', 'utf8');
@@ -87,7 +88,7 @@ test('MW6', async () => {
   const middleware = mw();
   const args = { input: { TableName: 'btm-a-app' } };
   let calls = 0;
-  const next = async (received: typeof args) => { calls += 1; return { output: received.input }; };
+  const next = async (received: MiddlewareArgs) => { calls += 1; return { output: received.input }; };
   assert.deepEqual(await middleware(next, { commandName: 'GetItemCommand' })(args), { output: args.input });
   assert.equal(calls, 1);
 });

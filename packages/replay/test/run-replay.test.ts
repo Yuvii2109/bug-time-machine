@@ -32,6 +32,12 @@ function withoutMs(outcome: ReplayOutcome): Omit<ReplayOutcome, 'ms'> {
   return rest;
 }
 
+function failureFields(outcome: ReplayOutcome): Extract<ReplayOutcome, { kind: 'failure' }> {
+  assert.equal(outcome.kind, 'failure');
+  if (outcome.kind !== 'failure') throw new Error('expected failure');
+  return outcome;
+}
+
 test('RR1', async () => {
   const { event, block } = inputs();
   const outcome = await runReplay(target, event, block);
@@ -87,7 +93,8 @@ test('L5', () => assert.equal(formatReplayLine({ kind: 'unsupported', op: 'Query
 test('RX1', async () => {
   const { event, block } = inputs();
   const outcome = await runReplay({ app: () => Promise.resolve(jsonResult(200, { ok: true })), btmOptions: { ...HERO_OPTIONS, expectations: { 'POST /api/app/signin': { id: 'test-rule', text: 'Test rule', holds: () => false } } } }, event, block);
-  assert.deepEqual({ kind: outcome.kind, signature: outcome.signature, statusCode: outcome.statusCode }, { kind: 'failure', signature: 'EXPECTATION_FAILED/test-rule @ unknown', statusCode: 200 });
+  const failure = failureFields(outcome);
+  assert.deepEqual({ kind: failure.kind, signature: failure.signature, statusCode: failure.statusCode }, { kind: 'failure', signature: 'EXPECTATION_FAILED/test-rule @ unknown', statusCode: 200 });
 });
 
 test('RX2', async () => {
@@ -103,7 +110,8 @@ test('RX2', async () => {
 test('RX3', async () => {
   const { event, block } = inputs();
   const outcome = await runReplay({ app: () => Promise.resolve(jsonResult(502, { message: 'x' })), btmOptions: HERO_OPTIONS }, event, block);
-  assert.deepEqual({ kind: outcome.kind, signature: outcome.signature, statusCode: outcome.statusCode }, { kind: 'failure', signature: 'HTTP_502 @ unknown', statusCode: 502 });
+  const failure = failureFields(outcome);
+  assert.deepEqual({ kind: failure.kind, signature: failure.signature, statusCode: failure.statusCode }, { kind: 'failure', signature: 'HTTP_502 @ unknown', statusCode: 502 });
 });
 
 test('RX4', async () => {
