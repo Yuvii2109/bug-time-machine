@@ -15,7 +15,7 @@
     "node": ">=24.12.0 <25"
   },
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",
     "check": "npm run typecheck && npm run lint && npm test",
