@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Episode, RequestStep, TraceId } from '@btm/shared';
-import { installFetchWrapper, requestStepOf, routeTemplateOf, shouldTrace } from '../src/fetch-wrapper.ts';
+import { installFetchWrapper, requestStepOf, routeTemplateOf, shouldNotify, shouldTrace } from '../src/fetch-wrapper.ts';
 import type { FetchHost, WrapOptions } from '../src/fetch-wrapper.ts';
 
 const TRACEPARENT_RE = /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/;
@@ -142,3 +142,7 @@ test('FW14', async () => {
   assert.equal(calls[0]?.init, undefined);
   assert.deepEqual(O.seen, []);
 });
+
+test('TR4', () => assert.equal(shouldNotify(null, 0), true));
+test('TR5', () => assert.equal(shouldNotify(1000, 10999), false));
+test('TR6', () => assert.equal(shouldNotify(1000, 11000), true));

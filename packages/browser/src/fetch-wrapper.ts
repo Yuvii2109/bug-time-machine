@@ -82,3 +82,11 @@ export function installFetchWrapper(host: FetchHost, options: WrapOptions): void
     );
   };
 }
+
+export function shouldNotify(lastNotifiedAt: number | null, now: number): boolean {
+  throw new Error('not implemented');
+}
+
+export function flagCodeOf(status: number, bodyText: string): string | null {
+  throw new Error('not implemented');
+}
