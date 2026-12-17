@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { ERROR_MESSAGES, HEADER_REF, HEADER_STATUS } from '@btm/shared';
+import { EPISODE_MAX_BYTES, ERROR_MESSAGES, HEADER_CACHE, HEADER_REF, HEADER_STATUS, TRACE_ID_RE } from '@btm/shared';
 import type { ApiCrash, CauseReport, Episode, JsonValue, Ticket } from '@btm/shared';
 
 export interface MockFixtures { ticket: Ticket; report: CauseReport; episode: Episode }
@@ -15,6 +15,8 @@ type ErrorCode = keyof typeof ERROR_MESSAGES;
 
 const JSON_TYPE = 'application/json; charset=utf-8';
 const CRASH: ApiCrash = { message: 'Something went wrong', ref: HERO_REF };
+const TICKET_PATH_RE = /^\/api\/btm\/tickets\/([^/]*)$/;
+const ANALYZE_PATH_RE = /^\/api\/btm\/tickets\/([^/]*)\/analyze$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -47,7 +49,57 @@ export function createMockState(fixtures: MockFixtures): MockState {
   return { deleted: false, analysed: false, episode: fixtures.episode };
 }
 
+// Fixture objects are typed interfaces; they are JSON data (CONTRACTS 8.2 to 8.4).
+function asJson(value: object): JsonValue {
+  return value as unknown as JsonValue;
+}
+
+function postEpisode(state: MockState, body: string): MockReply {
+  if (new TextEncoder().encode(body).length > EPISODE_MAX_BYTES) return errorReply(413, 'TOO_LARGE');
+  const parsed = parseJson(body);
+  if (parsed === undefined) return errorReply(400, 'BAD_JSON');
+  if (!isRecord(parsed) || parsed.v !== 1 || typeof parsed.traceId !== 'string' || !TRACE_ID_RE.test(parsed.traceId)) {
+    return errorReply(400, 'BAD_EPISODE');
+  }
+  if (parsed.traceId !== HERO_REF || state.deleted) return errorReply(404, 'NO_SUCH_TICKET');
+  state.episode = parsed as unknown as Episode;
+  return reply(201, { ok: true, ticket: parsed.traceId });
+}
+
+function getTicket(state: MockState, fixtures: MockFixtures, id: string): MockReply {
+  if (!TRACE_ID_RE.test(id)) return errorReply(400, 'BAD_ID');
+  if (id !== HERO_REF || state.deleted) return errorReply(404, 'NO_SUCH_TICKET');
+  return reply(200, asJson({ ...fixtures.ticket, episode: state.episode, analysis: state.analysed ? fixtures.report : null }));
+}
+
+function deleteTicket(state: MockState, id: string): MockReply {
+  if (!TRACE_ID_RE.test(id)) return errorReply(400, 'BAD_ID');
+  if (id === HERO_REF && !state.deleted) {
+    state.deleted = true;
+    return reply(200, { deleted: 3 });
+  }
+  return reply(200, { deleted: 0 });
+}
+
+function analyzeTicket(state: MockState, fixtures: MockFixtures, id: string): MockReply {
+  if (!TRACE_ID_RE.test(id)) return errorReply(400, 'BAD_ID');
+  if (id !== HERO_REF || state.deleted) return errorReply(404, 'NO_SUCH_TICKET');
+  if (!state.analysed) {
+    state.analysed = true;
+    return reply(200, asJson(fixtures.report), { [HEADER_CACHE]: 'miss' }, 1500);
+  }
+  return reply(200, asJson(fixtures.report), { [HEADER_CACHE]: 'hit' });
+}
+
+// Answers /api/btm/* only; /api/app/* is forwarded by server.ts and falls through to 404 here.
 export function mockAnswer(state: MockState, fixtures: MockFixtures, req: MockRequest, nowEpochMs: number): MockReply {
+  const { method, path } = req;
+  if (method === 'POST' && path === '/api/btm/episodes') return postEpisode(state, req.body);
+  const ticketId = TICKET_PATH_RE.exec(path)?.[1];
+  if (ticketId !== undefined && method === 'GET') return getTicket(state, fixtures, ticketId);
+  if (ticketId !== undefined && method === 'DELETE') return deleteTicket(state, ticketId);
+  const analyzeId = ANALYZE_PATH_RE.exec(path)?.[1];
+  if (analyzeId !== undefined && method === 'POST') return analyzeTicket(state, fixtures, analyzeId);
   return errorReply(404, 'NOT_FOUND');
 }
 
