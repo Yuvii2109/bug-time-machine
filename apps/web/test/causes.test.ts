@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { CauseReport } from '@btm/shared';
+import type { BedrockWording, CauseReport } from '@btm/shared';
 import {
+  bedrockChipText,
+  bedrockInputText,
   causeRowsForDisplay,
   controlLine,
   failedHeader,
@@ -12,6 +14,7 @@ import {
   labelled,
   replaysLine,
   shaNote,
+  showWording,
 } from '../src/ticket/causes.ts';
 import type { CauseDisplayRow } from '../src/ticket/causes.ts';
 
@@ -168,4 +171,44 @@ test('CV14', () => {
     labelled('Shadow probe', R.probeLine),
     'Shadow probe: At crash time we checked 2 spellings: as typed (not found), lowercase (found).',
   );
+});
+
+test('BC1', () => {
+  const R = loadSampleReport();
+  assert.equal(showWording(R), true);
+});
+
+test('BC2', () => {
+  const R = loadSampleReport();
+  const W = R.wording as BedrockWording;
+  assert.equal(showWording({ ...R, wording: null }), false);
+  assert.equal(
+    showWording({
+      ...R,
+      wording: { ...W, accepted: false, rejectedBecause: 'number 12 is not in the table', shown: R.sentence },
+    }),
+    false,
+  );
+  assert.equal(
+    showWording({
+      ...R,
+      wording: { ...W, reply: null, accepted: false, rejectedBecause: 'timeout after 4000 ms', shown: R.sentence },
+    }),
+    false,
+  );
+});
+
+test('BC3', () => {
+  const R = loadSampleReport();
+  assert.equal(bedrockChipText(R), 'Worded by Amazon Bedrock · checked against 123 replays');
+});
+
+test('BC4', () => {
+  const R = loadSampleReport();
+  assert.deepEqual(bedrockInputText(R)?.split('\n').slice(0, 3), [
+    '{',
+    '  "field": "email",',
+    '  "verdict": "reproduced",',
+  ]);
+  assert.equal(bedrockInputText({ ...R, wording: null }), null);
 });
