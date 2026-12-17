@@ -1,0 +1,45 @@
+{
+  "name": "bug-time-machine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "services/*",
+    "tools/*",
+    "darwaza/apps/darwaza-api",
+    "darwaza/apps/darwaza-web"
+  ],
+  "engines": {
+    "node": ">=24.12.0 <25"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "npm run test --workspaces --if-present",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "dev": "npm run dev -w @btm/web",
+    "mock": "npm run mock -w @btm/web",
+    "deploy": "node scripts/deploy.ts",
+    "deploy-web": "node scripts/deploy-web.ts",
+    "btm": "node tools/cli/src/main.ts",
+    "causes": "node services/analyze/src/local.ts",
+    "kill-switch": "node scripts/kill-switch.ts",
+    "canary": "node scripts/canary.ts",
+    "seed": "node scripts/seed.ts",
+    "pin": "node scripts/pin-playground.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "fast-check": "4.11.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "overrides": {
+    "@aws-sdk/util-dynamodb": "3.996.9"
+  }
+}

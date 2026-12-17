@@ -1,0 +1,15 @@
+node_modules/
+.aws-sam/
+dist/
+apps/web/dist/
+.btm/
+events/*.json
+.env.local
+*.log
+coverage/
+test-results/
+playwright-report/
+.DS_Store
+.vscode/
+.claude/
+.idea/
