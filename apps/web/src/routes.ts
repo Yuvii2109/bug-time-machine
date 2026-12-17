@@ -18,6 +18,22 @@ export const WEB_ROUTE_PATHS: readonly string[] = [...DARWAZA_ROUTE_PATHS, '/tic
 
 export interface RouteMatch { route: WebRoute; params: Record<string, string> }
 
+// Segments must match one to one; a ':name' segment matches any non-empty segment, kept as is (not decoded).
 export function matchWebRoute(hashPath: string): RouteMatch | null {
-  throw new Error('not implemented');
+  const segments = hashPath.split('/');
+  for (const route of WEB_ROUTES) {
+    const template = route.path.split('/');
+    if (template.length !== segments.length) continue;
+    const params: Record<string, string> = {};
+    const matches = template.every((part, i) => {
+      const segment = segments[i] ?? '';
+      if (part.startsWith(':')) {
+        params[part.slice(1)] = segment;
+        return segment !== '';
+      }
+      return part === segment;
+    });
+    if (matches) return { route, params };
+  }
+  return null;
 }
