@@ -29,18 +29,18 @@ export const HEADER_USER = 'x-darwaza-user';      // request: Darwaza session (o
 export const HEADER_TRACEPARENT = 'traceparent';
 export const DEFAULT_ALLOWED_HEADERS = ['content-type', 'traceparent'] as const;
 export const DROPPED = '[DROPPED]';
-export const SESSION_STORAGE_KEY = 'darwaza.userId';
+export const SESSION_STORAGE_KEY = 'darwaza.userId';   // Darwaza's own key (same value as @darwaza/api/constants). BTM web code does not read or write sessionStorage for it: use getUserId / setUserId / clearUserId from '@darwaza/web/session'
 
 // ---------- regexes ----------
 export const TRACE_ID_RE = /^[0-9a-f]{32}$/;
 export const SPAN_ID_RE = /^[0-9a-f]{16}$/;
 export const TRACEPARENT_RE = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/;   // and neither id all zeros
 export const SIGNATURE_RE = /^(\S+) @ (?:unknown|(.+?), (\S+):(\d+))$/;  // groups: code, fn, path, line
-export const FLAG_CODE_RE = /^[A-Z][A-Z0-9_]{0,39}$/;          // btm.flag(code)
+export const FLAG_CODE_RE = /^[A-Z][A-Z0-9_]{0,39}$/;          // btm.flag(code) and autoFlag codes
 export const STACK_FRAME_RE = /^\s*at (?:(.*?) \()?(?:file:\/\/)?(.+?):(\d+):(\d+)\)?$/;  // groups: fn, file, line, column
 /** Repo-relative path prefixes that siteFromStack skips by default (BTM's own code, not the app's). */
 export const APP_SKIP_PREFIXES = ['packages/shared/src/', 'packages/node/src/', 'packages/replay/src/',
-  'packages/causes/src/', 'services/', 'tools/cli/src/', 'apps/darwaza-btm/src/'] as const;
+  'packages/causes/src/', 'services/', 'tools/cli/src/', 'apps/darwaza-btm/src/', 'apps/darwaza-api/src/errors.ts'] as const;
 export const KEY_ATTRIBUTES = ['pk', 'sk'] as const;           // the key of every DynamoDB table in this project
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;          // tested on NFC + trim of the value
 export const KEY_PREFIX_RE = /^[A-Z][A-Z0-9_]*#/;               // composite key prefix, e.g. "ACCT#"
@@ -94,7 +94,7 @@ export const VERDICT_TEXT = {
 
 // ---------- error codes and their exact messages (section 5.4). Every 4xx body is { code, message: ERROR_MESSAGES[code] } ----------
 export const ERROR_MESSAGES = {
-  // Darwaza (AppFn)
+  // Darwaza (AppFn): the same 15 codes and texts as ERROR_MESSAGES in darwaza/apps/darwaza-api/src/constants.ts
   BAD_JSON: 'The request body is not valid JSON',
   BAD_EMAIL: 'Enter a valid email address',
   BAD_NAME: 'Enter your name (1 to 60 characters)',
@@ -109,18 +109,18 @@ export const ERROR_MESSAGES = {
   BAD_ID: 'That id is not valid',
   NO_SUCH_PASS: 'No such guest pass',
   NOT_FOUND: 'No such route',
+  TOO_LARGE: 'The request body is too large',            // Darwaza: body over 2,048 bytes (413); BTM's readJsonBody uses it too
+  // BTM (withTimeMachine and runReplay; BtmApiFn; AnalyzeFn)
   REPLAY_NOT_ALLOWED: 'Replay is not allowed on this function',
-  // BTM (BtmApiFn, AnalyzeFn)
   BAD_EPISODE: 'The episode does not match the contract',
-  TOO_LARGE: 'The request body is too large',
   NO_SUCH_TICKET: 'No such ticket. It may have been deleted.',
   DEMO_QUOTA: 'Demo quota reached, try tomorrow',
   NOT_REPORTABLE: 'Nothing to report for this page yet',
 } as const;
 export type ErrorCode = keyof typeof ERROR_MESSAGES;
 
-// ---------- the repo (Y sets the real slug on Dec 17 in Y-T01a) ----------
-export const GITHUB_REPO = 'Yuvii2109/darwaza';            // "<org>/<repo>", used by permalink() and issueUrl()
+// ---------- the app's source repo: Darwaza, mounted in the BTM repo as the submodule darwaza/ (Y-T01a types 'Yuvii2109/darwaza' here) ----------
+export const GITHUB_REPO = 'Yuvii2109/darwaza';            // "<owner>/<name>" of the APP's repo (not the BTM repo), used by permalink() and issueUrl()
 
 // ---------- Darwaza demo constants ----------
 export const SOCIETY_TZ_DEFAULT = 'Asia/Kolkata';

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appErrorResult, crashResult, readJsonBody } from '../src/http.ts';
-import { AppError } from '../src/errors.ts';
+import { AppError, isAppError } from '../src/errors.ts';
 import type { HttpApiEvent } from '../src/types.ts';
 
 function eventWithBody(body: string | undefined): HttpApiEvent {
@@ -59,14 +59,14 @@ test('H4 readJsonBody parses a small JSON body', () => {
 
 test('H5 readJsonBody with bad JSON throws BAD_JSON 400', () => {
   const err = thrown(() => readJsonBody(eventWithBody('{bad'), 2048));
-  assert.equal(err instanceof AppError, true);
+  assert.equal(isAppError(err), true);
   assert.equal((err as AppError).code, 'BAD_JSON');
   assert.equal((err as AppError).status, 400);
 });
 
 test('H6 readJsonBody over maxBytes throws TOO_LARGE 413', () => {
   const err = thrown(() => readJsonBody(eventWithBody('a'.repeat(2049)), 2048));
-  assert.equal(err instanceof AppError, true);
+  assert.equal(isAppError(err), true);
   assert.equal((err as AppError).code, 'TOO_LARGE');
   assert.equal((err as AppError).status, 413);
 });
