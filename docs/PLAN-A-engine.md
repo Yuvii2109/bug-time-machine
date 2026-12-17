@@ -1,7 +1,11 @@
 # Engine implementation plan
 > For the AI assistant: read AGENTS.md first, then docs/CONTRACTS.md section 0 and only the sections the task's prompt names. Do one task at a time. Write the tests from the task's table first, run them and see them fail, then implement, then run the Done-when commands and paste their output into the PR description.
 
-**Owner and machine:** Sachin (A, Mac). Branch prefix `a/`. Own dev stack `btm-a`. Sachin also deploys `btm-live` and `btm-fixed` (AGENTS R32) and owns the AWS account (daily billing check, START-HERE section 12). Teammates: Yuvraj (Y, Mac, `@Yuvii2109`), offline all of Friday; Samarth (B, Windows, `@Samarth-254`). Sachin is `@Sachin78278`.
+> **Schedule note (Yuvraj's decision, Dec 17):** work started at about 16:00 IST on Thu Dec 17, not at 08:00. The clock times in this file now show only the order and size of the work. Do your cards in order. A time-based trigger or fallback ("if X is not merged by HH:MM", "at 09:30 do Y", "post at 09:00") does not fire on the clock: ask Yuvraj in the team chat instead. Event-based steps ("when Y-T01a is merged, do Z") still apply.
+>
+> **Merging (REPO-SETUP 6.7):** only Yuvraj can merge a PR into `main`. Wherever this file says that you merge a PR, Yuvraj merges it. You still open the PR, ask for the approval and post the link.
+
+**Owner and machine:** Sachin (A, Mac). Branch prefix `a/`. Own dev stack `btm-a`. Sachin also deploys `btm-live` and `btm-fixed` (AGENTS R32) and owns the AWS account (daily billing check, START-HERE section 12). Teammates: Yuvraj (Y, Mac, `@Yuvii2109`), at his day job on Friday and offline most of that day (he merges PRs in the evening or on a break); Samarth (B, Windows, `@Samarth-254`). Sachin is `@Sachin78278`.
 
 **Goal:** Turn one failed request into a capsule of stand-ins, replay it in memory with the same result every time, and explain the cause with counted replays ("64/64"), served by AnalyzeFn on the live URL.
 
@@ -10,7 +14,7 @@
 - `packages/causes/**`: variants, flips, runner, rules, sentences, Bedrock wording, the checker (from A-T04a).
 - `services/analyze/**`: AnalyzeFn (`handler.ts`, `route.ts`, `store.ts`, `format.ts`) and `npm run causes` (`local.ts`) (from A-T06; CONTRACTS 4.9).
 - `packages/shared/src/site.ts` (real body, A-T10) and `packages/shared/src/permalink.ts` (A-T12), with their tests in `packages/shared/test/`.
-- Saturday: `apps/darwaza-api/src/dues/pay.ts`, `src/guests/preapprove.ts`, `src/expectations.ts`, and their tests in `apps/darwaza-api/test/`.
+- Saturday: `apps/darwaza-btm/src/expectations.ts` (created in A-T16a, extended in A-T18) and its tests in `apps/darwaza-btm/test/`: `expectations.test.ts`, `pay.test.ts` and `preapprove.test.ts` (your files in `.github/CODEOWNERS`). payDues (bug #2, `darwaza/apps/darwaza-api/src/dues/pay.ts` line 17) and preapproveGuest (bug #3, `darwaza/apps/darwaza-api/src/guests/preapprove.ts` line 21) are already built in Darwaza. You never edit them.
 - `fixtures/reports/hero.json` (regenerated in A-T07).
 - README sections on Sunday: Known limits, Architecture, Privacy design, How "possible causes" works, Cost, Teardown.
 - Non-code jobs: the `btm-live` and `btm-fixed` deploys, the Finch smoke test, the #3 night capture, the Sunday canary run, your video takes and voice lines, the daily billing check.
@@ -18,10 +22,10 @@
 **What you must not touch:**
 - Anything outside the list above, except the planned cross-owner edits of CONTRACTS 1.4, each exactly as listed there:
   - `packages/shared/src/index.ts`: one `export * from './permalink.ts';` line (A-T12);
-  - `apps/darwaza-api/src/router.ts`: two lines each in A-T16a and A-T18 (the import of its handler and its route line);
-  - `apps/darwaza-api/src/btm-options.ts`: the `expectations` field and its import line only (A-T16a; A-T18 does not touch it). `keepRecent` belongs to Y-T13 (CONTRACTS 4.9); you never touch it;
-  - `apps/darwaza-api/test/options.test.ts`: only the `expectations` value inside BO1's expected object and the import of its rule (A-T16a, A-T18; CONTRACTS 1.4);
-  - `apps/darwaza-api/src/auth/signin.ts`: only on the branch `demo/fixed`, which is never merged.
+  - (Deleted: no router edit. Darwaza's router, `darwaza/apps/darwaza-api/src/router.ts`, already maps all six route keys, including `POST /api/app/dues/pay` and `POST /api/app/guests/preapprove`. Neither A-T16a nor A-T18 edits any router file.)
+  - `apps/darwaza-btm/src/btm-options.ts`: the `expectations` field and its import line only (A-T16a; A-T18 does not touch it). The import stays `./expectations.ts`, because `expectations.ts` is in the same package (`apps/darwaza-btm/src/expectations.ts`). `keepRecent` belongs to Y-T13 (CONTRACTS 4.9); you never touch it;
+  - `apps/darwaza-btm/test/options.test.ts`: only the `expectations` value inside BO1's expected object and the import of its rule (A-T16a, A-T18; CONTRACTS 1.4);
+  - nothing in Darwaza, on any branch. `demo/fixed` is a branch of the Darwaza repo (`github.com/Yuvii2109/darwaza`), not of the BTM repo. Yuvraj creates it by hand on Thursday evening (a one-line change to line 10 of `apps/darwaza-api/src/auth/signin.ts`), tags it `demo-fixed-2026-12-17` and never merges it. A-T14b only clones it.
 - Every path that the `guard` check protects, as REPO-SETUP 3.7 "Protected paths" lists them (exact and case-sensitive; a path ending in `/` means anything under it):
   - folders, at any depth: `.github/`, `.agents/`, `.agent/` (Antigravity; `.agent/` is the legacy name), `.claude/`, `.vscode/`, `.gemini/`, `.cursor/`;
   - file names, at any depth: `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `.mcp.json`, `.npmrc`;
@@ -29,9 +33,12 @@
   - scripts: `scripts/guard.ts`, `scripts/deploy.ts`, `scripts/kill-switch.ts`, `scripts/canary.ts`, `scripts/seed.ts`;
   - contract code: `packages/shared/src/types.ts`, `packages/shared/src/constants.ts`;
   - everything under `docs/`, except `docs/bug-provenance.md`, `docs/architecture.drawio`, `docs/architecture.png`, `docs/img/`, `docs/DEPLOY.md` and `docs/RECOVERY.md`;
-  - any workspace `package.json` that step 4 flags (REPO-SETUP 3.7 step 4: a new install script).
+  - any workspace `package.json` that step 4 flags (REPO-SETUP 3.7 step 4: a new install script);
+  - Darwaza: `darwaza` (the submodule entry itself), anything under `darwaza/`, and the root file `.gitmodules`;
+  - root folders `apps/darwaza-api/` and `apps/darwaza-web/` (they must not exist in this repo; BTM's Darwaza wiring is `apps/darwaza-btm/`).
+- the Darwaza submodule: `darwaza/` (anything under it) and the root file `.gitmodules`. They are read-only for you, your AI and every teammate. The AI may run `git submodule status` and no other `git submodule` command. Nobody edits, installs, builds or commits inside `darwaza/`. If `git status`, `git diff` or a `git add` line ever lists `darwaza` or `.gitmodules`, stop and tell Yuvraj.
 
-  A PR that touches one of these needs Yuvraj's approval, so on Friday it waits until Saturday.
+  A PR of yours that touches a protected path fails `guard`: only Yuvraj's own PRs may change these paths. Stop and ask Yuvraj before you change one.
 - `template.yaml` and `scripts/` belong to Yuvraj (Samarth owns the CDN block and two scripts). You run the scripts; you never edit them.
 
 **Depends on** (CONTRACTS 10.3; "lands" means merged into `main`, IST):
@@ -45,7 +52,7 @@
 | `fingerprint`, `fingerprintsMatch` | B-T01a | Thu 11:00 | A-T03b (FK5), A-T04a (as-reported label) |
 | `describeShort` | B-T01b | Thu 12:00 | A-T04a (as-reported label) |
 | `safeHandler`, `writeLogLine` | Y-T04a | Thu 12:15 | A-T06 |
-| Darwaza `app`, `btmOptions`, `signIn` with its `throw` on line 14 | Y-T05a | Thu 15:15 | A-T06, A-T07 |
+| `apps/darwaza-btm/src/handler.ts` (the AppFn entry: wraps `app` from `@darwaza/api` with `withTimeMachine`) and `btmOptions` from `apps/darwaza-btm/src/btm-options.ts` | Y-T05a | Thu 15:15 | A-T06, A-T07 |
 | `takeDailySlot`, `btmDocumentClient`, `capItemOf` | Y-T06a | Thu 17:00 | A-T09a, A-T09b |
 | `ticketFromItems` | B-T06a | Thu 18:30 | A-T09a |
 | `fixtures/capsules/hero.json` (real export) | Y-T08 | Thu 21:00 | A-T07 |
@@ -56,12 +63,16 @@
 | CLI `npm run btm -- replay` | B-T14 | Fri 19:45 | A-T13b |
 | ControlFn, alarms and log data protection in `template.yaml` | Y-T10a | Sat 10:00 | A-T14b (the `btm-live` deploy from `main` for Yuvraj's LV1 to LV7) |
 | `scripts/canary.ts`, `scripts/kill-switch.ts` | Y-T10b | Sat 10:45 | A-T23, A-T28 |
-| Scene facts, disposable check, `captureCodes` and `valueLists` in `btm-options.ts` | Y-T12 | Sat 13:30 | A-T15 (end-to-end check), A-T16a (merges after it) |
+| Scene facts, `captureCodes` and `valueLists` in `apps/darwaza-btm/src/btm-options.ts` | Y-T12 | Sat 13:30 | A-T15 (end-to-end check), A-T16a (merges after it) |
 | Pending capsules, reports route, `keepRecent` | Y-T13 | Sat 15:45 | A-T16b end-to-end, A-T19 S2 check, A-T22 |
-| `getMe`, `npm run seed` | Y-T14 | Sat 17:00 | A-T20 end-to-end |
-| `getGuestPass` | Y-T15 | Sat 18:00 | A-T21 end-to-end |
+| `npm run seed` (BTM `scripts/seed.ts`, which imports `SEED_ITEMS` from `@darwaza/api/seed`) | Y-T14 (shrunk to the seed script) | Sat 17:00 | A-T20 end-to-end |
 | Playground route | B-T21a | Sat 16:15 | A-T26 (JP5) |
 | Pin script (`npm run pin`) | B-T21c | Sat 21:40 (20:30 if B-T22b is cut) | A-T22 (Samarth pins the night #3 ticket) |
+
+Darwaza itself is pre-built and has been in `darwaza/` since BOOT: `app`, `signIn` with its `throw` on line 14 of `darwaza/apps/darwaza-api/src/auth/signin.ts`, and the other five route functions. Nothing waits for it.
+- The disposable-email check (bug #6) is already in Darwaza's signUp (`darwaza/apps/darwaza-api/src/auth/signup.ts` line 17).
+- getMe (bug #4) is already in Darwaza (`darwaza/apps/darwaza-api/src/me.ts`, line 23). A-T20 waits only for the seed.
+- (Deleted row: `getGuestPass`, Y-T15. getGuestPass (bug #5) is already in Darwaza (`darwaza/apps/darwaza-api/src/guests/pass.ts`, `btoa` on line 24), so A-T21's end-to-end check waits for nothing from Y-T15.)
 
 Others wait for you:
 - `FakeTable` (A-T01a, PR by Thu 10:05, merged by 11:10) and `runReplay`, `attachReplay` (A-T01b, PR by Thu 11:15, merged by **12:15** for Yuvraj's Y-T04b `instrumentDynamo`).
@@ -80,7 +91,7 @@ Others wait for you:
 - **S2, Sat 18:00.** Keep only bugs whose tables are correct. Your check: the #2 rows of A-T16b and the #3 clock finding of A-T19 match their tables exactly on `btm-a`; anything else is removed from the UI by Samarth.
 
 ## Global constraints
-- No project code before Thu Dec 17 08:00 IST. Before that, only the setup and learning items of "Before Dec 17".
+- No project code before Thu Dec 17 08:00 IST. Before that, only the setup and learning items of "Before Dec 17". Exception: Darwaza (the demo app in `darwaza/`) was built Dec 9–16 by Yuvraj with Claude Code in its own repo (`github.com/Yuvii2109/darwaza`, tag `pre-event-2026-12-16`). It is mounted read-only as a git submodule. All BTM code and every integration line are written Dec 17–20. `demo/fixed` is made at the event.
 - Versions are exact: Node 24.12.0 or later 24.x, TypeScript 6.0.3, typescript-eslint 8.74.0, esbuild 0.28.2, fast-check 4.11.x, AWS SDK v3 3.1185.0, SAM CLI 1.174.x, AWS CLI v2 2.32 or later, Finch 1.19 (CONTRACTS 2.1).
 - Add no other dependency. Only the packages in CONTRACTS 2.8 (AGENTS R5, R39).
 - Tests use `node:test`, `node:assert/strict` and `fast-check` only, copied from this card's tables exactly (R4, R14, R15).
@@ -88,14 +99,14 @@ Others wait for you:
 - Privacy: `@example.com` or `@example.org` addresses and made-up names only; the plan's fictional `Tanvi.Rathod@Outlook.com` only where CONTRACTS already uses it (FK6). Never log or return a raw value (R6, R16, R17).
 - Zero rupees: plan §13.6 rules apply word for word (START-HERE 12). Bedrock means Amazon Nova only (R34, R35).
 - The AI runs no `aws`, `sam`, `deploy`, `deploy-web`, `canary`, `kill-switch`, `seed` or `pin` command; Sachin runs them (R9, R31). AWS profile `btm` only (R36).
-- The AI never runs any of these (AGENTS R28): `git add`, `git commit`, `git push`, `git pull`, `git fetch`, `git switch`, `git checkout`, `git merge`, `git rebase`, `git reset`, `git tag`, `git config`, `git -c`; `gh` (any subcommand); `curl`, `wget`, `Invoke-WebRequest`, `npm install`, `npm ci`, `npm publish`, `npx`, `aws`, `sam`; or any other network, account or AWS command. You run all of those. The AI may run only read-only git (`git status`, `git diff`, `git log`, `git show`, `git grep`, `git ls-files`), `npm run <script>` and `npm test` for scripts already in `package.json` (never the AWS scripts of the rule above, and never a script that keeps running, such as `dev`, `mock`, `watch` or `serve`: you run those in a second terminal; the AI never runs them), and read-only `grep`. Every `curl`, `aws` and `sam` command in this file is yours: you run it, not the AI.
+- The AI never runs any of these (AGENTS R28): `git add`, `git commit`, `git push`, `git pull`, `git fetch`, `git switch`, `git checkout`, `git merge`, `git rebase`, `git reset`, `git tag`, `git config`, `git -c`, `git submodule` (any subcommand other than `status`); `gh` (any subcommand); `curl`, `wget`, `Invoke-WebRequest`, `npm install`, `npm ci`, `npm publish`, `npx`, `aws`, `sam`; or any other network, account or AWS command. You run all of those. The AI may run only read-only git (`git status`, `git diff`, `git log`, `git show`, `git grep`, `git ls-files`, `git submodule status`), `npm run <script>` and `npm test` for scripts already in `package.json` (never the AWS scripts of the rule above, and never a script that keeps running, such as `dev`, `mock`, `watch` or `serve`: you run those in a second terminal; the AI never runs them), and read-only `grep`. Every `curl`, `aws` and `sam` command in this file is yours: you run it, not the AI.
 - Git: the human commits and pushes; the AI stops at each checkpoint, gives the files, one exact `git add <paths>` line (never `git add .`) and one commit message under about 72 characters, and waits for "committed" (R3, R25 to R28). If a PR the AI waits for merges while it waits at a checkpoint, commit first, do the merge steps, then reply in one message: `committed. Y-T01a merged` (with that card's ID). Never amend, rebase or force-push (R24). PRs merge with "Create a merge commit" only (R29).
 - **Checkpoint 1 is tests plus stubs** (R25.1; the same pattern as PLAN-B and PLAN-Y). COMMIT 1 holds the card's test files plus a stub for every new export the tests import, and the matching `index.ts` export lines. A stub has the exact signature from CONTRACTS or the card, with the parameter names from CONTRACTS, and its body is only `throw new Error('not implemented');`. A stub is never `async`, even when it returns a `Promise`: it just throws. A stub declares nothing else: it imports only the types its signature uses (`import type`), and each value import, constant, variable or destructured name is added in the slice whose code reads it (`noUnusedLocals`, CONTRACTS 2.3). Unused stub parameters are fine: the lint never reports unused function parameters (CONTRACTS 2.4), so never rename or remove them and never add `eslint-disable` (R45). Exported constants and class fields of a stub hold empty values (`[]`, `{}`, `''` or `null`). An `Error` subclass stub calls `super('not implemented')` and sets each of its fields to `''`. COMMIT 1's `git add` line names these `src` files. The tests then fail with "not implemented", not with "module not found". When a test imports a test fixture that the next commit adds, every name from that missing module has an error type until COMMIT 2: tsc checks no code that reads it, and type-aware lint also flags each line that uses a value built from it. So give each local that holds a value from that fixture, and each test helper that returns one (such as A-T03b's `rawOf`), its type from CONTRACTS or the card (for example `const M: Capsule = meTestCapsule();` or `const T: ReplayTarget = meTarget;`, with `import type` from `@btm/shared`), and write the code that reads it as if the fixture existed (for example narrow `dbTape[0]` and its `outcome.kind` before reading `item`). Then COMMIT 1 fails typecheck on that import only (TS2307), and lint only with errors on the lines that use a name imported from that fixture (mostly `no-unsafe-*`). Both clear at COMMIT 2. Write both results on the Checked line and fix neither (no casts, no `eslint-disable`, no placeholder fixture).
-- **Typecheck and lint at every later checkpoint.** From Thu 09:30 the AI runs `npm run typecheck`, `npm run lint` and the card's tests at every checkpoint, and puts each result on the Checked line. Every commit after COMMIT 1 passes `npm run typecheck` and `npm run lint`: its "Checked:" line starts with `npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0`, then the test result. Exception: before Y-T01a merges (Thu 09:30) nothing can run; A-T01a says what to write then.
+- **Typecheck and lint at every later checkpoint.** Once Y-T01a has merged (it adds `package-lock.json` and the workspace scripts), the AI runs `npm run typecheck`, `npm run lint` and the card's tests at every checkpoint, and puts each result on the Checked line. Every commit after COMMIT 1 passes `npm run typecheck` and `npm run lint`: its "Checked:" line starts with `npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0`, then the test result. Exception: before Y-T01a merges (Thu 09:30) nothing can run; A-T01a says what to write then. The root `npm run typecheck` and `npm test` also run Darwaza's own workspaces (`@darwaza/api`, `@darwaza/web`). If `npm run typecheck`, `npm run lint` or `npm test` reports a problem in a file under `darwaza/`, the AI never edits, skips or works around it. It stops and posts the exact line to Yuvraj. ESLint must ignore `darwaza/**`.
 - **Fakes in tests** are never `async` without an `await` (style): a fake that resolves returns `Promise.resolve(<value>)`, and one that rejects returns `Promise.reject(<error>)`.
 - **No `package.json` edits.** Y-T01a gives every workspace its `typecheck` and `test` scripts (CONTRACTS 2.5, 2.8), and no card here adds them again. If `npm test -w <workspace>` or `npm run typecheck -w <workspace>` says a script is missing, stop and post the exact line to Yuvraj.
 - One task, one branch `a/<ID>-<slug>`, one PR titled `<ID> <name>` (R23, R29).
-- **Fresh installs.** From Thu 09:30 you run `npm ci` at the start of every card, right after creating its branch, and again after every `git merge --no-edit origin/main`. It takes about a minute, and it is the only way new dependencies reach your branch.
+- **Fresh installs.** Once Y-T01a has merged (it adds `package-lock.json`), you run `npm ci` at the start of every card, right after creating its branch, and again after every `git merge --no-edit origin/main`. It takes about a minute, and it is the only way new dependencies reach your branch. `npm ci` needs the Darwaza submodule checked out, because the root workspaces list `darwaza/apps/darwaza-api` and `darwaza/apps/darwaza-web`. A clone made with `git clone --recurse-submodules` (REPO-SETUP 3.2) has it. If you cloned without it, you (never the AI) run `git submodule update --init` once, before your first `npm ci`. Check with `git submodule status`: it must print one line that starts with a space, then `619c1d8`, then ` darwaza` (anything after `darwaza` does not matter). A leading `-` means not checked out: run `git submodule update --init`. If it shows a leading `+` or another SHA, stop and tell Yuvraj, and never commit it.
 - **PRs open early.** A due time is a merge time (CONTRACTS 10.1 rule 4). Each card's PR step opens the PR at least 20 minutes before the card's due time, for CI and review, and gives that time.
 - **Card-directed test change.** A card step marked **Card-directed test change** may edit or delete the test rows it names, and only those (AGENTS R4, R45). The card lists that test file in its Files and in that checkpoint's Changed and `git add` lines.
 - **Split cards.** Split a card into lettered parts (A-T01a and A-T01b, and so on) only when it runs over 90 minutes. Each part has its own branch, PR, tests and checkpoints. Cards of 150 to 190 lines that fit in 90 minutes stay whole; their length is checkpoint text. So A-T01a, A-T01b, A-T03a, A-T03b, A-T04a, A-T05, A-T06, A-T10, A-T16b, A-T20 and A-T21 are accepted as they are. A-T03 has a third part, A-T03c (`refake`, Thu 14:15–14:40). No more splits.
@@ -105,10 +116,10 @@ Others wait for you:
   - Every other branch starts from an up-to-date `origin/main`: `git fetch origin`, then `git switch -c <branch> origin/main`.
   - In this plan you open the later PR after that merge and push, so its diff shows only its own files.
 - CONTRACTS.md wins over this card. Each card points to the CONTRACTS section it uses. An item marked **Internal choice (Sachin's; not in CONTRACTS)** only adds a name, a label or a sentence inside your own package; no type in CONTRACTS section 3 changes, and no card of Samarth's or Yuvraj's depends on it. Use it as written and name it in the PR description. If you find a real disagreement with CONTRACTS, stop and ask (R46).
-- Friday (REPO-SETUP 6.6): Samarth approves your PRs and you approve his, with REVIEW-CHECKLIST section 9. You review by reading the diff on GitHub and relying on the green CI `check`. You never check out, install or run a teammate's branch anywhere: PR code runs only in CI (REPO-SETUP 6.6). You merge backend PRs (A-T29).
-- Friday (REPO-SETUP 2): Yuvraj is the only org owner. If a required check (`check` or `guard`) is broken on every PR, phone Yuvraj; merges wait until he fixes it from a browser or a phone browser (A-T29 rule 6, REPO-SETUP 8.1 step 6).
+- Friday (REPO-SETUP 6.6): Samarth approves your PRs and you approve his, with REVIEW-CHECKLIST section 9. You review by reading the diff on GitHub and relying on the green CI `check`. You never check out, install or run a teammate's branch anywhere: PR code runs only in CI (REPO-SETUP 6.6). You no longer merge backend PRs: on Friday Yuvraj is at his day job, and every PR opened on Friday waits for him to merge it in the evening or on a break. While your PR waits, stack your next card on your own unmerged branch (global rule "Stacked parts", AGENTS R23) and keep working.
+- Friday (REPO-SETUP 8.1 step 6): Yuvraj is the only repo admin and the only person who can merge. If a required check (`check` or `guard`) is broken on every PR, tell Yuvraj in the team chat (phone him if it is urgent); merges wait for him anyway.
 - Nothing marked **STRETCH** starts before gate S1. Sat 22:00 is feature freeze: only bug fixes after it.
-- **Saturday chains.** The stretch cards build on each other in two chains: `packages/causes`: A-T15 → A-T16b → A-T19 → A-T20 → A-T21; Darwaza: A-T16a → A-T18. A-T17 (`packages/replay`) stands alone. Each arrow is a Saturday chain step that global rule "Stacked parts" (AGENTS R23) allows. The slots have no time for waiting on reviews. So if the previous card of the same chain still has an open PR when you start, branch from its branch (`git switch -c <new branch> <previous branch>`). Your PR still targets `main`. Once the previous card merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on your branch, then push, then open your PR. Never rebase.
+- **Saturday chains.** The stretch cards build on each other in two chains: `packages/causes`: A-T15 → A-T16b → A-T19 → A-T20 → A-T21; `apps/darwaza-btm` (expectations): A-T16a → A-T18. A-T17 (`packages/replay`) stands alone. Each arrow is a Saturday chain step that global rule "Stacked parts" (AGENTS R23) allows. The slots have no time for waiting on reviews. So if the previous card of the same chain still has an open PR when you start, branch from its branch (`git switch -c <new branch> <previous branch>`). Your PR still targets `main`. Once the previous card merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on your branch, then push, then open your PR. Never rebase.
 - Sleep at least 6 hours a night. The #3 night capture (Sun 00:30–00:50) is the only late task.
 
 ## Review focus
@@ -174,8 +185,10 @@ Others wait for you:
 | | 17:00–19:30 | A-T27 (README teardown dates) | Submission 19:30–21:00 (Yuvraj) |
 | Mon Dec 21 | morning | A-T28 (last daily billing check) | |
 
+Note: A-T16a and A-T18 keep their rows and times. They are shrunk to BTM-only work (expectations and BTM tests in `apps/darwaza-btm`), because Darwaza was built before the event. Time left over in those slots is buffer. No other row moves.
+
 ## Before Dec 17
-Setup and learning only (plan §9). No project code, no repo, no fixtures. Practice code lives in scratch folders outside any repo and is deleted afterwards (plan §9 item 35).
+Setup and learning only (plan §9). No project code, no repo, no fixtures. Practice code lives in scratch folders outside any repo and is deleted afterwards (plan §9 item 35). (Darwaza, the demo app, is the one exception: Yuvraj built it Dec 9–16 in its own repo. See Global constraints, first bullet.)
 
 - [ ] **Item 2 (by Dec 8):** register for Winter Hacks; verify student status on AWS Builder Center with the **same email** as the registration. Allow 24–48 h if SheerID asks for documents.
 - [ ] **Item 3 (Dec 9):** complete your Builder Center profile (photo, about section).
@@ -204,9 +217,9 @@ Setup and learning only (plan §9). No project code, no repo, no fixtures. Pract
 
 ### A-C01: Ruleset tests (Thu 08:30–08:50 · ~20 min · no PR)
 
-**Why:** the rules on `main` are the team's only guard against a bad merge on Friday, when Yuvraj is offline. REPO-SETUP section 5 gives you twelve checks: the ten below now, and V21 and V22 as the first step of A-T01a (08:50–09:00, REPO-SETUP 5). If an expected refusal does not happen, nobody opens a real PR until Yuvraj fixes the rules.
+**Why:** the ruleset on `main` makes sure that only Yuvraj can merge, and only with an approval and green `check` and `guard`. REPO-SETUP section 5 gives you twelve checks: the ten below now, and V21 and V22 as the first step of A-T01a (REPO-SETUP 5). If an expected refusal does not happen, nobody opens a real PR until Yuvraj fixes the rules.
 
-**Before you start:** Yuvraj posted "rules on" (BOOT, REPO-SETUP section 3). Your clone is on `main` and pulled. The variables of REPO-SETUP 3.1 (`$ORG`, `$REPO`, `$SACHIN_GH`, `$SAMARTH_GH`) are set in your shell, and so is `$RID_MAIN` from Yuvraj's "rules on" post: `export RID_MAIN=<the main ruleset ID>` (REPO-SETUP 3.9). You are on the kickoff call with Samarth and Yuvraj (V12 and V13 need them).
+**Before you start:** BOOT is done and the rules are on (REPO-SETUP section 3). You accepted the collaborator invitation, cloned the repo exactly as REPO-SETUP 3.2 says, and your clone is on `main` and pulled. The section 5 commands name the repo (`Yuvii2109/bug-time-machine`) and the ruleset ID (`29792266`) directly, so no shell variables are needed. Samarth and Yuvraj are reachable in the team chat (V12 and V13 need them).
 
 **Files (touch only these):** none in the repo. The tests create and then delete the branches `a/test-pr-flow`, `a/test-guard` and `a/test-secret`, and the test PRs, exactly as REPO-SETUP section 5 says.
 
@@ -217,7 +230,7 @@ Setup and learning only (plan §9). No project code, no repo, no fixtures. Pract
 **Behaviour:**
 1. Run the commands of REPO-SETUP section 5 exactly as written, in the order of the steps below. You run them, not the AI (AGENTS R28).
 2. A test passes only when the exact expected text of REPO-SETUP section 5 appears. Any other output is a failure: copy the exact line.
-3. Triage (REPO-SETUP 3.0): if one test fails for more than 10 minutes, finish the others, post the failure, and come back to it.
+3. Triage: if one test fails for more than 10 minutes, finish the others, post the failure, and come back to it.
 4. Never open the bypass link that V16 prints. Never merge a test PR.
 
 **Checks** (expected results from REPO-SETUP section 5):
@@ -229,25 +242,25 @@ Setup and learning only (plan §9). No project code, no repo, no fixtures. Pract
 | V8 | the V8 block on `a/test-pr-flow` | the PR URL; then `gh pr checks` lists `check` pass and `guard` pass. Note the number as `<N>` |
 | V9 | `gh pr review <N> --approve --body "test"` | `GraphQL: Can not approve your own pull request (addPullRequestReview)` |
 | V10 | `gh pr merge <N> --merge` | `the base branch policy prohibits the merge` |
-| V12 | Samarth approves `<N>`, you push an empty commit, then `gh pr merge <N> --merge` | refused with `the base branch policy prohibits the merge`; after Samarth approves again, `mergeStateStatus` prints `CLEAN`. Do not merge |
+| V12 | Samarth approves `<N>`, you push an empty commit, then the V12 `reviewDecision` line and `gh pr merge <N> --merge` | `reviewDecision` prints `REVIEW_REQUIRED` (your push dismissed the approval); the merge is refused with `the base branch policy prohibits the merge`; after Samarth approves again, `reviewDecision` prints `APPROVED`. Do not merge |
 | V17 | the V17 line on `<N>`, before you close it | your own login on every line |
-| V13 | the V13 block on `a/test-guard` | `check` passes; `guard` fails with `guard: this PR changes protected files: .github/guard-test.md.`; your merge is refused after Samarth approves; after Yuvraj approves and re-runs `guard`, it passes |
+| V13 | the V13 block on `a/test-guard` | `check` passes; `guard` fails with `guard: this PR changes protected files: .github/guard-test.md.`; your merge is refused after Samarth approves |
 | V15 | your two `gh api` calls of V15 | both fail with HTTP 403 or 404; Yuvraj's two checks print `read` and `false` |
-| V16 | the V16 block on `a/test-secret` | refused with `GH013` and `Push cannot contain secrets` |
+| V16 | the V16 block on `a/test-secret` | refused with `GH013` and `Push cannot contain secrets`. UNVERIFIED on this private repo: if the push goes through, run the V16 clean-up lines and report it; it does not block anything (REPO-SETUP 5, V16) |
 
 **Steps (you):**
 - [ ] 1. V2, then V4.
 - [ ] 2. V8, V9, V10. Then V12 with Samarth, then V17. Then `gh pr close <N> --delete-branch`.
-- [ ] 3. V13 with Samarth and Yuvraj. Then `gh pr close <N> --delete-branch` for that PR.
+- [ ] 3. V13 with Samarth. Then `gh pr close <N> --delete-branch` for that PR.
 - [ ] 4. V15 (Yuvraj runs his two checks), then V16.
 - [ ] 5. `gh pr list --state open` shows none of your test PRs, and `git branch -r` shows no `a/test-` branch.
 - [ ] 6. Post `Rules tests (Sachin): V2 V4 V8 V9 V10 V12 V13 V15 V16 V17 OK` in the team chat, or the failing test with its exact output line.
 
-**Done when:** your result line is in the team chat by 08:50, and every test PR and test branch of yours is closed or deleted.
+**Done when:** your result line is in the team chat, and every test PR and test branch of yours is closed or deleted.
 
 **Do NOT:** let the AI run any of these commands (AGENTS R28); open the bypass link of V16; merge a test PR; change a ruleset or a repo setting yourself; start A-T01a before your result line is posted.
 
-**If stuck (after 2 failed attempts):** an error mentions "OAuth App access restrictions": REPO-SETUP 2.3, then try again. An expected refusal does not happen (V4, V9, V10, V12, V13 or V16): post the exact output to Yuvraj and stop; he fixes the ruleset before anyone opens a real PR (REPO-SETUP section 5). At 08:50, post what you have and start A-T01a.
+**If stuck (after 2 failed attempts):** an error says `Repository not found` or that you lack access: accept the collaborator invitation (REPO-SETUP 2.3), then try again. An expected refusal does not happen (V4, V9, V10, V12 or V13): post the exact output to Yuvraj and stop; he fixes the ruleset before anyone opens a real PR (REPO-SETUP section 5). If a test still blocks you after 20 minutes, post what you have and ask Yuvraj in the team chat whether to start A-T01a.
 
 **Prompt for your AI:** none. You run every command yourself (AGENTS R28).
 
@@ -256,7 +269,7 @@ Setup and learning only (plan §9). No project code, no repo, no fixtures. Pract
 **Why:** every replay, in the CLI, in AnalyzeFn and in `sam local invoke`, answers DynamoDB from this in-memory table and never touches the network.
 
 **Before you start:**
-- A-C01 posted. `main` holds commit 3 only (CODEOWNERS and workflows). There is no `package.json` and no `@btm/shared` yet (CONTRACTS 10.1 rule 5).
+- A-C01 posted. `main` holds the four BOOT commits: the docs, the real logins, commit 3 (CODEOWNERS and workflows), and the commit that adds the Darwaza submodule (`.gitmodules` and `darwaza/`, pinned at commit `619c1d8`). Until Y-T01a merges there is no BTM root `package.json` and no `@btm/shared` (CONTRACTS 10.1 rule 5). `darwaza/package.json` belongs to Darwaza, not to BTM's root: never run npm inside `darwaza/`.
 - Y-T01a merges by **09:30**: the root `package.json`, every workspace's `package.json` with its `typecheck` and `test` scripts, the shared types and constants, CI. Y-T01b merges by **10:00**: the shared helpers, the fixture samples (`fixtures/capsules/hero.sample.json`) and the root `tsconfig.json`.
 - From 08:50 to 09:00 you run V21 and V22 (step 1). The AI does nothing then.
 - So from 09:00 to 09:30 the AI writes the test file, the stubs and the first slices **without running them**. Their "Checked:" lines say `checked by reading; runs after Y-T01a merges`. At 09:30 you merge `main` (step 5) and reply in one message `committed. Y-T01a merged` (just `Y-T01a merged` if the AI is not waiting at a checkpoint); from then on every checkpoint runs `npm run typecheck -w @btm/replay`, `npm run lint` and `npm test -w @btm/replay`. The tests that read `S` fail with a missing-file error until 10:00, when you merge `main` again and reply `committed. Y-T01b merged` (step 9). At 09:30 you do not run `npm run check`: follow step 5 (a red `npm run check` is expected while stubs still throw).
@@ -319,7 +332,7 @@ From 09:30 ("Y-T01a merged") FT11 to FT17 can run (they do not use `S`). The tes
 
 **Steps:**
 - [ ] 1. **V21 and V22 (you, 08:50–09:00; you run these, not the AI; REPO-SETUP 5).** Run test V21 (switching a PR's base does not hide a protected file) and test V22 (a new install script needs Yuvraj) exactly as REPO-SETUP section 5 gives them, clean-up lines included. Each passes only when REPO-SETUP section 5's exact expected text appears. Post `Rules tests (Sachin): V21 V22 OK` in the team chat, or the failing test with its exact output line. Both must pass before 10:00 and before any teammate PR merges. If either fails, tell Yuvraj at once: no teammate PR merges until it passes.
-- [ ] 2. Branch (you, 09:00): `git fetch origin`, then `git switch -c a/A-T01a-fake-table origin/main`. No `npm ci` yet: `main` has no `package.json` before 09:30 (step 5 runs it). Open a fresh chat with the prompt below.
+- [ ] 2. Branch (you, 09:00): `git fetch origin`, then `git switch -c a/A-T01a-fake-table origin/main`. If Y-T01a is not merged yet: no `npm ci` yet, because `main` has no `package.json` until Y-T01a merges (step 5 runs it). If Y-T01a is already merged: run `npm ci` now, skip step 5, and start your first message to the AI with `Y-T01a merged` (add `Y-T01b merged` if Y-T01b is merged too, and skip step 9). Open a fresh chat with the prompt below.
 - [ ] 3. The AI writes `fake-table.test.ts` from the table and the stubs (global rule "Checkpoint 1 is tests plus stubs"): `errors.ts` (both classes), `fake/canonical.ts`, `fake-table.ts` (the key functions, and `FakeTable` with `assumptions` and `writes` set to `[]`, `fatal` set to `null`, and stub methods), and the `index.ts` export lines. Stubs import only the types their signatures use. Nothing runs yet. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
 CHECKPOINT 1 of A-T01a: FakeTable tests and stubs
@@ -352,7 +365,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 5. **At 09:30, when Y-T01a is merged**, wherever you are (finish the current checkpoint first): you run `git fetch origin`, `git merge --no-edit origin/main`, `git push`, `npm ci`, then reply in one message: `committed. Y-T01a merged` (just `Y-T01a merged` if the AI is not waiting at a checkpoint). Do not run `npm run check` now: it is red while stubs still throw. Then the AI runs `npm run typecheck -w @btm/replay` (exit 0, no `error TS`), `npm run lint` and `npm test -w @btm/replay`: the slices done so far pass, the rest fail with "not implemented" or with a missing `hero.sample.json`. A fix is its own checkpoint, message `fix(replay): A-T01a <what>`, adding only the changed files. From now on the AI also runs `npm run lint` at every checkpoint and adds `npm run lint -> exit 0` to the Checked line.
+- [ ] 5. **At 09:30, when Y-T01a is merged**, wherever you are (finish the current checkpoint first): you run `git fetch origin`, `git merge --no-edit origin/main`, `git push`, then `git submodule update --init` (only if `darwaza/` is empty; you run it, never the AI) and `git submodule status` (it must print one line that starts with a space, then `619c1d8`, then ` darwaza`; no leading `-` or `+`), then `npm ci`, then reply in one message: `committed. Y-T01a merged` (just `Y-T01a merged` if the AI is not waiting at a checkpoint). Do not run `npm run check` now: it is red while stubs still throw. Then the AI runs `npm run typecheck -w @btm/replay` (exit 0, no `error TS`), `npm run lint` and `npm test -w @btm/replay`: the slices done so far pass, the rest fail with "not implemented" or with a missing `hero.sample.json`. A fix is its own checkpoint, message `fix(replay): A-T01a <what>`, adding only the changed files. From now on the AI also runs `npm run lint` at every checkpoint and adds `npm run lint -> exit 0` to the Checked line.
 - [ ] 6. Slice 2: seeding SD1 to SD6 and `state` (rules 4, 5). **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
 CHECKPOINT 3 of A-T01a: FakeTable seeding and state
@@ -410,7 +423,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 11. You run `npm run check` yourself. As soon as it passes, open the PR "A-T01a fake-table" from the template with the real output, aiming for 10:05. Post the link in the team chat. Between 10:00 and 11:00 Yuvraj reviews no PR, so Samarth approves this one (REPO-SETUP 6.5). Once it is approved and `check` and `guard` are green, you merge it, by **11:10** at the latest (A-T03a branches from `main` at 11:15). If it is still open at 10:40, post "A-T01a PR <link>: please approve" and ask Samarth. At 10:05 you start A-T01b, stacked on this branch, whatever this card's state (AGENTS R23). If something still fails at 10:05, use the Y-T01b fallback in "Before you start".
+- [ ] 11. You run `npm run check` yourself. As soon as it passes, open the PR "A-T01a fake-table" from the template with the real output, aiming for 10:05. Post the link in the team chat. Between 10:00 and 11:00 Yuvraj reviews no PR, so Samarth approves this one (REPO-SETUP 6.5). Once it is approved and `check` and `guard` are green, Yuvraj merges it (only he can merge, REPO-SETUP 6.7), by **11:10** at the latest (A-T03a branches from `main` at 11:15). If it is still open at 10:40, post "A-T01a PR <link>: please approve" and ask Samarth. At 10:05 you start A-T01b, stacked on this branch, whatever this card's state (AGENTS R23). If something still fails at 10:05, use the Y-T01b fallback in "Before you start".
 
 **Done when:**
 - `npm test -w @btm/replay` prints `ℹ tests 21`, `ℹ pass 21` and `ℹ fail 0` (FT1 to FT19, plus WS1 and WS2 of Y-T01a's `test/workspace.test.ts`).
@@ -426,6 +439,7 @@ Reply "committed" when done.
 - import anything not in CONTRACTS 2.8.
 
 **If stuck (after 2 failed attempts):**
+- `npm ci` names a missing `darwaza/apps/...` path, or says `package.json` and `package-lock.json` are not in sync: run `git submodule status`. A leading `-` means run `git submodule update --init`, then `npm ci` again. Post to Yuvraj only if that does not fix it.
 - At 09:30 `npm ci` fails, or `npm test -w @btm/replay` says the workspace or the script is missing: Y-T01a is not complete. Post the exact line to Yuvraj and keep writing blind.
 - FT3 or FT4 throws `ReplayUnknownKeyError` instead of returning `null`: print `familyOf` of the asked key and of every known key; R3 compares families inside the same logical table.
 - Still stuck: post the R44 summary in the chat and ask Yuvraj; keep the branch.
@@ -485,7 +499,16 @@ and draft the PR description from .github/pull_request_template.md (R29).
     1. If `process.env.BTM_REPLAY_ALLOWED` is not exactly `'true'`, throw an `AppError` with code `REPLAY_NOT_ALLOWED` and status 403.
     2. Make a new `FakeTable` seeded with the block's `dbTape` and `probes`.
     3. Note the start time with `performance.now()`. Copy the event with `structuredClone` and set the copy's `requestContext.timeEpoch` to `block.instant.timeEpoch` (never change the caller's object). Run `target.app` on the copy inside `withFakeTable` with the new table. Catch everything.
-    4. Outcome, first match wins: `table.fatal` is `ReplayUnknownKeyError` → `{ kind: 'unknown-key', table, key, ms }`; is `ReplayUnsupportedError` → `{ kind: 'unsupported', op, ms }`; threw `AppError` → `failure`, `signatureOfError(err).signature`, `statusCode: err.status`, `response: appErrorResult(err)`; threw anything else → `failure`, `signatureOfError(err).signature`, `statusCode: 500`, `response: crashResult(null)`; returned `statusCode >= 500` → `failure`, `formatSignature('HTTP_' + statusCode, null)`; the route has an expectation (`target.btmOptions.expectations?.[copy.routeKey]`) and `holds(ctx)` is `false` → `failure`, `formatSignature('EXPECTATION_FAILED/' + rule.id, null)`, the returned status; otherwise `pass` with the returned status.
+    4. Outcome, first match wins: `table.fatal` is `ReplayUnknownKeyError` → `{ kind: 'unknown-key', table, key, ms }`; is `ReplayUnsupportedError` → `{ kind: 'unsupported', op, ms }`; threw an AppError-shaped value (structural check, `isAppError(err)`) → `failure`, `signatureOfError(err).signature`, `statusCode: err.status`, `response: appErrorResult(err)`; threw anything else → `failure`, `signatureOfError(err).signature`, `statusCode: 500`, `response: crashResult(null)`; returned `statusCode >= 500` → `failure`, `formatSignature('HTTP_' + statusCode, null)`; the route has an expectation (`target.btmOptions.expectations?.[copy.routeKey]`) and `holds(ctx)` is `false` → `failure`, `formatSignature('EXPECTATION_FAILED/' + rule.id, null)`, the returned status; otherwise `pass` with the returned status.
+       The structural check: import `isAppError` from `'@btm/shared'` (Y-T01b exports it from `packages/shared/src/errors.ts`). If `'@btm/shared'` has no `isAppError` export, declare this non-exported helper in `packages/replay/src/run-replay.ts` instead (`AppError` is the type from `@btm/shared`, which the file already imports as a value for `REPLAY_NOT_ALLOWED`):
+       ```ts
+       function isAppError(err: unknown): err is AppError {
+         if (typeof err !== 'object' || err === null) return false;
+         const e = err as { name?: unknown; code?: unknown; status?: unknown; message?: unknown };
+         return e.name === 'AppError' && typeof e.code === 'string' && typeof e.status === 'number' && typeof e.message === 'string';
+       }
+       ```
+       Never write `err instanceof AppError`. In the real app the error comes from Darwaza's own `AppError` class (`@darwaza/api`, `darwaza/apps/darwaza-api/src/errors.ts`), which is a different class from `@btm/shared`'s. `instanceof` would return `false`, and the hero `NO_SUCH_ID` would be counted as a 500 crash.
     5. The expectation's `ctx` is `{ body, response, writes: table.writes, timeEpoch: block.instant.timeEpoch, env: { SOCIETY_TZ: process.env.SOCIETY_TZ } }`. Its `body` is the parsed JSON of the copy's body when that is a non-empty string, else `null` (also `null` when parsing throws). `run-replay.ts` reads `BTM_REPLAY_ALLOWED`, `TZ` and `SOCIETY_TZ` (CONTRACTS 7.2 note 4).
     6. `failure` and `pass` carry `assumptions`, a copy of the table's list; every outcome carries `ms`: the milliseconds since the start, rounded with `Math.round`.
 12. **`formatReplayLine(outcome, recorded)`**: L1 to L5 of CONTRACTS 4.3, character for character.
@@ -509,7 +532,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 | EV3 | `S` with `request.body` set to `null` | `'body' in event` is `false` |
 | EV4 | `eventFromCapsule(S)` | `'__btm' in event` is `false` |
 
-`packages/replay/test/run-replay.test.ts`: the target is `{ app: heroApp, btmOptions: HERO_OPTIONS }`, and `SIG` is `'NO_SUCH_ID @ unknown'` (A-T10 changes it). RR1 to RR5 and L1 to L5 exactly as in CONTRACTS 4.3, with these L inputs, plus RX1 to RX4. RR1 to RR3 assert each field the table lists. RR4's expected value has no `ms`: check that `outcome.ms` is a number, then deep-equal the outcome without its `ms` key to the table value. `formatReplayLine` reads only `kind`, `signature`, `statusCode`, `table`, `key` and `op`, so the other fields of L1 to L3 are fixed placeholders. RR5 needs the variable unset while the `before` hook has set it: inside RR5, save `process.env.BTM_REPLAY_ALLOWED`, delete it, run the assertion, and put the saved value back in a `finally` block. An app in RX1 to RX4 that "returns" a result returns `Promise.resolve(<result>)`, and one that throws returns `Promise.reject(<error>)` (global rule "Fakes in tests").
+`packages/replay/test/run-replay.test.ts`: the target is `{ app: heroApp, btmOptions: HERO_OPTIONS }`, and `SIG` is `'NO_SUCH_ID @ unknown'` (A-T10 changes it). RR1 to RR5 and L1 to L5 exactly as in CONTRACTS 4.3, with these L inputs, plus RX1 to RX5. RR1 to RR3 assert each field the table lists. RR4's expected value has no `ms`: check that `outcome.ms` is a number, then deep-equal the outcome without its `ms` key to the table value. `formatReplayLine` reads only `kind`, `signature`, `statusCode`, `table`, `key` and `op`, so the other fields of L1 to L3 are fixed placeholders. RR5 needs the variable unset while the `before` hook has set it: inside RR5, save `process.env.BTM_REPLAY_ALLOWED`, delete it, run the assertion, and put the saved value back in a `finally` block. An app in RX1 to RX5 that "returns" a result returns `Promise.resolve(<result>)`, and one that throws returns `Promise.reject(<error>)` (global rule "Fakes in tests").
 
 | Test | Input | Exact expected output |
 |---|---|---|
@@ -522,6 +545,9 @@ and draft the PR description from .github/pull_request_template.md (R29).
 | RX2 | as RX1, but `holds` records its `ctx` and returns `true` | `kind: 'pass'`; recorded `ctx.timeEpoch === 1797517800000`; `ctx.body` deep-equals `{ email: 'Ashok.Bhadra@Example.com' }`; `ctx.writes` deep-equals `[]` |
 | RX3 | app returns `jsonResult(502, { message: 'x' })`, `btmOptions` `HERO_OPTIONS` (no expectations) | `kind: 'failure'`, `signature: 'HTTP_502 @ unknown'`, `statusCode: 502` |
 | RX4 | app rejects with `new Error('x')`, `btmOptions` `HERO_OPTIONS` | `kind: 'failure'`, `statusCode: 500`, `response.body === '{"message":"Something went wrong"}'`, and `signature.startsWith('Error @ ')` is `true` |
+| RX5 | app rejects with `Object.assign(new Error('No account with this email'), { name: 'AppError', code: 'NO_SUCH_ID', status: 404 })` (an AppError-shaped error that is not `@btm/shared`'s class, like Darwaza's), `btmOptions` `HERO_OPTIONS`; event and block of `S` | `kind: 'failure'`, `statusCode: 404`, `response.body === '{"code":"NO_SUCH_ID","message":"No account with this email"}'`, and `signature.startsWith('NO_SUCH_ID @ ')` is `true` |
+
+If RX5 fails only because the signature starts with `AppError/NO_SUCH_ID`, Y-T01b's `codeOfError` uses `instanceof`. Stop and tell Yuvraj. Never change RX5.
 
 RX4 checks only the start of the signature, on purpose. Today the `site.ts` stub makes it `'Error @ unknown'`. After A-T10 the real `siteFromStack` names this test file and a line number, and RX4 must still pass without a change.
 
@@ -533,7 +559,7 @@ CHECKPOINT 1 of A-T01b: middleware, event and replay tests
 Changed:
 - packages/replay/test/replay-middleware.test.ts: MW1–MW8
 - packages/replay/test/event.test.ts: EV1–EV4
-- packages/replay/test/run-replay.test.ts: RR1–RR5, L1–L5, RX1–RX4
+- packages/replay/test/run-replay.test.ts: RR1–RR5, L1–L5, RX1–RX5
 - packages/replay/test/fixtures/hero-app.ts: heroApp and HERO_OPTIONS, throw on line 14
 - packages/replay/src/replay-middleware.ts, event.ts, run-replay.ts: stubs with the contract signatures
 - packages/replay/src/index.ts: export lines for the three files
@@ -603,10 +629,10 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 8. You run `npm run check` yourself, then open the PR "A-T01b replay-run" from the template with the real output, by 11:15. You branched from `a/A-T01a-fake-table` (step 1), so A-T01a must be merged first (due 11:10, A-T01a step 11): then run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, push, and open the PR against `main`. If A-T01a is still open at 11:15, ask Samarth or Yuvraj in the chat to approve it, merge it, then do the same; open this PR by 11:30 at the latest. Post the link in the team chat; Yuvraj (free from 11:00) reviews and merges by 12:15.
+- [ ] 8. You run `npm run check` yourself, then open the PR "A-T01b replay-run" from the template with the real output, by 11:15. You branched from `a/A-T01a-fake-table` (step 1), so A-T01a must be merged first (due 11:10, A-T01a step 11): then run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, push, and open the PR against `main`. If A-T01a is still open at 11:15, ask Samarth in the chat to approve it and Yuvraj to merge it, then do the same; open this PR by 11:30 at the latest. Post the link in the team chat; Yuvraj (free from 11:00) reviews and merges by 12:15.
 
 **Done when:**
-- `npm test -w @btm/replay` prints `ℹ tests 47`, `ℹ pass 47` and `ℹ fail 0` (FT 19 + MW 8 + EV 4 + RR 5 + L 5 + RX 4 = 45, plus WS1 and WS2 of Y-T01a's `test/workspace.test.ts`).
+- `npm test -w @btm/replay` prints `ℹ tests 48`, `ℹ pass 48` and `ℹ fail 0` (FT 19 + MW 8 + EV 4 + RR 5 + L 5 + RX 5 = 46, plus WS1 and WS2 of Y-T01a's `test/workspace.test.ts`).
 - `npm run typecheck -w @btm/replay` exits 0, and `npm run check` exits 0 with no `error TS` line.
 - `git grep -n "Date.now\|Math.random" packages/replay/src` prints nothing (exit code 1 means no match: that is the pass).
 
@@ -653,7 +679,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 - [ ] `git fetch origin`, `git switch --detach origin/main`, `npm ci`, `git status` (must be clean: `deploy.ts` refuses a dirty tree).
 - [ ] `npm run deploy -- --stack btm-a`. Expect the last line `Deployed btm-a at <40-hex sha>`.
 - [ ] `aws cloudformation describe-stacks --profile btm --stack-name btm-a --query "Stacks[0].Outputs"`; copy `ApiUrl` into `.env.local` as `BTM_API_URL=<ApiUrl>`.
-- [ ] `curl -s -X POST <ApiUrl>/api/app/signin` prints `{"code":"NOT_FOUND","message":"No such route"}` (the v0 placeholder).
+- [ ] `curl -s -X POST <ApiUrl>/api/app/signin` prints `{"code":"BAD_EMAIL","message":"Enter a valid email address"}` (status 400). Since Y-T02, AppFn runs Darwaza's own handler from `@darwaza/api/lambda`; with no body, signIn answers `BAD_EMAIL`.
 - [ ] Finch check: `sam local generate-event apigateway http-api-proxy > /tmp/btm-hello.json`, then `sam local invoke AppFn -e /tmp/btm-hello.json --env-vars replay.env.json`. Expect a JSON result with `"statusCode": 404`. Then `rm /tmp/btm-hello.json`.
 - [ ] **T1:** post `Deployed btm-a at <sha>` in the team chat.
 - [ ] `git switch a/A-T01b-replay-run` (then `git stash pop` if you stashed), then `npm ci`, and finish A-T01b by 11:15.
@@ -677,7 +703,7 @@ Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, r
 
 **Before you start:**
 - A-T01b's PR is open (11:15). This part needs only `canonical` and `splitPrefix` from A-T01a (`src/fake/canonical.ts`).
-- Branch from an up-to-date `origin/main` (step 1). A-T03a is a different card from A-T01a, so it never branches from `a/A-T01a-fake-table` (global rule "Stacked parts", AGENTS R23). A-T01a is due merged at 11:10. If it is not merged at 11:15, ask Samarth or Yuvraj in the chat to approve it so you can merge it, and do not wait: **Stack on `a/A-T01b-replay-run`**, which holds A-T01a (step 1). Then open this PR only after A-T01a and A-T01b have merged and you have merged `origin/main` in (step 7).
+- Branch from an up-to-date `origin/main` (step 1). A-T03a is a different card from A-T01a, so it never branches from `a/A-T01a-fake-table` (global rule "Stacked parts", AGENTS R23). A-T01a is due merged at 11:10. If it is not merged at 11:15, ask Samarth or Yuvraj in the chat to approve it and Yuvraj to merge it, and do not wait: **Stack on `a/A-T01b-replay-run`**, which holds A-T01a (step 1). Then open this PR only after A-T01a and A-T01b have merged and you have merged `origin/main` in (step 7).
 - At 11:15, post in the team chat: "A-T03a (fake shapes) PR by 12:20; A-T03b (fakeCapsule) PR at about 13:05. Yuvraj: please merge A-T03b by 13:30 for Y-T06b."
 
 **Files (touch only these):**
@@ -818,7 +844,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 7. You run `npm run check` yourself, then open the PR "A-T03a fake-shapes" from the template with the real output, by 12:20. If you stacked on `a/A-T01b-replay-run`, first wait for A-T01b's merge (due 12:15), then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`. Post the link; Yuvraj or Samarth approves, and you merge it by 12:45 at the latest: A-T03b builds on it, and Yuvraj's Y-T06b waits for A-T03b.
+- [ ] 7. You run `npm run check` yourself, then open the PR "A-T03a fake-shapes" from the template with the real output, by 12:20. If you stacked on `a/A-T01b-replay-run`, first wait for A-T01b's merge (due 12:15), then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`. Post the link; Yuvraj or Samarth approves, and Yuvraj merges it by 12:45 at the latest: A-T03b builds on it, and Yuvraj's Y-T06b waits for A-T03b.
 
 **Done when:**
 - `npm test -w @btm/replay` prints `ℹ fail 0`.
@@ -860,7 +886,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Why:** Yuvraj's capture writes only what `fakeCapsule` returns, so no real email reaches DynamoDB. `refake`, which gives the causes engine its 8 stand-in names, is the next card (A-T03c, after lunch).
 
 **Before you start:**
-- A-T03a is due merged at 12:45. If it is merged when you start at 12:20, branch from `origin/main` (step 1). If not, **Stack on `a/A-T03a-fake-shapes`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`. Once A-T03a merges, run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, push, then open this PR (step 8). Never rebase. If A-T03a is still not merged at 12:45, ask Yuvraj or Samarth in the chat to approve it so you can merge it now.
+- A-T03a is due merged at 12:45. If it is merged when you start at 12:20, branch from `origin/main` (step 1). If not, **Stack on `a/A-T03a-fake-shapes`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`. Once A-T03a merges, run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, push, then open this PR (step 8). Never rebase. If A-T03a is still not merged at 12:45, ask Yuvraj or Samarth in the chat to approve it and Yuvraj to merge it now.
 - B-T01a merged (`fingerprint`, `fingerprintsMatch`, Thu 11:00). If it is not merged at 12:20, tell Samarth and Yuvraj in the chat, and again at 12:40; at 12:40 ask Yuvraj to get it merged first, because `fakeCapsule` cannot merge without it. Until it lands, `fake.test.ts` (it imports both) cannot load, and from slice 2 (rule 8.7) neither can any replay test that goes through `../src/index.ts`: Node reports `SyntaxError: The requested module '@btm/shared' does not provide an export named 'fingerprint'`. Write the slices anyway, and put on each Checked line: `blocked on B-T01a: typecheck fails on the fingerprint imports and lint on the lines that use them; the replay tests that import them cannot load`. As soon as it lands, let the AI reach its next checkpoint and commit it with that checkpoint's `git add` line and message, then run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci`, and reply in one message: `committed. B-T01a merged`.
 - **`fakeCapsule` must be merged by 13:30**: Yuvraj's Y-T06b imports it. Open the PR at about 13:05 (step 8), so CI and his review fit before 13:30.
 - `refake` and `rebuildCopies` (FK7) are not in this card: they are A-T03c (Thu 14:15–14:40), after lunch.
@@ -1132,7 +1158,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 5. You run `npm run check` yourself, then open the PR "A-T03c refake" from the template with the real output, by 14:40. If you stacked on `a/A-T03b-fake-capsule`, A-T03b must merge first: then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`. Post the link; Yuvraj or Samarth approves, and you merge it by 15:00 (A-T04a builds on it).
+- [ ] 5. You run `npm run check` yourself, then open the PR "A-T03c refake" from the template with the real output, by 14:40. If you stacked on `a/A-T03b-fake-capsule`, A-T03b must merge first: then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`. Post the link; Yuvraj or Samarth approves, and Yuvraj merges it by 15:00 (A-T04a builds on it).
 
 **Done when:**
 - `npm test -w @btm/replay` prints `ℹ fail 0`.
@@ -1173,7 +1199,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Before you start:**
 - A-T01b and A-T03b merged (`runReplay`, `eventFromCapsule`, `replayBlockOf`, `activeFakeTable`, `getAtPath`, `setAtPath`); B-T01a merged (`fingerprint`).
 - B-T01b merged (`describeShort`, due 12:00). If it is not merged at 14:40, tell Samarth in the chat. COMMIT 1, the fixture and slice 1 do not need it. Slice 2 does: `variants.ts` imports `describeShort`, and a missing export stops every test file that loads `src/index.ts`. If it is still not merged at 15:15, ask Yuvraj to get it merged before your slice 2.
-- A-T03c (`refake`) opens its PR at 14:40 and is due merged at 15:00. If it is already merged, branch from `origin/main`. If not, **Stack on `a/A-T03c-refake`** (step 1; global rule "Stacked parts", AGENTS R23), so `refake` is on your branch from the start. Once A-T03c merges, run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch and push. If it is not merged at 15:00, ask Yuvraj or Samarth in the chat to approve it so you can merge it now.
+- A-T03c (`refake`) opens its PR at 14:40 and is due merged at 15:00. If it is already merged, branch from `origin/main`. If not, **Stack on `a/A-T03c-refake`** (step 1; global rule "Stacked parts", AGENTS R23), so `refake` is on your branch from the start. Once A-T03c merges, run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch and push. If it is not merged at 15:00, ask Yuvraj or Samarth in the chat to approve it and Yuvraj to merge it now.
 - Y-T01a created `packages/causes/package.json` with its `typecheck` and `test` scripts; you own the package from this card (CONTRACTS 1.2). `src/index.ts` is yours: create it if it does not exist yet, else add your export lines.
 
 **Files (touch only these):**
@@ -1185,7 +1211,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Interfaces:**
 - Consumes: CONTRACTS 3.6 (`ReplayOutcome`), 3.7 (`CauseRow`, `Outcome`, `FlipId`, `FlipGroup`, `PropertyId`), 3.10 (`ReplayTarget`, `WithTimeMachineOptions`), 3.12 (`NAMES_PER_FLIP`, `SIGNATURE_RE`), `describeShort`, `fingerprint`, `AppError` and `jsonResult` from `@btm/shared`; `runReplay`, `eventFromCapsule`, `replayBlockOf`, `refake`, `getAtPath`, `setAtPath`, `activeFakeTable` from `@btm/replay`.
 - Produces (CONTRACTS 4.5): `Variant`, `buildVariants`, `ShapeFlip`, `EMAIL_SHAPE_FLIPS`, `runVariant`, `classify`, `propertiesOf`, `rowOutcome`. Test fixture names of CONTRACTS 9.1.
-- Packages: `@btm/shared`, `@btm/replay` (0.0.0). Never import `@btm/darwaza-api` (CONTRACTS 1.5 rule 2). Add no other dependency.
+- Packages: `@btm/shared`, `@btm/replay` (0.0.0). Never import `@darwaza/api`, `@darwaza/web` or `@btm/darwaza-btm`, nor any path under `darwaza/` (CONTRACTS 1.5 rule 2; the package `@btm/darwaza-api` no longer exists). Add no other dependency.
 
 **Behaviour:**
 1. **Hero test fixture** (`test/fixtures/hero-handler.ts`): exactly CONTRACTS 9.1. Its `throw new AppError('NO_SUCH_ID', 404);` is on line 14. It reads the sample with `readFileSync` from `node:fs` (AGENTS R4 allows it for fixtures), path `import.meta.dirname` + `'/../../../../fixtures/capsules/hero.sample.json'` (the file sits in `packages/causes/test/fixtures/`, four folders below the repo root), and gives the parsed value a type assertion to `Capsule` (a type-only import from `@btm/shared`; CONTRACTS 2.4). This one read happens when the module loads, as CONTRACTS 9.1 says; the test files never read the sample themselves. At load it saves `process.env.BTM_REPLAY_ALLOWED`, sets it to `'true'`, runs `runReplay(heroTarget, eventFromCapsule(sample), replayBlockOf(sample))` once (top-level `await`), then restores the variable. `heroTestCapsule()` returns a fresh `structuredClone` each call, with `signature` set to that outcome's signature and `site` built from the `SIGNATURE_RE` groups (`{ fn, path, line: Number(line) }`), or `null` for `@ unknown`.
@@ -1307,15 +1333,15 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 7. You run `npm run check` yourself, then open the PR "A-T04a causes-variants" from the template with the real output, by 15:45. If you stacked on `a/A-T03c-refake`, A-T03c must merge first (due 15:00): then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`. Post the link; Yuvraj or Samarth approves, and you merge it by 16:35 at the latest, so A-T04b's PR (16:55) can open after it.
+- [ ] 7. You run `npm run check` yourself, then open the PR "A-T04a causes-variants" from the template with the real output, by 15:45. If you stacked on `a/A-T03c-refake`, A-T03c must merge first (due 15:00): then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`. Post the link; Yuvraj or Samarth approves, and Yuvraj merges it by 16:35 at the latest, so A-T04b's PR (16:55) can open after it.
 
 **Done when:**
 - `npm test -w @btm/causes` prints `ℹ fail 0` (OC 6, PP 5, RO 6, X 7, BV 6, plus WS1 and WS2 of Y-T01a).
 - `npm run typecheck -w @btm/causes` exits 0, and `npm run check` exits 0 with no `error TS` line.
-- `git grep -n "darwaza-api\|Date.now\|Math.random" packages/causes/src` prints nothing (exit code 1 with no output means no match: that is the pass).
+- `git grep -n "@darwaza/\|darwaza-btm\|darwaza-api\|Date.now\|Math.random" packages/causes/src` prints nothing (exit code 1 with no output means no match: that is the pass).
 
 **Do NOT:**
-- import `@btm/darwaza-api` in `packages/causes`, or import the fixture from `src/`;
+- import `@darwaza/api`, `@darwaza/web` or `@btm/darwaza-btm` in `packages/causes`, or import the fixture from `src/`;
 - move the fixture's `throw` off line 14;
 - type PP4's accent as a raw character (use the `\u{0301}` escape);
 - edit any `package.json` (global rule "No package.json edits").
@@ -1332,7 +1358,7 @@ Reply "committed" when done.
 Task A-T04a (causes-variants). Card: docs/PLAN-A-engine.md, section "A-T04a". Read AGENTS.md first.
 Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 2.4, 3.1, 3.5, 3.6, 3.7, 3.7.1, 3.10, 3.12, 4.1 (errors.ts, http.ts, fingerprint.ts and describe.ts), 4.3, 4.4 (refake, getAtPath, setAtPath), 4.5 (variants.ts, flips, runner.ts, properties.ts), 8.1, 9.1 and the A-T04a part of 10.4 (PP1 to PP5, RO1 to RO6). Open another section of docs/CONTRACTS.md only if this card names it.
 Also read the "Global constraints" section of docs/PLAN-A-engine.md and .github/instructions/engine.instructions.md. The code builds on packages/replay/src/index.ts (runReplay, eventFromCapsule, replayBlockOf, activeFakeTable, refake, getAtPath, setAtPath) and on packages/causes/src/index.ts if it exists.
-Touch only the files in the card's "Files" list (AGENTS R1). Never import @btm/darwaza-api here.
+Touch only the files in the card's "Files" list (AGENTS R1). Never import @darwaza/api, @darwaza/web or @btm/darwaza-btm here.
 Write the tests from the card's tables first, exact names and values, plus stubs that throw new Error('not implemented') (R4, R15, R25).
 PP4 is written 'Jose\u{0301}@example.com' with the \u{0301} escape in plain ASCII, never a raw accent.
 Stop at CHECKPOINT 1 and wait for "committed" (R3, R27). Then the fixture, then one slice per checkpoint in the card's order.
@@ -1347,7 +1373,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Why:** the engine re-runs the capsule 3 times as a control, decides the verdict, then runs every variant of A-T04a and counts what happened, one row per flip.
 
 **Before you start:**
-- A-T04a opens its PR at 15:45 and is due merged by 16:35. If it is already merged, branch from `origin/main`. If not, **Stack on `a/A-T04a-causes-variants`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`. Once A-T04a merges, run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, push, then open this PR (step 6). Never rebase. If A-T04a is not merged at 16:35, ask Yuvraj or Samarth in the chat to approve it so you can merge it now.
+- A-T04a opens its PR at 15:45 and is due merged by 16:35. If it is already merged, branch from `origin/main`. If not, **Stack on `a/A-T04a-causes-variants`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`. Once A-T04a merges, run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, push, then open this PR (step 6). Never rebase. If A-T04a is not merged at 16:35, ask Yuvraj or Samarth in the chat to approve it and Yuvraj to merge it now.
 - **Due merged by 17:40**: A-T05's last slice needs `analyze`. Open the PR by 16:55.
 
 **Files (touch only these):**
@@ -1441,15 +1467,15 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 6. You run `npm run check` yourself, then open the PR "A-T04b causes-analyze" from the template with the real output, by 16:55. If you stacked on `a/A-T04a-causes-variants`, A-T04a must merge first (due 16:35): then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`, and open the PR against `main`. Post the link; Yuvraj or Samarth approves, and you merge it by 17:40.
+- [ ] 6. You run `npm run check` yourself, then open the PR "A-T04b causes-analyze" from the template with the real output, by 16:55. If you stacked on `a/A-T04a-causes-variants`, A-T04a must merge first (due 16:35): then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`, and open the PR against `main`. Post the link; Yuvraj or Samarth approves, and Yuvraj merges it by 17:40.
 
 **Done when:**
 - `npm test -w @btm/causes` prints `ℹ fail 0` (OC 6, PP 5, RO 6, X 7, BV 6, CE 3, AN 3, plus WS1 and WS2).
 - `npm run typecheck -w @btm/causes` exits 0, and `npm run check` exits 0 with no `error TS` line.
-- `git grep -n "darwaza-api\|Date.now\|Math.random" packages/causes/src` prints nothing (exit code 1 with no output means no match: that is the pass).
+- `git grep -n "@darwaza/\|darwaza-btm\|darwaza-api\|Date.now\|Math.random" packages/causes/src` prints nothing (exit code 1 with no output means no match: that is the pass).
 
 **Do NOT:**
-- import `@btm/darwaza-api` in `packages/causes`, or call Bedrock from `analyze`;
+- import `@darwaza/api`, `@darwaza/web` or `@btm/darwaza-btm` in `packages/causes`, or call Bedrock from `analyze`;
 - compare error messages (signatures only);
 - run variants in parallel (`Promise.all`): runs share `Date`, `TZ` and the console, so they must be sequential;
 - call `options.nowIso()` before the last replay;
@@ -1466,7 +1492,7 @@ Reply "committed" when done.
 Task A-T04b (causes-analyze). Card: docs/PLAN-A-engine.md, section "A-T04b". Read AGENTS.md first.
 Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 2.4, 3.5, 3.6, 3.7, 3.10, 3.12, 4.1 (http.ts), 4.5 (analyze.ts, the flips and the causes.test.ts table CE1 to CE10), 8.3, 9.1 and the A-T04b part of 10.4. Open another section of docs/CONTRACTS.md only if this card names it.
 Also read the "Global constraints" section of docs/PLAN-A-engine.md and .github/instructions/engine.instructions.md. The code builds on packages/causes/src/runner.ts, properties.ts, flips/email-shape.ts, variants.ts, src/index.ts and test/fixtures/hero-handler.ts (A-T04a).
-Touch only the files in the card's "Files" list (AGENTS R1). Never import @btm/darwaza-api here.
+Touch only the files in the card's "Files" list (AGENTS R1). Never import @darwaza/api, @darwaza/web or @btm/darwaza-btm here.
 Write the tests from the card's table first, exact names and values, plus stubs that throw new Error('not implemented') (R4, R15, R25).
 Run npm test -w @btm/causes, show the failure, stop at CHECKPOINT 1, wait for "committed" (R3, R27).
 Then one slice per checkpoint in the card's order. Runs are sequential, never Promise.all.
@@ -1481,7 +1507,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Why:** the counts become the sentences the ticket page shows; the template sentence is the source of truth that Bedrock may only reword.
 
 **Before you start:**
-- A-T04a merged (due 16:35). A-T04b opens its PR at 16:55 and is due merged by 17:40. If A-T04b is already merged, branch from `origin/main`. If not, **Stack on `a/A-T04b-causes-analyze`** (step 1; global rule "Stacked parts", AGENTS R23), so `analyze.ts` and `causes.test.ts` are on your branch from the start. This PR still targets `main`. Once A-T04b merges, run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, push, then open this PR (step 8). Never rebase. If A-T04b is not merged at 17:40, ask Yuvraj or Samarth in the chat to approve it so you can merge it now.
+- A-T04a merged (due 16:35). A-T04b opens its PR at 16:55 and is due merged by 17:40. If A-T04b is already merged, branch from `origin/main`. If not, **Stack on `a/A-T04b-causes-analyze`** (step 1; global rule "Stacked parts", AGENTS R23), so `analyze.ts` and `causes.test.ts` are on your branch from the start. This PR still targets `main`. Once A-T04b merges, run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, push, then open this PR (step 8). Never rebase. If A-T04b is not merged at 17:40, ask Samarth in the chat to approve it and ask Yuvraj to merge it now (only Yuvraj can merge into `main`).
 - **Due merged by 18:25**: A-T07 and Samarth's B-T09a use the sentences. Open the PR by 18:05.
 
 **Files (touch only these):**
@@ -1630,7 +1656,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 8. You run `npm run check` yourself, then open the PR "A-T05 causes-rules" from the template with the real output, by 18:05. If you stacked on `a/A-T04b-causes-analyze`, A-T04b must merge first (due 17:40): then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`. Post the link; Yuvraj or Samarth approves, and you merge it by 18:25.
+- [ ] 8. You run `npm run check` yourself, then open the PR "A-T05 causes-rules" from the template with the real output, by 18:05. If you stacked on `a/A-T04b-causes-analyze`, A-T04b must merge first (due 17:40): then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`. Post the link; Yuvraj or Samarth approves, and Yuvraj merges it by 18:25 (only Yuvraj can merge into `main`).
 
 **Done when:**
 - `npm test -w @btm/causes` prints `ℹ fail 0`, including RU1 (the 8.3 rules, 64/64, 16/16, 40/40) and TH2 (the three Thursday headline strings with 32/32, 16/16 and 8/8).
@@ -1665,9 +1691,9 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Why:** anyone can run the whole engine on a capsule file from a laptop, and AnalyzeFn stays a safe 404 until A-T09b wires the real route (written in A-T09a).
 
 **Before you start:**
-- A-T04b merged (`analyze`, due 17:40). This card does not use A-T05's code, so it does not stack on `a/A-T05-causes-rules`: branch from an up-to-date `origin/main` (step 1). If A-T04b is not merged at 18:25, ask Yuvraj or Samarth in the chat to approve it so you can merge it now; slices 1 and 2 do not need it, and slice 3 (`local.ts`) does.
-- Y-T04a merged (Thu 12:15: `safeHandler`, `writeLogLine`) and Y-T05a merged (Thu 15:15: Darwaza `app`, `btmOptions`).
-- You (not the AI) run `npm ls @btm/darwaza-api -w @btm/analyze`; it must list `@btm/darwaza-api@0.0.0` (CONTRACTS 2.8). If it does not, post the output in the chat: Yuvraj adds it (the lock file is guard-protected).
+- A-T04b merged (`analyze`, due 17:40). This card does not use A-T05's code, so it does not stack on `a/A-T05-causes-rules`: branch from an up-to-date `origin/main` (step 1). If A-T04b is not merged at 18:25, ask Samarth in the chat to approve it and ask Yuvraj to merge it now; slices 1 and 2 do not need it, and slice 3 (`local.ts`) does.
+- Y-T04a merged (Thu 12:15: `safeHandler`, `writeLogLine`) and Y-T05a merged (Thu 15:15: the BTM wiring package `apps/darwaza-btm` = `@btm/darwaza-btm`, with `src/handler.ts` and `src/btm-options.ts`). Darwaza's own `app` comes from the read-only submodule `darwaza/` (package `@darwaza/api`), which Yuvraj mounted at BOOT; you never edit it.
+- You (not the AI) run `npm ls @btm/darwaza-btm -w @btm/analyze`; it must list `@btm/darwaza-btm@0.0.0` (CONTRACTS 2.8). If it does not, post the output in the chat: Yuvraj adds it (the lock file is guard-protected).
 - Y-T01a added the root script `causes` (CONTRACTS 2.7); you check it is there (`npm run` with no arguments lists it); if not, stop and tell Yuvraj. This card edits no `package.json`.
 - Fallback if Y-T05a is late: do slices 1 and 2 first (they need only the sample report) and `local.ts` last.
 - **Due merged by 19:25**: A-T07 runs `npm run causes` from `origin/main`. Open the PR by 19:05.
@@ -1679,7 +1705,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 - `services/analyze/test/format.test.ts`, `handler.test.ts`
 
 **Interfaces:**
-- Consumes: `safeHandler` (`@btm/node`), `AppError`, `VERDICT_TEXT` (`@btm/shared`), `analyze` (`@btm/causes`), `app` and `btmOptions` (`@btm/darwaza-api`, only in `local.ts`).
+- Consumes: `safeHandler` (`@btm/node`), `AppError`, `VERDICT_TEXT` (`@btm/shared`), `analyze` (`@btm/causes`), `app` and `btmOptions` (`@btm/darwaza-btm`, only in `local.ts`). Never import them from `@darwaza/api`: only loading `@btm/darwaza-btm` attaches BTM's replay middleware to Darwaza's `ddb`.
 - Produces (CONTRACTS 4.9): `handler: LambdaHandler`; `formatCausesTable` and `parseCausesArgs` in `format.ts`; the `npm run causes` output of 4.9 `local.ts`.
 - Packages: the CONTRACTS 2.8 list of `@btm/analyze` only. Add no other dependency.
 
@@ -1696,7 +1722,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
    1. Parse the arguments with `parseCausesArgs(process.argv.slice(2))`. `null` → stderr `causes: usage: npm run causes -- <capsule.json> [--json]`, exit code 2.
    2. Read the file (path relative to the current folder; `npm run` starts in the repo root) and `JSON.parse` it, with a type assertion to `Capsule` (a type-only import from `@btm/shared`, so the lint `no-unsafe-*` rules pass; CONTRACTS 2.4). Any throw → stderr `causes: cannot read <file>`, exit code 2.
    3. Set, inside this process only: `BTM_REPLAY_ALLOWED=true`, `AWS_ENDPOINT_URL_DYNAMODB=http://127.0.0.1:9`, `AWS_REGION=ap-southeast-2`, `AWS_ACCESS_KEY_ID=replay`, `AWS_SECRET_ACCESS_KEY=replay` (CONTRACTS 4.8, 7.4).
-   4. Only then load `app` and `btmOptions` with an awaited dynamic `import('@btm/darwaza-api')`. Never a static `import` at the top: it would run before step 3.
+   4. Only then load `app` and `btmOptions` with an awaited dynamic `import('@btm/darwaza-btm')`. Never use a static `import` at the top: it would run before step 3, because Darwaza creates its `DynamoDBClient` as soon as `@darwaza/api/db` loads (`darwaza/apps/darwaza-api/src/db.ts` line 5). Never import `app` from `@darwaza/api` instead. Only `@btm/darwaza-btm` attaches BTM's replay middleware to that client; without it every replay call goes to http://127.0.0.1:9 and fails.
    5. Await `analyze(capsule, { app, btmOptions }, { analyzerSha: capsule.gitSha, nowIso: () => new Date().toISOString() })`; call the result `report`.
    6. With `json`: write only `JSON.stringify(report, null, 2)` and a newline. Else write `formatCausesTable(report).join('\n')` and a newline. Exit code 0.
    7. Set `process.exitCode`; never call `process.exit()` (it can cut off the output).
@@ -1805,7 +1831,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 7. You run `npm run check` yourself, then open the PR "A-T06 analyze-shell" from the template with the real output, by 19:05. Post the link; Yuvraj or Samarth approves, and you merge it by 19:25.
+- [ ] 7. You run `npm run check` yourself, then open the PR "A-T06 analyze-shell" from the template with the real output, by 19:05. Post the link; Yuvraj or Samarth approves, and Yuvraj merges it by 19:25.
 
 **Done when:**
 - `npm test -w @btm/analyze` prints `ℹ fail 0` (LT 9, LA 5, HS 1).
@@ -1814,10 +1840,10 @@ Reply "committed" when done.
 - (You run this, not the AI.) `npm run --silent causes -- fixtures/capsules/hero.json --json | head -c 1` prints `{`.
 - `npm run check` exits 0.
 
-**Do NOT:** import `@btm/darwaza-api` statically in `local.ts`, or at all in `handler.ts` in this task; write any file from `local.ts` (the shell redirect does that in A-T07); read `.env.local`; trim the table lines.
+**Do NOT:** import `@btm/darwaza-btm` statically in `local.ts`, or at all in `handler.ts` in this task; import any `@darwaza/*` package anywhere in `services/analyze`; write any file from `local.ts` (the shell redirect does that in A-T07); read `.env.local`; trim the table lines.
 
 **If stuck (after 2 failed attempts):**
-- `local.ts` hangs or prints a connection error: the Darwaza client was created before step 3. Check that no file in `services/analyze/src` imports `@btm/darwaza-api` at the top.
+- `local.ts` hangs or prints a connection error. Either Darwaza's DynamoDB client was created before step 3, or the replay middleware is missing. Check that no file in `services/analyze/src` imports `@btm/darwaza-btm` or `@darwaza/api` at the top. Then check that `local.ts` gets `app` from `await import('@btm/darwaza-btm')` and never from `@darwaza/api`.
 - Every row shows `0/8` with verdict "Not reproduced": that is rule 5 (stub signature), not a bug.
 - Still stuck: post the R44 summary and ask Samarth; keep the branch.
 
@@ -1844,7 +1870,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Before you start:**
 - A-T05 merged (18:25: `rowNote`, rules and headline), A-T06 merged (19:25: `npm run causes`), A-T08 merged (21:15: identity flips) and Y-T08 merged (`fixtures/capsules/hero.json` is the real export). You branch from `origin/main` after they merge (step 1), so the report is generated once, with 16 rows.
 - Y-T08 is Yuvraj's (19:45–21:00). If it is not merged at 21:15, ask him in the chat when it will be, and wait. If it is still not merged at 22:00, skip this task tonight and tell Samarth to keep using `fixtures/reports/hero.sample.json`; run it on Friday once Y-T08 merges.
-- If A-T08 slips to Friday morning, run this task right after A-T08 merges on Friday (by 11:30 at the latest).
+- If A-T08 slips to Friday morning, run this task right after A-T08 merges on Friday. On Friday Yuvraj is at his day job and merges PRs in the evening or on a break, so A-T08 merges only then.
 - **Due merged by 21:45.** Open the PR by 21:25; Samarth reviews it (he consumes the file).
 
 **Files (touch only these):** `fixtures/reports/hero.json` (CONTRACTS 1.4 lets you replace it).
@@ -1887,7 +1913,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 5. Open PR "A-T07 hero-report" by 21:25; ask Samarth to review (he consumes it). Merge it by 21:45.
+- [ ] 5. Open PR "A-T07 hero-report" by 21:25; ask Samarth to review (he consumes it). Yuvraj merges it by 21:45 (only Yuvraj can merge into `main`).
 - [ ] 6. **T2 (22:30):** post the output of `npm run causes -- fixtures/capsules/hero.json` in the team chat.
 
 **Done when:** RP1 to RP6 match; the PR is merged; your T2 post shows `Verdict: Reproduced with stand-ins.`
@@ -1903,10 +1929,10 @@ Reply "committed" when done.
 **Why:** identity flips show that length, domain, +tag and digits make no difference, which turns "capitals fail" into the full 64/64, 16/16, 40/40 story with 123 replays.
 
 **Before you start:**
-- A-T05 merged (due 18:25). If it is merged, branch from an up-to-date `origin/main` (step 1). If it is not merged at 19:45, ask Samarth in the chat to approve it so you can merge it now, and do not wait: **Stack on `a/A-T05-causes-rules`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`; open it only after A-T05 merges and you have merged `origin/main` in (step 6).
+- A-T05 merged (due 18:25). If it is merged, branch from an up-to-date `origin/main` (step 1). If it is not merged at 19:45, ask Samarth in the chat to approve it and ask Yuvraj to merge it now, and do not wait: **Stack on `a/A-T05-causes-rules`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`; open it only after A-T05 merges and you have merged `origin/main` in (step 6).
 - A-T03c merged (`refake`, `rebuildCopies`; FK7 passes).
 - **Due merged by 21:15**: A-T07 generates the hero report after this merges. Open the PR by 20:55.
-- May slip to Friday: if it is not merged at 22:00, stop and sleep; finish it Fri 08:00–08:45; it must be merged by Fri 11:30 at the latest (CONTRACTS 10.3). A-T09a does not depend on it.
+- May slip to Friday: if it is not merged at 22:00, stop and sleep; finish it Fri 08:00–08:45 and open its PR. On Friday Yuvraj is at his day job and merges PRs in the evening or on a break, so this PR waits for him. A-T09a does not depend on it.
 
 **Files (touch only these):**
 - `packages/causes/src/flips/email-identity.ts`, `variants.ts`
@@ -2017,7 +2043,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 6. You run `npm run check` yourself, then open the PR "A-T08 identity-flips" from the template with the real output, by 20:55. If you stacked on `a/A-T05-causes-rules`, A-T05 must merge first: then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`. Post the link; Yuvraj or Samarth approves, and you merge it by 21:15. Tell Samarth that A-T07 (21:15) regenerates `fixtures/reports/hero.json` with the grouped identity rows (B-T09a).
+- [ ] 6. You run `npm run check` yourself, then open the PR "A-T08 identity-flips" from the template with the real output, by 20:55. If you stacked on `a/A-T05-causes-rules`, A-T05 must merge first: then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`. Post the link; Yuvraj or Samarth approves, and Yuvraj merges it by 21:15. Tell Samarth that A-T07 (21:15) regenerates `fixtures/reports/hero.json` with the grouped identity rows (B-T09a).
 
 **Done when:**
 - `npm test -w @btm/causes` prints `ℹ fail 0`, including CE1 to CE10 and AN3 (16 rows, 123 replays).
@@ -2054,7 +2080,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 - A-T06 merged. Y-T06a (Thu 17:00: `takeDailySlot`, `btmDocumentClient`, `capItemOf`) and B-T06a (Thu 18:30: `ticketFromItems`) merged on Thursday.
 - Read `docs/HANDOFF-FRI.md` (Y-T09). Samarth reviews today by reading the diff (REVIEW-CHECKLIST section 9; REPO-SETUP 6.6).
 - **F1 fallback:** if "Find causes" does not work on `btm-a` at 13:00, Samarth renders `fixtures/reports/hero.json` and you work only on this route until it does; A-T10 moves after it.
-- Branch from an up-to-date `origin/main` (step 1). **PR by 10:30** (CONTRACTS 10.3). A-T09b (10:30) stacks on this branch and can open its own PR (by 11:10) only after this one merges, so ask Samarth to approve it at once and merge it by 11:00 at the latest.
+- Branch from an up-to-date `origin/main` (step 1). **PR by 10:30** (CONTRACTS 10.3). A-T09b (10:30) stacks on this branch and can open its own PR (by 11:10) only after this one merges, so ask Samarth to approve it at once. Only Yuvraj merges, and on Friday he is at his day job: he merges Friday PRs in the evening or on a break. Until then, keep working: A-T09b stacks on this branch (AGENTS R23).
 
 **Files (touch only these):**
 - `services/analyze/src/route.ts`, `store.ts` (CONTRACTS 4.9)
@@ -2171,7 +2197,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 6. You run `npm run check` yourself, then open the PR "A-T09a analyze-store-route" from the template with the real output, by 10:30. Samarth approves by reading the diff; you merge (merge commit) by 11:00 at the latest, because A-T09b's PR waits for it.
+- [ ] 6. You run `npm run check` yourself, then open the PR "A-T09a analyze-store-route" from the template with the real output, by 10:30. Samarth approves by reading the diff; Yuvraj merges it (merge commit) in the evening or on a break (Friday). A-T09b's PR waits for that merge; A-T09b's work does not.
 
 **Done when:**
 - `npm test -w @btm/analyze` prints `ℹ fail 0` (AZ 7, ST 3, LT 9, LA 5, HS 1, plus WS1 and WS2 of Y-T01a's `test/workspace.test.ts`).
@@ -2211,21 +2237,21 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Why:** the route of A-T09a only runs on AWS once `handler.ts` passes it the real store, the daily cap and the engine. Gate F1 at 13:00 checks it on `btm-a`.
 
 **Before you start:**
-- A-T09a's PR is open (PR by 10:30; merged by 11:00 at the latest). If it is not merged at 10:30, **Stack on `a/A-T09a-analyze-store-route`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`; open it only after A-T09a merges and you have run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then pushed (step 5). Never rebase. If A-T09a merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T09a merged`.
-- Y-T06a (Thu 17:00: `takeDailySlot`) and Y-T05a (Thu 15:15: Darwaza `app`, `btmOptions`) are merged.
-- **Due merged by 11:30** (CONTRACTS 10.3: Samarth's B-T09a, B-T09b and B-T10 use the route; gate F1 is at 13:00). Open the PR by 11:10. If it is not merged by 11:30, start A-T10 at 11:30 anyway, and run step 6 (the `btm-a` deploy and the F1 curls) as soon as it merges: right after you commit an A-T10 checkpoint (a clean tree) and before you reply "committed", run step 6 from `main`, then `git switch a/A-T10-clock-site` and `npm ci`, then reply.
+- A-T09a's PR is open (PR by 10:30). On Friday Yuvraj merges PRs only in the evening or on a break, so it is usually not merged yet. If it is not merged when you start, **Stack on `a/A-T09a-analyze-store-route`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`; open it only after A-T09a merges and you have run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then pushed (step 5). Never rebase. If A-T09a merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T09a merged`.
+- Y-T06a (Thu 17:00: `takeDailySlot`) and Y-T05a (Thu 15:15: `apps/darwaza-btm` = `@btm/darwaza-btm`, which gives `app` and `btmOptions`) are merged.
+- **Due merged by 11:30** (CONTRACTS 10.3: Samarth's B-T09a, B-T09b and B-T10 use the route; gate F1 is at 13:00). Open the PR by 11:10. On Friday it merges when Yuvraj merges it, in the evening or on a break. If it is not merged by 11:30, start A-T10 at 11:30 anyway, and run step 6 (the `btm-a` deploy and the F1 curls) as soon as it merges: right after you commit an A-T10 checkpoint (a clean tree) and before you reply "committed", run step 6 from `main`, then `git switch a/A-T10-clock-site` and `npm ci`, then reply.
 
 **Files (touch only these):**
 - `services/analyze/src/handler.ts`
 - `services/analyze/test/handler.test.ts` (HS1 only: a **Card-directed test change**, rule 5)
 
 **Interfaces:**
-- Consumes: `safeHandler`, `takeDailySlot` (`@btm/node`); `analyze` (`@btm/causes`); `app`, `btmOptions` (`@btm/darwaza-api`); `createAnalyzeHandler`, `loadTraceItems`, `putAnalysis` (A-T09a).
+- Consumes: `safeHandler`, `takeDailySlot` (`@btm/node`); `analyze` (`@btm/causes`); `app`, `btmOptions` (`@btm/darwaza-btm`); `createAnalyzeHandler`, `loadTraceItems`, `putAnalysis` (A-T09a).
 - Produces (CONTRACTS 4.9): `handler`, wired to the real dependencies.
 - Packages: the CONTRACTS 2.8 list of `@btm/analyze` only. Add no other dependency.
 
 **Behaviour** (the numbers continue from A-T09a):
-4. **`handler.ts`:** a static import of `app` and `btmOptions` from `@btm/darwaza-api` is fine here: AnalyzeFn has `BTM_REPLAY_ALLOWED=true`, and every Darwaza DynamoDB call goes to `FakeTable` (CONTRACTS 7.2 note 2). The real deps, one `AnalyzeDeps` object:
+4. **`handler.ts`:** A static import of `app` and `btmOptions` from `@btm/darwaza-btm` is fine here. AnalyzeFn has `BTM_REPLAY_ALLOWED=true`, and loading `@btm/darwaza-btm` attaches BTM's replay middleware to Darwaza's `ddb` (`@darwaza/api/db`), so every Darwaza `doc.get`/`doc.put` goes to `FakeTable` (CONTRACTS 7.2 note 2). Never import `app` from `@darwaza/api` here: that copy has no replay middleware, and its calls would go to real DynamoDB. AnalyzeFn sets no `APP_TABLE`. Darwaza's `tableName('AppTable')` and `btmOptions.tables` both fall back to `'AppTable'`. The real deps, one `AnalyzeDeps` object:
    - `loadTraceItems` and `putAnalysis` from `./store.ts`; `takeDailySlot` from `@btm/node` (called with the kind and the time only);
    - `runAnalysis` runs `analyze` on the capsule with the target `{ app, btmOptions }` and the options `analyzerSha` (the env var `GIT_SHA`, or `'unknown'` when it is unset) and `nowIso` (the wall clock as an ISO string);
    - `word` is `null` (A-T11b sets it);
@@ -2279,7 +2305,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 5. You run `npm run check` yourself, then open the PR "A-T09b analyze-wiring" by 11:10. If you branched from `a/A-T09a-analyze-store-route`, A-T09a must merge first (Samarth approves): then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push` on this branch, and open the PR against `main`. Samarth approves by reading the diff; you merge (merge commit) by 11:30.
+- [ ] 5. You run `npm run check` yourself, then open the PR "A-T09b analyze-wiring" by 11:10. If you branched from `a/A-T09a-analyze-store-route`, A-T09a must merge first (Samarth approves): then run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push` on this branch, and open the PR against `main`. Samarth approves by reading the diff; Yuvraj merges it (merge commit) in the evening or on a break (Friday).
 - [ ] 6. **F1 check on `btm-a`** (you run these, not the AI; from `main` after the merge; `<ApiUrl>` from your `.env.local`):
   - [ ] `git switch main`, `git pull`, `npm ci`, `npm run deploy -- --stack btm-a`.
   - [ ] `curl -s -X POST "<ApiUrl>/api/app/signup" -H "content-type: application/json" -d '{"email":"test.user@example.com","name":"Test User"}'` → 201, or 409 `ALREADY_REGISTERED` if you did it in the last 24 h (both fine).
@@ -2296,7 +2322,7 @@ Reply "committed" when done.
 
 **Do NOT:**
 - call AWS in a test, or change A-T09a's files;
-- import `@btm/darwaza-api` anywhere except `handler.ts` and `local.ts`;
+- import `@btm/darwaza-btm` anywhere except `services/analyze/src/handler.ts` and `services/analyze/src/local.ts`; import any `@darwaza/*` package anywhere in `services/analyze`;
 - read `.env.local` or any AWS profile in code.
 
 **If stuck (after 2 failed attempts):**
@@ -2461,7 +2487,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 7. You run `npm run check`; open PR "A-T10 clock-site" by 12:40; Samarth approves by reading the diff; you merge (merge commit) by 13:00.
+- [ ] 7. You run `npm run check`; open PR "A-T10 clock-site" by 12:40; Samarth approves by reading the diff; Yuvraj merges it (merge commit) in the evening or on a break (Friday).
 - [ ] 8. **Deploy check** (you run this, not the AI): `git switch main`, `git pull`, `npm ci`, `npm run deploy -- --stack btm-a`. Capture a new ticket (A-T09b step 6: sign-in with capitals, copy `<ref>`). Then `curl -s "<ApiUrl>/api/btm/tickets/<ref>" | grep -o '"signature":"[^"]*"' | head -n 1` prints `"signature":"NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14"`. Analyze it: the verdict is `reproduced`.
 
 **Done when:**
@@ -2500,7 +2526,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 
 **Before you start:**
 - A-T05 merged (Thursday). This card does not use A-T10's code: branch from an up-to-date `origin/main` (step 1). Samarth reviews today by reading the diff (REPO-SETUP 6.6).
-- **PR by 15:30** (CONTRACTS 10.3). A-T11b (15:30) stacks on this branch and opens its own PR by 16:40, only after this one merges, so ask Samarth to approve it at once and merge it by 16:30 at the latest.
+- **PR by 15:30** (CONTRACTS 10.3). A-T11b (15:30) stacks on this branch and opens its own PR by 16:40, only after this one merges, so ask Samarth to approve it at once. Only Yuvraj merges, and on Friday he merges in the evening or on a break. Until then, keep working: A-T11b stacks on this branch (AGENTS R23).
 
 **Files (touch only these):**
 - `packages/causes/src/checker.ts`, `bedrock.ts` (only `BEDROCK_SYSTEM_PROMPT` and `bedrockInputOf` in this part; no SDK import)
@@ -2592,7 +2618,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 6. You run `npm run check`; open PR "A-T11a checker" by 15:30; Samarth approves by reading the diff; you merge (merge commit) by 16:30 at the latest (A-T11b's PR waits for it).
+- [ ] 6. You run `npm run check`; open PR "A-T11a checker" by 15:30; Samarth approves by reading the diff; Yuvraj merges it (merge commit) in the evening or on a break (Friday). A-T11b's PR waits for that merge; A-T11b's work does not.
 
 **Done when:**
 - `npm test -w @btm/causes` prints `ℹ fail 0` (K 13, BP 1, BI 2 added).
@@ -2629,10 +2655,10 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Why:** the reproduced report gets Nova's plain-words sentence when it passes the checker, and the template sentence otherwise. The call never throws and never waits longer than the timeout.
 
 **Before you start:**
-- A-T11a's PR is open (PR by 15:30; merged by 16:30 at the latest). If it is not merged at 15:30, **Stack on `a/A-T11a-checker`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`; open it only after A-T11a merges and you have run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then pushed (step 6). Never rebase. If A-T11a merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T11a merged`.
+- A-T11a's PR is open (PR by 15:30). On Friday Yuvraj merges PRs only in the evening or on a break, so it is usually not merged yet. If it is not merged when you start, **Stack on `a/A-T11a-checker`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`; open it only after A-T11a merges and you have run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then pushed (step 6). Never rebase. If A-T11a merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T11a merged`.
 - A-T09b merged (`handler.ts` with the real deps).
 - You (not the AI) run `npm ls @aws-sdk/client-bedrock-runtime -w @btm/causes -w @btm/analyze`; it lists `@aws-sdk/client-bedrock-runtime@3.1185.0` under both workspaces (one may end in `deduped`). If it does not, the lock file needs Yuvraj (guard path; he is offline): this part waits for Saturday. Post `BLOCKED: client-bedrock-runtime missing from the lock` in the chat and start A-T12; the page shows the template sentence meanwhile (S1 fallback). A-T11a is not blocked.
-- **Due merged by 17:00** (CONTRACTS 10.3: Samarth's B-T16 uses the wording on Saturday morning). Open the PR by 16:40. If it is not merged by 17:00, start A-T12 at 17:00 anyway, merge this as soon as Samarth approves, and run step 7 in the 18:00–19:00 gap.
+- **Due merged by 17:00** (CONTRACTS 10.3: Samarth's B-T16 uses the wording on Saturday morning). Open the PR by 16:40. If it is not merged by 17:00, start A-T12 at 17:00 anyway. Yuvraj merges it once Samarth approves and Yuvraj is online (Friday: evening or a break); run step 7 after that merge.
 
 **Files (touch only these):**
 - `packages/causes/src/bedrock.ts` (adds `WordingDeps` and `wordWithBedrock`)
@@ -2741,7 +2767,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 6. You run `npm run check`; open PR "A-T11b bedrock-call" by 16:40 (if you branched from `a/A-T11a-checker`, only after A-T11a merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); Samarth approves by reading the diff; you merge (merge commit) by 17:00.
+- [ ] 6. You run `npm run check`; open PR "A-T11b bedrock-call" by 16:40 (if you branched from `a/A-T11a-checker`, only after A-T11a merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); Samarth approves by reading the diff; Yuvraj merges it (merge commit) in the evening or on a break (Friday).
 - [ ] 7. **One real call on `btm-a`** (you run this, not the AI): `git switch main`, `git pull`, `npm ci`, `npm run deploy -- --stack btm-a`; capture a new ticket (A-T09b step 6); then `curl -s -X POST "<ApiUrl>/api/btm/tickets/<ref>/analyze" | grep -o '"accepted":[a-z]*\|"rejectedBecause":[^,]*'`. Expect `"accepted":true` and `"rejectedBecause":null`, or `"accepted":false` with a reason (then the page shows the template sentence, which is fine). Post the two lines in the chat; Samarth uses this ticket for B-T16.
 
 **Done when:**
@@ -2782,8 +2808,8 @@ print the step 7 commands for me to run, and draft the PR description (R29).
 **Why:** "Where it failed" on the ticket page and the GitHub issue link open the exact line at the exact commit that was deployed.
 
 **Before you start:**
-- A-T10 merged (real `site`). This card does not use A-T11b's code: branch from an up-to-date `origin/main` (step 1). `GITHUB_REPO` was set by Y-T01a (CONTRACTS 3.12).
-- **Due merged by 18:00** (CONTRACTS 10.3: Samarth's B-T12 uses `permalink` at 19:45). Open the PR by 17:40. If it is not merged by 18:00, merge it in the 18:00–19:00 gap; if it is still open at 19:45, tell Samarth (he swaps B-T12 with B-T15).
+- A-T10 merged (real `site`). This card does not use A-T11b's code: branch from an up-to-date `origin/main` (step 1). `GITHUB_REPO` was set by Y-T01a (CONTRACTS 3.12) to `'Yuvii2109/darwaza'`, the Darwaza repo, not the BTM repo. Permalinks open Darwaza's own source at the Darwaza commit. P1 to P5 need no change.
+- **Due merged by 18:00** (CONTRACTS 10.3: Samarth's B-T12 uses `permalink` at 19:45). Open the PR by 17:40. If it is not merged by 18:00, ask Yuvraj in the chat to merge it on his evening break; if it is still open at 19:45, tell Samarth (he swaps B-T12 with B-T15).
 
 **Files (touch only these):**
 - `packages/shared/src/permalink.ts`, `packages/shared/test/permalink.test.ts`
@@ -2854,14 +2880,14 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 5. You run `npm run check`; open PR "A-T12 permalink" by 17:40; Samarth approves by reading the diff; you merge (merge commit) by 18:00.
-- [ ] 6. **Link check** (you): take a ticket captured on `btm-a` after A-T10 (A-T10 step 8). Its capsule's `gitSha` is the commit `btm-a` was deployed from; that commit must be pushed. Open `https://github.com/<GITHUB_REPO>/blob/<gitSha>/apps/darwaza-api/src/auth/signin.ts#L14` in the browser: line 14 is the `throw new AppError('NO_SUCH_ID', 404);` line. When B-T12 shows the link, click it on the ticket page too.
+- [ ] 5. You run `npm run check`; open PR "A-T12 permalink" by 17:40; Samarth approves by reading the diff; Yuvraj merges it (merge commit) in the evening or on a break (Friday).
+- [ ] 6. **Link check** (you): take a ticket captured on `btm-a` after A-T10 (A-T10 step 8). Its capsule's `gitSha` is the Darwaza submodule commit (`git -C darwaza rev-parse HEAD`), not a BTM commit. That is the pinned commit `619c1d80cf2df67ee763d3699155ec40bcad1699`, which is already on GitHub in the Darwaza repo, so you push nothing. `git submodule status` prints one line that starts with a space, then `619c1d8` (the same full sha), then ` darwaza`. Open `https://github.com/Yuvii2109/darwaza/blob/<gitSha>/apps/darwaza-api/src/auth/signin.ts#L14` in the browser: line 14 is `    throw new AppError('NO_SUCH_ID', 404);`. When B-T12 shows the link, click it on the ticket page too.
 
 **Done when:** P1 to P5 pass; the link of step 6 opens line 14 at the deployed sha (you check this, not the AI); `npm run check` exits 0.
 
 **Do NOT:** add a second line to `packages/shared/src/index.ts`; accept short or uppercase shas; build links in UI code (B calls `permalink`).
 
-**If stuck (after 2 failed attempts):** GitHub shows 404 for the link: the deployed commit is not on GitHub (deployed from an unpushed branch), or the repo is private and you are signed out. Deploy from `main` after `git pull` and try again.
+**If stuck (after 2 failed attempts):** GitHub shows 404 for the link: the `gitSha` is not a Darwaza commit. Run `git submodule status`. It must print one line that starts with a space (not `+` or `-`), then `619c1d8`, then ` darwaza`. Compare that sha with the capsule's `gitSha`. If the capsule's `gitSha` is a BTM commit, `scripts/deploy.ts` still passes `git rev-parse HEAD` as `GitSha` instead of `git -C darwaza rev-parse HEAD`: post that for Yuvraj. If `GITHUB_REPO` in `packages/shared/src/constants.ts` is not `'Yuvii2109/darwaza'`, post that for Yuvraj too. The Darwaza repo is public, so being signed out does not matter.
 
 **Prompt for your AI (paste as is):**
 ```text
@@ -2883,7 +2909,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Why:** this is the recovery rehearsal. If `DEPLOY.md` and `RECOVERY.md` alone can rebuild the live stack on Friday night, they can rebuild it during judging. Samarth's web build (B-C06) waits for this deploy.
 
 **Before you start:**
-- A-T09b to A-T12 merged (or the F1 fallback is in place).
+- A-T09b to A-T12 merged (or the F1 fallback is in place). Yuvraj merges Friday's PRs in the evening; if they are not merged yet, ask him in the team chat and wait for his "merged" post.
 - Merged: B-T11a (CDN block of `template.yaml`, Fri 15:00), B-T11b (`scripts/deploy-web.ts`, Fri 16:00), Y-T02 and Y-T03 (`npm run deploy`, `docs/DEPLOY.md`), Y-T09 (`docs/RECOVERY.md`). If one of them is not merged at 19:00, post its ID in the team chat for its owner and start anyway with what is merged. If B-T11a or B-T11b is not merged, still deploy at step 3, but post `Deployed btm-live at <sha> (no CDN yet)`, so Samarth does not start B-C06. When it merges, run `git switch main`, `git pull`, `npm ci` and step 3 again in `~/btm-live-clone`, then post the plain `Deployed btm-live at <sha>` line; B-C06 starts from that one. If it is still not merged at 20:30, post that in the chat for Samarth.
 - Samarth is online: his B-C06 starts when you post `Deployed btm-live at <sha>`, by 20:30.
 
@@ -2895,12 +2921,12 @@ and draft the PR description from .github/pull_request_template.md (R29).
 
 **Behaviour (rules you follow):**
 1. Follow only `DEPLOY.md` and `RECOVERY.md`. Do not use your memory or your normal clone. Every time a step is wrong, missing or unclear, write down the step number and the exact fix in a scratch note outside the repo.
-2. `btm-live` is deployed only from a clean, pushed `main` (plan §8 rules). The fresh clone `~/btm-live-clone` is used for every `btm-live` deploy from now on: always `git switch main`, `git pull` and `npm ci` there first.
+2. `btm-live` is deployed only from a clean, pushed `main` (plan §8 rules). The fresh clone `~/btm-live-clone` is used for every `btm-live` deploy from now on: always run `git switch main`, `git pull`, `git submodule update --init` and `npm ci` there first. The submodule step puts `darwaza/` back on the commit `main` records. Without it, `scripts/deploy.ts` refuses with the dirty-tree message (` M darwaza`).
 3. The alarm emails in `.env.local` are the three teammates' own addresses, which each of them agreed to. They are never committed, pasted or shown on screen.
 4. You never edit `template.yaml` or `scripts/` (R21, R33). A problem there is posted for Samarth (CDN block, `deploy-web.ts`) or Yuvraj (Saturday).
 
 **Steps (you run these, not the AI; the AI only helps read an error):**
-- [ ] 1. `cd ~` and `git clone https://github.com/<GITHUB_REPO>.git btm-live-clone`, then `cd btm-live-clone`. Not inside your normal clone.
+- [ ] 1. `cd ~` and `git clone --recurse-submodules https://github.com/Yuvii2109/bug-time-machine.git btm-live-clone`. This is the BTM repo. Never clone `<GITHUB_REPO>`: it is now `Yuvii2109/darwaza`. Then `cd btm-live-clone` and `git submodule status`: it must print one line that starts with a space (not `-` or `+`), then `619c1d8`, then ` darwaza`. Do not clone inside your normal clone.
 - [ ] 2. Follow `DEPLOY.md` from its first step: `npm ci`, then `.env.local` with `TEAM_ACCOUNT_ID`, `BTM_STACK=btm-live`, `BEDROCK_MODEL_ID`, `ALARM_EMAIL_1`, `ALARM_EMAIL_2`, `ALARM_EMAIL_3` (CONTRACTS 7.4). `git status` must print nothing (the file is git-ignored).
 - [ ] 3. `npm run deploy -- --stack btm-live`. Expect `Deployed btm-live at <sha>`. Post that exact line in the team chat at once: Samarth's B-C06 starts from it. If B-T11a or B-T11b is not merged yet, post `Deployed btm-live at <sha> (no CDN yet)` instead ("Before you start"). If the template already has the SNS topic, each teammate clicks "Confirm subscription" in the email AWS sends.
 - [ ] 4. `aws cloudformation describe-stacks --profile btm --stack-name btm-live --query "Stacks[0].Outputs"`. Note `ApiUrl` and `WebUrl`. Put `BTM_API_URL=<ApiUrl>` in this clone's `.env.local`.
@@ -2911,6 +2937,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Do NOT:** deploy `btm-live` from a dirty tree or a feature branch; run `sam deploy` directly (R32); show `.env.local`, the account id or alarm emails on screen; edit `template.yaml` or `scripts/`.
 
 **If stuck (after 2 failed attempts):**
+- `npm ci` fails with an error naming `darwaza/apps/darwaza-api` or `darwaza/apps/darwaza-web`: the clone has an empty `darwaza/` folder because it was cloned without `--recurse-submodules`. Run `git submodule update --init` in the clone, check `git submodule status` as in step 1, then run `npm ci` again. Never edit, commit or check out anything else inside `darwaza/`.
 - The deploy fails: follow `RECOVERY.md`. Post the `deploy:` line and the last 20 lines of SAM output for Samarth. If it still fails at 22:00, F2 fails: all three fix MVP-core Sat 09:00–11:00, S1 moves to 13:00, stretch items 4 to 7 are cut (plan §8).
 - `deploy-web` says the stack has no web bucket: the CDN block is missing from the deployed template (B-T11a); post it to Samarth.
 
@@ -2936,7 +2963,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 
 **Steps (you; the AI only writes the doc fixes of step 8):**
 - [ ] 6. **Smoke test, MVP-core (plan §2.1 steps 1 to 7), with Samarth, in a signed-out incognito window on `WebUrl`:** sign up `test.user@example.com`; sign in `Test.User@Example.com` → "No account with this email"; the consent preview shows no real email; **Send to developers**; the ticket page shows the steps, fingerprint, stand-ins, tape, probe and `signin.ts:14`; **Find causes** fills the table; **Delete now** removes it. Do it twice. Copy the ref of a third, undeleted ticket for step 7.
-- [ ] 7. **Finch smoke test** (this clone; you run this, not the AI): first, in `~/btm-live-clone`, run `git switch main`, `git pull` and `npm ci` (B-T14 merged after your 19:00 clone), and check that `npm run btm -- help` lists `pull` and `replay`. If B-T14 is not merged yet, do step 6 or step 8 meanwhile and come back; if it is still not merged at 21:30, skip step 7 and post `BLOCKED: B-T14 not merged` in the chat. Then `npm run btm -- pull <ref>` prints `Wrote events/<ref>.json: 1 DB call, 1 probe, ...`. Then `sam build --build-in-source && sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json`. Expect one log line with `"tag":"BTM_REPLAY"` and `"result":"reproduced"`, and the 404 body `{"code":"NO_SUCH_ID","message":"No account with this email"}`. Then `npm run btm -- replay <ref>` ends with `Reproduced: same signature (NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14)`. Time the Finch run (for A-T14b).
+- [ ] 7. **Finch smoke test** (this clone; you run this, not the AI): first, in `~/btm-live-clone`, run `git switch main`, `git pull`, `git submodule update --init` and `npm ci` (B-T14 merged after your 19:00 clone; A-T13a rule 2), and check that `npm run btm -- help` lists `pull` and `replay`. If B-T14 is not merged yet, do step 6 or step 8 meanwhile and come back; if it is still not merged at 21:30, skip step 7 and post `BLOCKED: B-T14 not merged` in the chat. Then `npm run btm -- pull <ref>` prints `Wrote events/<ref>.json: 1 DB call, 1 probe, ...`. Then `sam build --build-in-source && sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json`. Expect one log line with `"tag":"BTM_REPLAY"` and `"result":"reproduced"`, and the 404 body `{"code":"NO_SUCH_ID","message":"No account with this email"}`. Then `npm run btm -- replay <ref>` ends with `Reproduced: same signature (NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14)`. Time the Finch run (for A-T14b).
 - [ ] 8. **Doc fixes** (only if A-T13a's scratch note is not empty). In your normal clone: `git fetch origin`, then `git switch -c a/A-T13b-live-rehearsal origin/main`. Then `npm ci`. The AI edits only the noted steps in `docs/DEPLOY.md` and `docs/RECOVERY.md`. This is a docs-only change, so there is no test commit. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
 CHECKPOINT 1 of A-T13b: deploy doc fixes from the btm-live rehearsal
@@ -2952,7 +2979,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-  Open PR "A-T13b live-rehearsal" by 22:10; Samarth approves by reading the diff; you merge (merge commit) by 22:30. Mark it "Yuvraj please re-check: DEPLOY.md" (REVIEW-CHECKLIST 9 item 8).
+  Open PR "A-T13b live-rehearsal" by 22:10; Samarth approves by reading the diff; Yuvraj merges it (merge commit) by 22:30. Mark it "Yuvraj please re-check: DEPLOY.md" (REVIEW-CHECKLIST 9 item 8).
 - [ ] 9. **F2 (22:30):** post in the team chat: `Deployed btm-live at <sha>`, `WebUrl` (it goes in the README anyway), "MVP-core twice: OK", and the `BTM_REPLAY` line from step 7.
 
 **Done when:** MVP-core worked twice, signed out, on `WebUrl`; the `BTM_REPLAY` line shows `"result":"reproduced"`; any doc fixes are merged; your F2 post is in the chat.
@@ -2961,7 +2988,7 @@ Reply "committed" when done.
 
 **If stuck (after 2 failed attempts):**
 - `sam local invoke` cannot find a container runtime: `finch vm start`, then try again; if Finch still fails, use Docker Desktop (free for students, plan §13.4) and note it in the README.
-- The `BTM_REPLAY` line says `not-reproduced`: run `npm run btm -- replay <ref>` and compare its last line with the ticket's signature; a different line number means the deployed code differs from your clone's `main` (pull again).
+- The `BTM_REPLAY` line says `not-reproduced`: run `npm run btm -- replay <ref>` and compare its last line with the ticket's signature. A different line number means this clone's Darwaza code differs from the deployed code. Run `git submodule status`: it must print one line that starts with a space, then `619c1d8`, then ` darwaza`. If it starts with `+` or `-`, run `git submodule update --init`, then `sam build --build-in-source` again. Never edit files under `darwaza/`.
 - MVP-core fails on `WebUrl` at 22:00: F2 fails: all three fix MVP-core Sat 09:00–11:00, S1 moves to 13:00, stretch items 4 to 7 are cut (plan §8).
 
 **Prompt for your AI (paste as is; only for step 8, the doc fixes):**
@@ -2983,7 +3010,7 @@ At the end run npm run check, show the output, and draft the PR description from
 
 **Before you start:** F2 result known. Yuvraj reviews Friday's merges at 08:30; his fix requests come first.
 
-**Files (touch only these):** for each MVP gap in your own files: the file with the gap and its test file, on one branch per gap, `a/A-T14a-fix-<slug>`.
+**Files (touch only these):** for each MVP gap in your own files: the file with the gap and its test file, on one branch per gap, `a/A-T14a-fix-<slug>`. Never a file under `darwaza/`. That is the read-only Darwaza submodule, frozen during the event.
 
 **Interfaces:**
 - Consumes: the F2 notes (A-T13b) and Yuvraj's review comments.
@@ -2991,7 +3018,7 @@ At the end run npm run check, show the output, and draft the PR description from
 
 **Behaviour:**
 1. **MVP gaps.** Take only gaps in your files from the F2 notes and Yuvraj's review. Each gets a test that fails first (`test(<scope>): A-T14a ...`), then `fix(<scope>): A-T14a ...`, one PR each, Yuvraj reviews.
-2. A gap in someone else's file is posted to its owner with the exact failing step; you do not fix it.
+2. A gap in someone else's file is posted to its owner with the exact failing step; you do not fix it. Nobody fixes a gap inside Darwaza's own code (`darwaza/**`) during the event. Post the failing step to Yuvraj. Any workaround goes in BTM code (for example `apps/darwaza-btm/src/btm-options.ts`, owned by Yuvraj), never in `darwaza/`.
 3. At 09:45, stop: an unfinished gap stays on its branch, and you post it in the chat; A-T14b's 10:00 deploy does not wait for it.
 
 **Steps (you, with the AI for each fix):**
@@ -3025,11 +3052,11 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 4. You run `npm run check`; open PR "A-T14a fix-<slug>" right after COMMIT 2 (the first one by 09:25); Yuvraj reviews by reading the diff; you merge (merge commit) by 09:45. A fix not merged by 09:45 stays open and is posted as parked (rule 3).
+- [ ] 4. You run `npm run check`; open PR "A-T14a fix-<slug>" right after COMMIT 2 (the first one by 09:25); Yuvraj reviews by reading the diff and merges it (merge commit) by 09:45. A fix not merged by 09:45 stays open and is posted as parked (rule 3).
 
 **Done when:** every gap in your files has a merged fix PR or is posted as parked at 09:45.
 
-**Do NOT:** fix a gap without a failing test first; touch another owner's file; touch `demo/fixed` or `signin.ts`.
+**Do NOT:** fix a gap without a failing test first; touch another owner's file; edit any file, commit, or run any git command other than `git submodule status` inside `darwaza/`; touch Darwaza's `demo/fixed` branch.
 
 **If stuck (after 2 failed attempts):** park the gap at 09:45 (rule 3) and ask Yuvraj in the chat which fallback of plan §8 applies.
 
@@ -3042,7 +3069,7 @@ Branch a/A-T14a-fix-<slug>. Touch only the file with the gap and its test file (
 First write one test that fails because of the gap; run it; stop at CHECKPOINT 1 and wait for "committed".
 Then the smallest fix that makes it pass; run npm run typecheck, npm run lint and the workspace's npm test, and put each result on the Checked line;
 message fix(<scope>): A-T14a <what>; stop at CHECKPOINT 2.
-Never touch demo/fixed or signin.ts.
+Never edit any file under darwaza/ (the read-only Darwaza submodule) and never run a git command there except git submodule status.
 Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28).
 Never run deploy (R31).
 At the end run npm run check, show the output, and draft the PR description from .github/pull_request_template.md (R29).
@@ -3056,9 +3083,9 @@ At the end run npm run check, show the output, and draft the PR description from
 - A-T14a done or parked. `~/btm-live-clone` from A-T13a, with `ALARM_EMAIL_1..3` already in its `.env.local`.
 - Y-T10a's PR is open (Yuvraj asks you to approve it; it merges by 10:00). Y-T10a needs your `btm-live` deploy from `main` for its LV1 to LV7 checks (PLAN-Y Y-T10a).
 - **09:45, Y-T10a review (REPO-SETUP 6.6).** Read Y-T10a's diff in the GitHub "Files changed" tab and wait for green CI. Approve, or request changes with the exact line. Never check the branch out or run it. Then wait for Yuvraj's "Y-T10a merged" post: step 1 starts right after it.
+- Darwaza's fix already exists. Yuvraj created branch `demo/fixed` and tag `demo-fixed-2026-12-17` in the Darwaza repo on Thursday evening. Open `https://github.com/Yuvii2109/darwaza/compare/619c1d80cf2df67ee763d3699155ec40bcad1699...demo-fixed-2026-12-17`: it must show 1 changed file, `apps/darwaza-api/src/auth/signin.ts`, with 1 addition and 1 deletion on line 10. If the page is a 404, ask Yuvraj in the chat before step 2. You never edit `signin.ts` or anything under `darwaza/`.
 
-**Files (touch only these):**
-- `apps/darwaza-api/src/auth/signin.ts`, only on the branch `demo/fixed`, which is never merged (CONTRACTS 1.4).
+**Files (touch only these):** none that you write. On the BTM branch `demo/fixed` (never merged), the only change is the submodule pointer `darwaza`, moved to tag `demo-fixed-2026-12-17` (step 2). `darwaza/apps/darwaza-api/src/auth/signin.ts` is Darwaza's file. Yuvraj already fixed it on Darwaza's own `demo/fixed` branch; never edit it.
 
 **Interfaces:**
 - Consumes: `btm-live` and `~/btm-live-clone` (A-T13a), Y-T10a on `main`, `npm run deploy`, `npm run deploy-web -- --stack <name>` (CONTRACTS 7.4), `npm run btm -- pull`.
@@ -3066,49 +3093,56 @@ At the end run npm run check, show the output, and draft the PR description from
 
 **Behaviour:**
 1. **`btm-live` redeploy (about 10:00) is step 1.** Start it right after Yuvraj posts "Y-T10a merged" in the chat. Only from a clean, pulled `main` in `~/btm-live-clone`. Post `Deployed btm-live at <sha>`; Yuvraj then runs LV1 to LV7 by 10:45, before S1 at 11:00. Each teammate clicks "Confirm subscription" in the SNS email. If Y-T10a is not merged at 10:15, do steps 2 to 6 first and deploy `btm-live` by 10:40 at the latest. In that case do steps 2 to 6 in a second clone, `~/btm-fixed-clone` (step 2), so `~/btm-live-clone` stays on a clean `main` for the `btm-live` deploy and no branch switch happens under a deploy.
-2. **The fix on `demo/fixed`:** in `signIn`, the key is built from `email.trim().toLowerCase()`, the same normalisation as sign-up (CONTRACTS 4.9). Change exactly one line and add no line, so the `throw` stays on line 14.
-3. `demo/fixed` is pushed so its commit exists on GitHub, but it is never opened as a PR and never merged. CI does not run on it (CONTRACTS 2.9 triggers).
+2. **The fix on `demo/fixed`:** Yuvraj made it in the Darwaza repo. On tag `demo-fixed-2026-12-17`, line 10 of `apps/darwaza-api/src/auth/signin.ts` reads `  const key = { pk: 'ACCT#' + email.trim().toLowerCase(), sk: 'ACCOUNT' };`, the same normalisation as Darwaza's `signUp` (`signup.ts` line 15). No line was added, so the `throw` stays on line 14. You change no Darwaza file. Your BTM branch `demo/fixed` only points the `darwaza` submodule at that tag (step 2).
+3. Both `demo/fixed` branches are pushed so their commits exist on GitHub: Darwaza's (made by Yuvraj) and BTM's (made by you in step 2). Neither is ever opened as a PR or merged. No CI runs on them. BTM's CI triggers are in CONTRACTS 2.9. Darwaza's `.github/workflows/ci.yml` runs only on `pull_request` and on `push` to `main`. On Darwaza's `demo/fixed`, Darwaza's own tests DZ8 and DZ10b fail by design; nobody runs them.
 4. `btm-fixed` gets its web build from `demo/fixed` with `npm run deploy-web -- --stack btm-fixed` (CONTRACTS 7.4). Never change `BTM_STACK` in `.env.local` for this.
 5. **Accounts expire after 1 day** (AT1 TTL). Sign up again on `btm-fixed` on Sunday before recording.
-6. Both deploy scripts refuse a dirty tree (CONTRACTS 7.4). Run every deploy right after `git status` shows a clean tree.
+6. Both deploy scripts refuse a dirty tree (CONTRACTS 7.4). Run every deploy right after `git status` shows a clean tree. A submodule checked out at a different commit from the one the branch records also makes the tree dirty (` M darwaza`). Run `git submodule update` after every `git switch` between `main` and `demo/fixed`.
 
 **Checks:**
 
 | Check | Command or action | Exact expected result |
 |---|---|---|
-| FX1 | `git diff main demo/fixed --stat` (after COMMIT 1, step 4) | one file, `apps/darwaza-api/src/auth/signin.ts`, `1 insertion(+), 1 deletion(-)` |
+| FX1 | `git diff main demo/fixed --stat` (after COMMIT 1, step 4) | one entry, ` darwaza \| 2 +-` (the table shows `\|` for the pipe character), and `1 file changed, 1 insertion(+), 1 deletion(-)`. Only the submodule pointer changes. The Darwaza-side diff (1 line of `apps/darwaza-api/src/auth/signin.ts`) is the compare page in Before you start |
 | FX2 | `curl -s -X POST "<btm-fixed ApiUrl>/api/app/signup" -H "content-type: application/json" -d '{"email":"test.user@example.com","name":"Test User"}'` | 201 body, or 409 `ALREADY_REGISTERED` |
 | FX3 | the same sign-in with `{"email":"Test.User@Example.com"}` | 200 `{"userId":"u_...","name":"Test User","flat":"D-..."}` |
-| FX4 | `WebUrl` of `btm-fixed`, incognito, sign in with capitals | Home shows the name |
+| FX4 | `WebUrl` of `btm-fixed`, incognito, sign in with capitals | Home's title reads `Welcome, Test` (Darwaza shows only the first word of the name: `welcomeText` in `darwaza/apps/darwaza-web/src/copy.ts`) |
 | FX5 | Finch take rehearsal (step 6) | 404 before the fix, 200 after, each `sam local invoke` under 60 s |
 
 **Steps (you run these, not the AI):**
-- [ ] 1. **About 10:00, `btm-live` redeploy (rule 1).** Right after Yuvraj posts "Y-T10a merged" in the chat: in `~/btm-live-clone`, `git switch main`, `git pull`, `npm ci`, `git status` (clean), `npm run deploy -- --stack btm-live` → `Deployed btm-live at <sha>`. Post exactly that line in the team chat; Yuvraj runs LV1 to LV7 by 10:45. Confirm the SNS subscription email. If Y-T10a is not merged at 10:15, do steps 2 to 6 first and come back here; deploy `btm-live` by 10:40.
-- [ ] 2. In `~/btm-live-clone`, or in the fallback of rule 1 in a second clone (`cd ~`, `git clone https://github.com/<GITHUB_REPO>.git btm-fixed-clone`, `cd btm-fixed-clone`, `cp ~/btm-live-clone/.env.local .env.local`; the file is git-ignored and never committed): `git switch main`, `git pull`, `npm ci`, `git switch -c demo/fixed`. Edit the one line (rule 2). Run `git diff --stat` → `1 file changed, 1 insertion(+), 1 deletion(-)`.
+- [ ] 1. **About 10:00, `btm-live` redeploy (rule 1).** Right after Yuvraj posts "Y-T10a merged" in the chat: in `~/btm-live-clone`, run `git switch main`, `git pull`, `git submodule update --init`, `npm ci`, `git status` (clean), `npm run deploy -- --stack btm-live` → `Deployed btm-live at <sha>`. Post exactly that line in the team chat; Yuvraj runs LV1 to LV7 by 10:45. Confirm the SNS subscription email. If Y-T10a is not merged at 10:15, do steps 2 to 6 first and come back here; deploy `btm-live` by 10:40.
+- [ ] 2. Work in `~/btm-live-clone`, or, in the fallback of rule 1, in a second clone: `cd ~`, `git clone --recurse-submodules https://github.com/Yuvii2109/bug-time-machine.git btm-fixed-clone` (the BTM repo, never `<GITHUB_REPO>`), `cd btm-fixed-clone`, `cp ~/btm-live-clone/.env.local .env.local` (the file is git-ignored and never committed). Then run `git switch main`, `git pull`, `git submodule update --init`, `npm ci`, `git switch -c demo/fixed`. Then point the submodule at Yuvraj's fix: `git -C darwaza fetch --tags origin`, then `git -C darwaza checkout demo-fixed-2026-12-17`. Check that `sed -n 10p darwaza/apps/darwaza-api/src/auth/signin.ts` prints `  const key = { pk: 'ACCT#' + email.trim().toLowerCase(), sk: 'ACCOUNT' };`. Run `git diff --stat` → ` darwaza | 2 +-` and `1 file changed, 1 insertion(+), 1 deletion(-)`. Edit no file. You run these by hand; no AI runs them.
 - [ ] 3. **COMMIT 1** (on `demo/fixed`):
 ```text
-CHECKPOINT 1 of A-T14b: the one-line fix, demo/fixed only
+CHECKPOINT 1 of A-T14b: point darwaza at the one-line fix, demo/fixed only
 Changed:
-- apps/darwaza-api/src/auth/signin.ts: sign-in key uses email.trim().toLowerCase()
+- darwaza (submodule pointer): pre-event-2026-12-16 -> demo-fixed-2026-12-17
 Checked: git diff --stat -> 1 file changed, 1 insertion(+), 1 deletion(-)
 Please run:
-  git add apps/darwaza-api/src/auth/signin.ts
+  git add darwaza
   git status
-  git commit -m "fix(darwaza-api): A-T14b normalise the sign-in email (demo/fixed only)"
+  git commit -m "chore(repo): A-T14b point darwaza at demo-fixed (demo/fixed only)"
   git push -u origin demo/fixed
-git status must list only these files under "Changes to be committed".
+git status must list only `modified: darwaza (new commits)` under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 4. Run FX1 now that COMMIT 1 exists. Then `git switch demo/fixed`, `git status` (clean), `npm run deploy -- --stack btm-fixed` → `Deployed btm-fixed at <sha>`. Then `npm run deploy-web -- --stack btm-fixed` → `Web deployed: https://<id>.cloudfront.net`.
+- [ ] 4. Run FX1 now that COMMIT 1 exists. Then run `git switch demo/fixed`, `git submodule update`, `git status` (clean). Then `git submodule status` must print a line that starts with a space and the `demo-fixed-2026-12-17` commit: not `619c1d80cf2df67ee763d3699155ec40bcad1699`, and no `+` in front. Then `npm run deploy -- --stack btm-fixed` → `Deployed btm-fixed at <sha>`. Then `npm run deploy-web -- --stack btm-fixed` → `Web deployed: https://<id>.cloudfront.net`.
 - [ ] 5. FX2 to FX4.
-- [ ] 6. **Finch take rehearsal** (FX5), in this clone, timed: `git switch main`; `npm run btm -- pull <a btm-live hero ref>`; `sam build --build-in-source && sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json` → 404 and `"result":"reproduced"`. Then `git switch demo/fixed`, `npm run btm -- pull <the same ref>` and `sam build --build-in-source && sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json` → `"statusCode": 200` (the `BTM_REPLAY` line now says the request passed). `git switch main` at the end. Write the exact command list into the team chat for Yuvraj's Sunday recording.
+- [ ] 6. **Finch take rehearsal** (FX5), in this clone, timed:
+  1. `git switch main`, then `git submodule update`. `git submodule status` must print one line that starts with a space, then `619c1d8`, then ` darwaza`.
+  2. `npm run btm -- pull <a btm-live hero ref>`.
+  3. `sam build --build-in-source && sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json` → 404 and `"result":"reproduced"`.
+  4. `git switch demo/fixed`, then `git submodule update` (darwaza is now at `demo-fixed-2026-12-17`).
+  5. `npm run btm -- pull <the same ref>`, then `sam build --build-in-source && sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json` → `"statusCode": 200`. The `BTM_REPLAY` line now says the request passed.
+  6. At the end: `git switch main`, then `git submodule update`.
+  Write the exact command list, including every `git submodule update` line, into the team chat for Yuvraj's Sunday recording.
 - [ ] 7. **S1 (11:00):** post `btm-fixed: sign-in with capitals -> 200` and the FX5 timings.
 
 **Done when:** `Deployed btm-live at <sha>` for Y-T10a's merge is in the chat; FX1 to FX5 hold; `btm-fixed` answers the hero sign-in with 200; the command list is in the chat.
 
-**Do NOT:** open a PR from `demo/fixed` or merge it; deploy `btm-live` from `demo/fixed` or from any branch but a pulled `main`; check out or run Y-T10a's branch (REPO-SETUP 6.6); change `BTM_STACK` in `.env.local`; record anything on screen that shows `.env.local`.
+**Do NOT:** open a PR from either `demo/fixed` (BTM's or Darwaza's) or merge it; commit a `darwaza` submodule pointer change on any branch except BTM's `demo/fixed`; edit any file under `darwaza/`; deploy `btm-live` from `demo/fixed` or from any branch but a pulled `main`; check out or run Y-T10a's branch (REPO-SETUP 6.6); change `BTM_STACK` in `.env.local`; record anything on screen that shows `.env.local`.
 
-**If stuck (after 2 failed attempts):** `deploy: the working tree is not clean` → `git status`, then commit or stash what it lists (on `demo/fixed`, only `signin.ts` may change). FX3 still returns 404: `git log -1 --format=%H` must equal the sha in `Deployed btm-fixed at <sha>`; if not, deploy again from `demo/fixed`. `sam local invoke` after the fix still returns 404: you forgot `sam build` after `git switch`. The `btm-live` deploy fails twice: phone Yuvraj and do steps 2 to 7 meanwhile.
+**If stuck (after 2 failed attempts):** `deploy: the working tree is not clean` → run `git status`. If it lists ` M darwaza` or `modified: darwaza (new commits)`, run `git submodule update`. On BTM's `demo/fixed`, only the `darwaza` pointer may differ from `main`. FX3 still returns 404: on `demo/fixed`, `sed -n 10p darwaza/apps/darwaza-api/src/auth/signin.ts` must print the `.trim().toLowerCase()` line, and `git submodule status` must not start with `+`. Then deploy again from `demo/fixed`. `sam local invoke` after the fix still returns 404: you forgot `git submodule update` or `sam build` after `git switch`. The `btm-live` deploy fails twice: phone Yuvraj and do steps 2 to 7 meanwhile.
 
 **Prompt for your AI:** none. Every step deploys or uses your AWS profile, and the AI never runs `aws`, `sam` or a deploy (AGENTS R28). For an MVP gap, use A-T14a's prompt.
 
@@ -3120,7 +3154,7 @@ Reply "committed" when done.
 
 **Before you start:**
 - S1 passed. A-T05 merged. A-T15 is the first card of the `packages/causes` chain (global rule "Saturday chains"), so it branches from an up-to-date `origin/main` (step 1). A-T16b stacks on this branch if this PR is still open at 12:40.
-- Y-T12 (scene facts, disposable check) lands at 13:30; you need it only for the end-to-end check (step 8). If it is late, the unit tests are enough to merge.
+- Y-T12 (scene facts, the `DISPOSABLE_EMAIL` capture code and the `disposable-domains` value list in `apps/darwaza-btm/src/btm-options.ts`; the disposable check itself is already in Darwaza, `darwaza/apps/darwaza-api/src/auth/signup.ts` lines 17–18, live since the first deploy) lands at 13:30; you need it only for the end-to-end check (step 8). If it is late, the unit tests are enough to merge.
 - **Due merged by 11:45** (CONTRACTS 10.3: Samarth's B-T17 shows the honest card). Open the PR by 11:25. If CHECKPOINT 4 is not committed by 11:45, open the PR as a draft, post it in the chat, and finish it in the 13:30–14:15 gap; A-T16a does not depend on this card, and A-T16b, stacked on this branch, merges right after it (A-T16b "Before you start").
 
 **Files (touch only these):**
@@ -3236,7 +3270,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 7. You run `npm run check`; open PR "A-T15 honest-card" by 11:25 (or as a draft at 11:45, "Before you start"); once it is approved, you merge (merge commit) by 11:45.
+- [ ] 7. You run `npm run check`; open PR "A-T15 honest-card" by 11:25 (or as a draft at 11:45, "Before you start"); once it is approved, Yuvraj merges it (merge commit) by 11:45 (only Yuvraj can merge into `main`).
 - [ ] 8. **End-to-end check** (you run this, not the AI), in the 13:30–14:15 gap, after Y-T12 merges: `git switch main`, `git pull`, `npm ci`, `npm run deploy -- --stack btm-a`. Then `curl -s -i -X POST "<ApiUrl>/api/app/signup" -H "content-type: application/json" -d '{"email":"someone@mailinator.com","name":"Test User"}'` → 400 `DISPOSABLE_EMAIL` with `x-btm-ref: <ref>`; analyze `<ref>` → `"verdict":"needs-real-value"` and the HC2 title. Tell Samarth (B-T17). If Y-T12 is not merged by 14:15, post that in the chat and do this check in the 18:00–19:00 gap after S2.
 
 **Done when:** HC1 to HC5 pass; `npm run check` exits 0; (after Y-T12; you check this, not the AI) the real #6 ticket on `btm-a` shows the honest card.
@@ -3268,20 +3302,20 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Why:** a silent bug with no error: `parseFloat('1,00,000')` is 1. The expectation turns it into a failure that BTM captures (plan §6.3 #2). A-T16b adds the number flips that explain it.
 
 **Before you start:**
-- S1 passed. Y-T05a's Darwaza code is on `main`. A-T16a is the first card of the Darwaza chain (global rule "Saturday chains"), so it branches from an up-to-date `origin/main` (step 1).
+- S1 passed. Y-T05a's wiring package `apps/darwaza-btm` (`src/handler.ts`, `src/btm-options.ts`, BO1 in `test/options.test.ts`) is on `main`. Darwaza's `payDues` and its route are already built in the read-only submodule (`darwaza/apps/darwaza-api/src/dues/pay.ts`, `darwaza/apps/darwaza-api/src/router.ts`); this card writes no route. Keep the slot (Sat 11:45–12:40) and every due time; the freed time is buffer. A-T16a is the first card of the Darwaza chain (global rule "Saturday chains"), so it branches from an up-to-date `origin/main` (step 1).
 - Y-T12 (Sat 13:00–13:30) also edits `btm-options.ts` and BO1. Merge order: Y-T12 first (rule 5).
 - **Due merged after Y-T12 merges, or by 13:45 at the latest** (CONTRACTS 10.3). Open the PR by 12:40. Y-T13 (pending capsules and the reports route, Sat 15:45) needs this card merged by 13:45 for its deployed check (CONTRACTS 10.3). This card does not wait for Y-T13; A-T16b's end-to-end check does.
 
 **Files (touch only these):**
-- `apps/darwaza-api/src/dues/pay.ts` (new), `apps/darwaza-api/src/expectations.ts` (new)
-- `apps/darwaza-api/src/router.ts`: two lines, the import of `payDues` from `./dues/pay.ts` and the route line `POST /api/app/dues/pay` → `payDues` (CONTRACTS 1.4)
-- `apps/darwaza-api/src/btm-options.ts`: the `expectations` field and its import from `./expectations.ts` only (CONTRACTS 1.4, 4.9). `keepRecent` belongs to Y-T13; never touch it.
-- `apps/darwaza-api/test/pay.test.ts`, `apps/darwaza-api/test/expectations.test.ts` (new)
-- `apps/darwaza-api/test/options.test.ts`: only the `expectations` value inside BO1's expected object and the import of its rule (a **Card-directed test change**, rule 4; header, "What you must not touch")
+- `apps/darwaza-btm/src/expectations.ts` (new)
+- `apps/darwaza-btm/src/btm-options.ts`: the `expectations` field and its import from `./expectations.ts` only (CONTRACTS 1.4, 4.9). `keepRecent` belongs to Y-T13; never touch it.
+- `apps/darwaza-btm/test/pay.test.ts`, `apps/darwaza-btm/test/expectations.test.ts` (new)
+- `apps/darwaza-btm/test/options.test.ts`: only the `expectations` value inside BO1's expected object and the import of its rule (a **Card-directed test change**, rule 4; header, "What you must not touch")
+- No `dues/pay.ts` and no `router.ts`: both already exist in Darwaza, and `darwaza/**` is read-only.
 
 **Interfaces:**
-- Consumes: `requireUser`, `readJsonBody`, `json`, `newPayId`, `doc`, `tableName` (Darwaza helpers, CONTRACTS 4.9); `ACCOUNT_TTL_SECONDS`, `PAY_ID_RE`, `AppError` (`@btm/shared`); `ExpectationRule`, `ExpectationContext` (CONTRACTS 3.10); `RouteKey` (CONTRACTS 3.1); `runReplay` from `@btm/replay`, in `pay.test.ts` only (CONTRACTS 1.5 rule 6 allows this test-only import; npm workspaces link `@btm/replay`, so no `package.json` change).
-- Produces: `payDues` (CONTRACTS 5.3.5); `apps/darwaza-api/src/expectations.ts` (CONTRACTS 1.1 tree, the 4.9 `expectations` row and 5.3.5; the export names are this card's):
+- Consumes: `ExpectationRule`, `ExpectationContext` (CONTRACTS 3.10); `RouteKey` (CONTRACTS 3.1); `PAY_ID_RE` (`@btm/shared`, used in DU1 only); `app` and `btmOptions` exported by `apps/darwaza-btm/src/handler.ts` (tests only); `runReplay` from `@btm/replay`, in `apps/darwaza-btm/test/pay.test.ts` only (CONTRACTS 1.5 rule 6's test-only permission now applies to `apps/darwaza-btm/test/**`; npm workspaces link `@btm/replay`, so no `package.json` change).
+- Produces: `apps/darwaza-btm/src/expectations.ts` with the three exports in the code block below (CONTRACTS 1.1 tree, the 4.9 `expectations` row and 5.3.5; the export names are this card's):
 
 ```ts
 export const storedAmountEqualsScreen: ExpectationRule;          // A-T16a
@@ -3292,26 +3326,18 @@ export const expectations: Record<RouteKey, ExpectationRule>;    // route key �
 **Packages:** none new. Add no other dependency.
 
 **Behaviour:**
-1. **`payDues(event)`** (unique name) does, in order (CONTRACTS 5.3.5):
-   - the user id (`userId`) comes from `requireUser(event)` (`NO_SESSION`);
-   - the body comes from `readJsonBody(event)` (`BAD_JSON`, `TOO_LARGE`). It is a `JsonValue | null`. Read `head` and `amount` from it only when it is a plain object (not `null`, not an array); otherwise both count as missing;
-   - `head` must be the string `maintenance` or `corpus`, else it throws `AppError` with code `BAD_HEAD` and status 400;
-   - `amount` must be a string of 1 to 20 code points with `parseFloat(amount) > 0`, else it throws `AppError` with code `BAD_AMOUNT` and status 400;
-   - `amountPaise = Math.round(parseFloat(amount) * 100)` (exact text required: the planted bug);
-   - the time `t` is `event.requestContext.timeEpoch`, and the pay id (`payId`) comes from `newPayId()`;
-   - it writes `PutItem` AT3 (CONTRACTS 6.2) through `doc`, on the table `tableName('AppTable')`, with the item `{ pk: 'USER#' + userId, sk: 'PAY#' + payId, payId, userId, head, amountPaise, createdAt, expiresAt }`, where `createdAt` is `t` as an ISO string and `expiresAt` is `Math.floor(t / 1000) + ACCOUNT_TTL_SECONDS`;
-   - it returns `json(201, { payId, head, amountPaise, createdAt })`.
+1. (Deleted: `payDues` is Darwaza's, already built and read-only at `darwaza/apps/darwaza-api/src/dues/pay.ts`. It checks NO_SESSION, BAD_JSON/TOO_LARGE, BAD_HEAD, BAD_AMOUNT in that order, has the bug line 17 `const amountPaise = Math.round(parseFloat(amount) * 100);`, writes `{ pk: 'USER#' + userId, sk: 'PAY#' + payId, payId, userId, head, amountPaise, createdAt, expiresAt }` and returns 201 `{ payId, head, amountPaise, createdAt }`.)
 2. **`storedAmountEqualsScreen`**: `id: 'stored-amount-equals-screen'`, `text: 'The stored amount equals the amount on screen'`. Its `holds(ctx)`:
    - looks at the first entry of `ctx.writes` with `table === 'AppTable'` and an `item.sk` that is a string starting with `PAY#`. None → `true`.
    - `ctx.body` is a `JsonValue | null`. When it is not a plain object, or its `amount` is not a string → `true`.
    - Otherwise it returns whether that write's `item.amountPaise` equals `Math.round(Number(amount.replace(/[, ]/g, '')) * 100)` (CONTRACTS 5.3.5). Example: `'1,00,000'` → 10000000 expected; the bug stored 100 → `false`.
 3. `expectations` is `{ 'POST /api/app/dues/pay': storedAmountEqualsScreen }`. In `btm-options.ts`, import `expectations` from `./expectations.ts` and use it as the `expectations` field. Change no other field.
 4. **BO1** (`options.test.ts`; a **Card-directed test change**, AGENTS R4 and R45: BO1's `expectations` value and one import line, nothing else): only the `expectations` value of BO1's expected object changes, to `{ 'POST /api/app/dues/pay': storedAmountEqualsScreen }`, with `storedAmountEqualsScreen` imported from `../src/expectations.ts`. Every other field stays exactly as BO1 on `main` when you branch.
-5. **Merge order.** Y-T12 merges first (it also edits `btm-options.ts` and BO1). When Y-T12 shows "Merged", switch to this branch and merge: `git switch a/A-T16a-bug2-dues`, `git fetch origin`, `git merge --no-edit origin/main`. If git reports a conflict, keep both sides' fields in `btm-options.ts` and in BO1, then `git add apps/darwaza-api/src/btm-options.ts apps/darwaza-api/test/options.test.ts` and `git commit --no-edit`. Then `npm ci`, `npm test -w @btm/darwaza-api` (BO1 passes), `git push`, and ask Yuvraj to approve (he is the code owner of `router.ts` and `btm-options.ts`). You are on A-T16b by then: do this right after you commit an A-T16b checkpoint (a clean tree), then `git switch a/A-T16b-number-flips` and `npm ci` before you reply "committed". If Y-T12 is not merged by 13:45, merge A-T16a first and post `A-T16a merged before Y-T12: merge main into your branch and keep the expectations field` for Yuvraj.
+5. **Merge order.** Y-T12 merges first (it also edits `btm-options.ts` and BO1). When Y-T12 shows "Merged", switch to this branch and merge: `git switch a/A-T16a-bug2-dues`, `git fetch origin`, `git merge --no-edit origin/main`. If git reports a conflict, keep both sides' fields in `btm-options.ts` and in BO1, then `git add apps/darwaza-btm/src/btm-options.ts apps/darwaza-btm/test/options.test.ts` and `git commit --no-edit`. Then `npm ci`, `npm test -w @btm/darwaza-btm` (BO1 passes), `git push`, and ask Yuvraj to approve (he is the code owner of apps/darwaza-btm/src/btm-options.ts). You are on A-T16b by then: do this right after you commit an A-T16b checkpoint (a clean tree), then `git switch a/A-T16b-number-flips` and `npm ci` before you reply "committed". If Y-T12 is not merged by 13:45, ask Yuvraj to merge A-T16a first and post `A-T16a merged before Y-T12: merge main into your branch and keep the expectations field` for Yuvraj.
 
 **Tests:**
 
-`apps/darwaza-api/test/pay.test.ts` (`runReplay({ app, btmOptions }, E(body), B)`, with `app` and `btmOptions` from `../src/handler.ts`):
+`apps/darwaza-btm/test/pay.test.ts` (`runReplay({ app, btmOptions }, E(body), B)`, with `app` and `btmOptions` imported from `../src/handler.ts`). Never import `app` straight from `@darwaza/api` in this test: loading `../src/handler.ts` is what attaches BTM's replay middleware to Darwaza's `ddb`. Rows DU1–DU7, `E(body)` and `B` stay exactly as written; they now run against Darwaza's real `payDues`. DU3–DU7 also prove that `runReplay` recognises Darwaza's `AppError` structurally. If DU3–DU7 come back with `statusCode: 500`, stop and report it (R43, R44): the fix belongs in `packages/replay` (a structural `isAppError` check), never in this card and never under `darwaza/`.
 - Each test sets the env var `BTM_REPLAY_ALLOWED` to `'true'` first, and restores the old value in a `finally` block (deleting the variable when it was unset).
 - Each test narrows the outcome `r` with `assert.ok(r.kind === 'pass' || r.kind === 'failure')` before it reads `r.statusCode` or `r.response.body`. It parses the body with a type assertion (CONTRACTS 2.4): `as { payId: string; head: string; amountPaise: number; createdAt: string }` in DU1 and DU2, `as { code: string }` in DU3 to DU7.
 - `E(body)` = `{ version: '2.0', routeKey: 'POST /api/app/dues/pay', rawPath: '/api/app/dues/pay', rawQueryString: '', headers: { 'content-type': 'application/json', 'x-darwaza-user': 'u_7c1e4a9b2d5f8036' }, isBase64Encoded: false, requestContext: { routeKey: 'POST /api/app/dues/pay', requestId: 'test-request-1', timeEpoch: 1797517800000, http: { method: 'POST', path: '/api/app/dues/pay' } }, body: JSON.stringify(body) }` (1797517800000 is 2026-12-17T14:30:00.000Z).
@@ -3327,7 +3353,7 @@ export const expectations: Record<RouteKey, ExpectationRule>;    // route key �
 | DU6 | `{ head: 'corpus', amount: '0' }` | `statusCode: 400`; `code: 'BAD_AMOUNT'` |
 | DU7 | `{ head: 'corpus', amount: '1'.repeat(21) }` | `statusCode: 400`; `code: 'BAD_AMOUNT'` |
 
-`apps/darwaza-api/test/expectations.test.ts` (`R` = `{ statusCode: 201, body: '{}' }`):
+`apps/darwaza-btm/test/expectations.test.ts` (`R` = `{ statusCode: 201, body: '{}' }`):
 
 | Test | `storedAmountEqualsScreen.holds(...)` | Expected |
 |---|---|---|
@@ -3335,24 +3361,23 @@ export const expectations: Record<RouteKey, ExpectationRule>;    // route key �
 | EX2 | EX1 with `amountPaise: 10000000` | `true` |
 | EX3 | EX1 with `writes: []` | `true` |
 
-`apps/darwaza-api/test/options.test.ts`: BO1 as in rule 4.
+`apps/darwaza-btm/test/options.test.ts`: BO1 as in rule 4.
 
 **Steps:**
 - [ ] 1. Branch (you, 11:45): `git fetch origin`, then `git switch -c a/A-T16a-bug2-dues origin/main`. Then `npm ci`. Fresh chat, prompt below.
-- [ ] 2. The AI writes the tests, the BO1 change (rule 4: a **Card-directed test change** of BO1's `expectations` value and its import) and the stubs: `payDues` in `dues/pay.ts`; `expectations.ts` with `storedAmountEqualsScreen` whose `holds` throws `not implemented`, `validOnMatchesSocietyDate` left out, and `expectations` holding `{}` (global rule "Checkpoint 1 is tests plus stubs"). `npm test -w @btm/darwaza-api` fails. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
+- [ ] 2. The AI writes the tests, the BO1 change (rule 4: a **Card-directed test change** of BO1's `expectations` value and its import) and one stub: `apps/darwaza-btm/src/expectations.ts` with `storedAmountEqualsScreen` whose `holds` throws `not implemented`, `validOnMatchesSocietyDate` left out, and `expectations` holding `{}`. No `payDues` stub: Darwaza's `payDues` is already built. `npm test -w @btm/darwaza-btm` fails. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
 CHECKPOINT 1 of A-T16a: bug #2 tests
 Changed:
-- apps/darwaza-api/test/pay.test.ts: DU1–DU7
-- apps/darwaza-api/test/expectations.test.ts: EX1–EX3
-- apps/darwaza-api/test/options.test.ts: BO1 expectations value and its import only (card-directed test change)
-- apps/darwaza-api/src/dues/pay.ts: stub payDues
-- apps/darwaza-api/src/expectations.ts: stub storedAmountEqualsScreen, empty expectations
-Checked: npm test -w @btm/darwaza-api -> DU1–DU7 fail (the route answers NOT_FOUND); EX1–EX3 fail with "not implemented"; BO1 fails
+- apps/darwaza-btm/test/pay.test.ts: DU1–DU7
+- apps/darwaza-btm/test/expectations.test.ts: EX1–EX3
+- apps/darwaza-btm/test/options.test.ts: BO1 expectations value and its import only (card-directed test change)
+- apps/darwaza-btm/src/expectations.ts: stub storedAmountEqualsScreen, empty expectations
+Checked: npm test -w @btm/darwaza-btm -> DU1, DU3–DU7 pass (Darwaza's payDues is already built); DU2 fails (kind 'pass': no expectation wired yet); EX1–EX3 fail with "not implemented"; BO1 fails
 Please run:
-  git add apps/darwaza-api/test/pay.test.ts apps/darwaza-api/test/expectations.test.ts apps/darwaza-api/test/options.test.ts apps/darwaza-api/src/dues/pay.ts apps/darwaza-api/src/expectations.ts
+  git add apps/darwaza-btm/test/pay.test.ts apps/darwaza-btm/test/expectations.test.ts apps/darwaza-btm/test/options.test.ts apps/darwaza-btm/src/expectations.ts
   git status
-  git commit -m "test(darwaza-api): A-T16a pin payDues and its expectation"
+  git commit -m "test(darwaza-btm): A-T16a pin the stored-amount expectation"
   git push -u origin a/A-T16a-bug2-dues
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
@@ -3361,29 +3386,27 @@ Reply "committed" when done.
 ```text
 CHECKPOINT 2 of A-T16a: the stored-amount expectation
 Changed:
-- apps/darwaza-api/src/expectations.ts: storedAmountEqualsScreen
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-api -> EX1–EX3 pass; DU1–DU7 and BO1 still fail
+- apps/darwaza-btm/src/expectations.ts: storedAmountEqualsScreen
+Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-btm -> EX1–EX3 pass; DU2 and BO1 still fail
 Please run:
-  git add apps/darwaza-api/src/expectations.ts
+  git add apps/darwaza-btm/src/expectations.ts
   git status
-  git commit -m "feat(darwaza-api): A-T16a stored-amount expectation"
+  git commit -m "feat(darwaza-btm): A-T16a stored-amount expectation"
   git push
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 4. Slice 2: `dues/pay.ts`, the two router lines, the `expectations` map and `btm-options.ts` (rules 1 and 3). **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
+- [ ] 4. Slice 2: the `expectations` map in `apps/darwaza-btm/src/expectations.ts` and the `expectations` field in `apps/darwaza-btm/src/btm-options.ts` (rule 3). **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
-CHECKPOINT 3 of A-T16a: payDues, wired with its expectation
+CHECKPOINT 3 of A-T16a: the stored-amount expectation, wired
 Changed:
-- apps/darwaza-api/src/expectations.ts: expectations map
-- apps/darwaza-api/src/dues/pay.ts: payDues with the parseFloat line
-- apps/darwaza-api/src/router.ts: the payDues import and the route line for POST /api/app/dues/pay
-- apps/darwaza-api/src/btm-options.ts: the expectations field and its import
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-api -> ℹ fail 0 (DU1–DU7, EX1–EX3, BO1 pass)
+- apps/darwaza-btm/src/expectations.ts: expectations map
+- apps/darwaza-btm/src/btm-options.ts: the expectations field and its import
+Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-btm -> ℹ fail 0 (DU1–DU7, EX1–EX3, BO1 pass)
 Please run:
-  git add apps/darwaza-api/src/expectations.ts apps/darwaza-api/src/dues/pay.ts apps/darwaza-api/src/router.ts apps/darwaza-api/src/btm-options.ts
+  git add apps/darwaza-btm/src/expectations.ts apps/darwaza-btm/src/btm-options.ts
   git status
-  git commit -m "feat(darwaza-api): A-T16a pay dues, with the stored-amount expectation"
+  git commit -m "feat(darwaza-btm): A-T16a wire the stored-amount expectation"
   git push
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
@@ -3393,34 +3416,34 @@ Reply "committed" when done.
 CHECKPOINT 4 of A-T16a: lint and types (only if files changed)
 Changed:
 - <each changed path>: <the lint or type fix>
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-api -> ℹ fail 0
+Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-btm -> ℹ fail 0
 Please run:
   git add <each changed path>
   git status
-  git commit -m "chore(darwaza-api): A-T16a lint and types"
+  git commit -m "chore(darwaza-btm): A-T16a lint and types"
   git push
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 6. You run `npm run check`; open PR "A-T16a bug2-dues" by 12:40; name the BO1 edit in the description (header, "What you must not touch"). Yuvraj reviews (he owns the router and options files); you merge (merge commit) after Y-T12 (rule 5), by 13:45 at the latest.
+- [ ] 6. You run `npm run check`; open PR "A-T16a bug2-dues" by 12:40; name the BO1 edit in the description (header, "What you must not touch"). Yuvraj reviews (he owns `apps/darwaza-btm/src/btm-options.ts` and `apps/darwaza-btm/test/options.test.ts`) and merges it (merge commit) after Y-T12 (rule 5), by 13:45 at the latest.
 
 **Done when:** DU1 to DU7, EX1 to EX3 and BO1 pass; `npm run check` exits 0; the PR is open by 12:40 and merged after Y-T12, or by 13:45 with the post of rule 5.
 
-**Do NOT:** fix the `parseFloat` line; log or store the amount anywhere else; edit any line of `router.ts` or `btm-options.ts` other than the new import and the route or `expectations` line; touch `keepRecent`; change any BO1 field except `expectations`.
+**Do NOT:** edit any file under `darwaza/` (read-only submodule; the `parseFloat` bug line is `darwaza/apps/darwaza-api/src/dues/pay.ts` line 17, never fix it); create `apps/darwaza-api/` at the repo root; log or store the amount anywhere else; edit any line of `apps/darwaza-btm/src/btm-options.ts` other than the `expectations` field and its import; touch `keepRecent`; change any BO1 field except `expectations`.
 
 **If stuck (after 2 failed attempts):** DU2 passes instead of failing: the expectation is not wired; print `Object.keys(btmOptions.expectations ?? {})`, which must be `['POST /api/app/dues/pay']`. DU1 to DU7 all fail with `REPLAY_NOT_ALLOWED`: `BTM_REPLAY_ALLOWED` is not set to `'true'` inside the test. BO1 fails after merging `main`: compare BO1's expected object with `btmOptions` field by field; only `expectations` is yours.
 
 **Prompt for your AI (paste as is):**
 ```text
 Task A-T16a (bug2-dues). Card: docs/PLAN-A-engine.md, section "A-T16a". Read AGENTS.md first.
-Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.4 (the router.ts, btm-options.ts and options.test.ts rows), 1.5 (rule 6), 2.4, 3.1 (RouteKey, HttpApiEvent, HttpResult, JsonValue), 3.6 (ReplayBlock, ReplayOutcome), 3.10 (ExpectationRule, ExpectationContext), 3.12 (ACCOUNT_TTL_SECONDS, PAY_ID_RE), 4.1 (errors.ts), 4.3 (run-replay.ts), 4.9 (AppFn: btmOptions and the Darwaza helpers), 5.3.5 and 6.2 (AT3). Open another section of docs/CONTRACTS.md only if this card names it.
-Also read the "Global constraints" section of docs/PLAN-A-engine.md (no .github/instructions file covers apps/darwaza-api). The code builds on apps/darwaza-api/src/router.ts, btm-options.ts, handler.ts, http.ts, ids.ts and db.ts, and apps/darwaza-api/test/options.test.ts.
-Touch only the files in the card's "Files" list; router.ts and btm-options.ts get only the lines named,
+Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.4 (the btm-options.ts and options.test.ts rows), 1.5 (rule 6), 2.4, 3.1 (RouteKey, HttpApiEvent, HttpResult, JsonValue), 3.6 (ReplayBlock, ReplayOutcome), 3.10 (ExpectationRule, ExpectationContext), 3.12 (PAY_ID_RE), 4.3 (run-replay.ts), 4.9 (AppFn: btmOptions), 5.3.5 and 6.2 (AT3). Open another section of docs/CONTRACTS.md only if this card names it.
+Also read the "Global constraints" section of docs/PLAN-A-engine.md (no .github/instructions file covers apps/darwaza-btm). The code builds on apps/darwaza-btm/src/btm-options.ts and handler.ts, and apps/darwaza-btm/test/options.test.ts. You may read darwaza/apps/darwaza-api/src/dues/pay.ts; never edit anything under darwaza/.
+Touch only the files in the card's "Files" list; btm-options.ts gets only the expectations field and its import,
 and options.test.ts only BO1's expectations value and its import, a card-directed test change (AGENTS R1).
-Write the tests from the card's tables first, exact names and values, plus the stubs (R4, R15).
-Run npm test -w @btm/darwaza-api, show the failure, stop at CHECKPOINT 1, wait for "committed" (R3, R27).
-Then one slice per checkpoint in the card's order. Keep the parseFloat bug line exactly as written.
-Run npm run typecheck, npm run lint and npm test -w @btm/darwaza-api before each later checkpoint, and put each result on the Checked line.
+Write the tests from the card's tables first, exact names and values, plus the stub (R4, R15).
+Run npm test -w @btm/darwaza-btm, show the failure, stop at CHECKPOINT 1, wait for "committed" (R3, R27).
+Then one slice per checkpoint in the card's order.
+Run npm run typecheck, npm run lint and npm test -w @btm/darwaza-btm before each later checkpoint, and put each result on the Checked line.
 Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28).
 Never run deploy (R31).
 At the end run the card's "Done when" test commands and npm run check, show the output,
@@ -3435,9 +3458,9 @@ and draft the PR description from .github/pull_request_template.md (R29).
 
 **Before you start:**
 - S1 passed. A-T15 merged; if its PR is still open at 12:40, **Stack on `a/A-T15-honest-card`** (causes chain; global rules "Saturday chains" and "Stacked parts", AGENTS R23; both cards edit `analyze.ts` and `sentences.ts`). Your PR still targets `main`. Once A-T15 merges, you run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `npm test -w @btm/causes` on your branch, then push, then open your PR. Never rebase. If A-T15 merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T15 merged`.
-- A-T16a is not needed: the test fixture copies its rule (rule 7), because `@btm/causes` never imports `@btm/darwaza-api` (CONTRACTS 1.5).
+- A-T16a is not needed: the test fixture copies its rule (rule 7), because `@btm/causes` never imports `@btm/darwaza-btm` (where the rule lives, `apps/darwaza-btm/src/expectations.ts`) or `@darwaza/api` with any subpath (CONTRACTS 1.5 rule 2: the app is passed in as a `ReplayTarget`).
 - Y-T13 (lands 15:45) and A-T16a merged are needed only for the end-to-end check (step 9).
-- **Due merged by 13:30** (CONTRACTS 10.3). Open the PR by 13:10. If you stacked on `a/A-T15-honest-card` and A-T15 is still not merged at 13:10 (its draft fallback), push this branch, post `A-T16b waits for A-T15` in the chat, and in the 13:30–14:15 gap merge A-T15 first, then run the stacked steps above, open this PR and merge it by 14:15.
+- **Due merged by 13:30** (CONTRACTS 10.3). Open the PR by 13:10. If you stacked on `a/A-T15-honest-card` and A-T15 is still not merged at 13:10 (its draft fallback), push this branch, post `A-T16b waits for A-T15` in the chat, and in the 13:30–14:15 gap ask Yuvraj to merge A-T15 first, then run the stacked steps above, open this PR and ask Yuvraj to merge it by 14:15.
 - **Fallback:** if A-T16b is not green by 13:30, stop and keep the branch. Post `A-T16b parked; A-T20 cut`. A-T19 then branches from `main`. You finish A-T16b at 19:20, in A-T20's slot: first `git fetch origin`, `git merge --no-edit origin/main` and `npm ci`.
 
 **Files (touch only these):**
@@ -3594,12 +3617,12 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 8. You run `npm run check`; open PR "A-T16b number-flips" by 13:10 (if you branched from `a/A-T15-honest-card`, only after A-T15 merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); post the link for review; you merge (merge commit) by 13:30.
+- [ ] 8. You run `npm run check`; open PR "A-T16b number-flips" by 13:10 (if you branched from `a/A-T15-honest-card`, only after A-T15 merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); post the link for review; Yuvraj merges it (merge commit) by 13:30.
 - [ ] 9. **End to end on `btm-a`** (you run this, not the AI): after 15:45, once A-T16a and Y-T13 are merged, and before S2 (18:00). Do it right after you commit a checkpoint of your current card (a clean tree), before you reply "committed": `git fetch origin`, `git switch main`, `git pull`, `npm ci`, `npm run deploy -- --stack btm-a`; sign up and copy `userId`; make ids with `node -e "console.log(crypto.randomBytes(16).toString('hex'), crypto.randomBytes(8).toString('hex'))"`; `curl -s -X POST "<ApiUrl>/api/app/dues/pay" -H "content-type: application/json" -H "x-darwaza-user: <userId>" -H "traceparent: 00-<32 hex>-<16 hex>-01" -d '{"head":"corpus","amount":"1,00,000"}'` → 201 with `"amountPaise":100`; `curl -s -X POST "<ApiUrl>/api/btm/reports" -H "content-type: application/json" -d '{"traceId":"<32 hex>"}'` → 201; `curl -s -X POST "<ApiUrl>/api/btm/tickets/<32 hex>/analyze"` → the NR2 rows. Run the reports `curl` within 15 minutes of the pay `curl`: a pending capsule is visible for `PENDING_VISIBLE_SECONDS` (900 s, CONTRACTS 3.12). Then switch back to your current card's branch and run `npm ci`. If Y-T13 is not merged by 17:30, post that in the chat; Samarth hides #2 at S2.
 
 **Done when:** NF1 to NF10 and NR1 to NR4 pass; `npm run check` exits 0; **S2 (18:00; you check this, not the AI):** the #2 rows on `btm-a` equal NR2 exactly, or Samarth hides #2 from the UI.
 
-**Do NOT:** import `@btm/darwaza-api` from `packages/causes` (the fixture copies the rule); add email flips for a number field; change `NUMBER_FLIPS` labels or order (CONTRACTS 4.5); touch `apps/darwaza-api`.
+**Do NOT:** import `@btm/darwaza-btm` or `@darwaza/api` (any subpath) from `packages/causes` (the fixture copies the rule); add email flips for a number field; change `NUMBER_FLIPS` labels or order (CONTRACTS 4.5); touch `apps/darwaza-btm` or anything under `darwaza/`.
 
 **If stuck (after 2 failed attempts):** NR2's `western-grouping` row passes: print `ctx.body.amount` inside the fixture's rule; the expectation must read the variant's body, not the recorded one. NR2 has an `indian-grouping` row: the n/a check must compare the flipped value with the name-0 value (rule 4). NR2 has fewer runs than 8 per row: the test is missing `budgetMs: 60_000`.
 
@@ -3613,7 +3636,7 @@ Write the tests from the card's table first, exact names and values, plus the st
 Run npm test -w @btm/causes, show the failure, stop at CHECKPOINT 1, wait for "committed" (R3, R27).
 Then the fixture, then one slice per checkpoint in the card's order.
 Run npm run typecheck, npm run lint and npm test -w @btm/causes before each later checkpoint, and put each result on the Checked line.
-Never import @btm/darwaza-api from packages/causes. Fakes are never async: return Promise.resolve or Promise.reject.
+Never import @btm/darwaza-btm or @darwaza/api (any subpath) from packages/causes. Fakes are never async: return Promise.resolve or Promise.reject.
 Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28).
 Never run deploy (R31).
 At the end run the card's "Done when" test commands and npm run check, show the output,
@@ -3628,9 +3651,9 @@ and draft the PR description from .github/pull_request_template.md (R29).
 
 **Before you start:**
 - S1 passed; A-T03a, A-T03b and A-T03c merged (A-T03c holds `refake` and `rebuildCopies`). A-T17 stands alone (global rule "Saturday chains"), so it branches from `origin/main` (step 1).
-- Yuvraj's Y-T14 and Y-T15 captures and A-T21 need this, so post `A-T17 merged` in the chat when it merges.
+- Yuvraj's Y-T14 capture, the #4/#5 end-to-end checks (A-T20 step 11, A-T21 step 11) and A-T21 need this, so post `A-T17 merged` in the chat when it merges.
 - **Due merged by 15:45** (CONTRACTS 10.3). Open the PR by 15:25.
-- **Fallback:** if A-T17 is not merged at 15:45, start A-T18 anyway. If its PR is open and green, merge it as soon as it is approved; nothing is cut. If it is not green at 15:45, stop and keep the branch, and post `A-T17 parked; A-T21 cut`: names stay `[DROPPED]` in Yuvraj's captures, and bugs #4 and #5 still show their crash. You finish A-T17 at 20:30, in A-T21's slot: first `git fetch origin`, `git merge --no-edit origin/main` and `npm ci`.
+- **Fallback:** if A-T17 is not merged at 15:45, start A-T18 anyway. If its PR is open and green, ask Yuvraj to merge it as soon as it is approved; nothing is cut. If it is not green at 15:45, stop and keep the branch, and post `A-T17 parked; A-T21 cut`: names stay `[DROPPED]` in Yuvraj's captures, and bugs #4 and #5 still show their crash. You finish A-T17 at 20:30, in A-T21's slot: first `git fetch origin`, `git merge --no-edit origin/main` and `npm ci`.
 
 **Files (touch only these):**
 - `packages/replay/src/fake/text.ts` (new), `packages/replay/src/fake/fake-capsule.ts`, `packages/replay/src/fake/refake.ts`
@@ -3757,9 +3780,9 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 7. You run `npm run check`; open PR "A-T17 text-kind" by 15:25; post the link for review; you merge (merge commit) by 15:45; post `A-T17 merged` in the chat.
+- [ ] 7. You run `npm run check`; open PR "A-T17 text-kind" by 15:25; post the link for review; Yuvraj merges it (merge commit) by 15:45; post `A-T17 merged` in the chat.
 
-**Done when:** TX1 to TX9 and FK1 to FK11 pass; `npm run check` exits 0. The `btm-a` check (a #4 or #5 capture shows a Devanagari stand-in name of the same length) needs Y-T14 and Y-T15, so it runs later, in the end-to-end steps of A-T20 and A-T21 (you check it, not the AI).
+**Done when:** TX1 to TX9 and FK1 to FK11 pass; `npm run check` exits 0. The `btm-a` check (a #4 or #5 capture shows a Devanagari stand-in name of the same length) needs Y-T14's seed for #4 (Darwaza's `getMe` and `getGuestPass` routes are already live), so it runs later, in the end-to-end steps of A-T20 and A-T21 (you check it, not the AI).
 
 **Do NOT:** use a faker or name library; copy the real value or any letter of it on purpose (a stand-in letter may equal the real one at the same place by chance, because each letter is drawn from its pool; the claims of rule 3 only stop a whole-value match); change the email path; uppercase anything in `textStandIn` (shapes do that); print a raw value in a test failure message.
 
@@ -3789,28 +3812,26 @@ and draft the PR description from .github/pull_request_template.md (R29).
 **Why:** a pass for "tomorrow" made between 00:00 and 05:29 IST is valid today, because the server's "today" is the UTC date (plan §6.3 #3). The expectation makes this silent bug visible.
 
 **Before you start:**
-- S1 passed. A-T16a merged (`expectations.ts` exists); if its PR is still open at 15:45, **Stack on `a/A-T16a-bug2-dues`** (Darwaza chain; global rules "Saturday chains" and "Stacked parts", AGENTS R23). Your PR still targets `main`. Once A-T16a merges, you run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `npm test -w @btm/darwaza-api` on your branch, then push, then open your PR. Never rebase. If A-T16a merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T16a merged`.
-- **Due merged by 16:45** (CONTRACTS 10.3). Open the PR by 16:25.
-- **Merge order with Y-T14** (both add lines to `router.ts`): A-T18 merges first, by 16:45. Y-T14 then merges `main` into its branch and keeps both router lines. If A-T18 is not ready at 16:45, tell Yuvraj; Y-T14 merges first, and you run `git fetch origin` and `git merge --no-edit origin/main`; if git reports a conflict in `router.ts`, keep both lines, then run `git add apps/darwaza-api/src/router.ts` and `git commit --no-edit`. Then run `npm ci` and `git push`.
+- S1 passed. A-T16a merged (`expectations.ts` exists); if its PR is still open at 15:45, **Stack on `a/A-T16a-bug2-dues`** (Darwaza chain; global rules "Saturday chains" and "Stacked parts", AGENTS R23). Your PR still targets `main`. Once A-T16a merges, you run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `npm test -w @btm/darwaza-btm` on your branch, then push, then open your PR. Never rebase. If A-T16a merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T16a merged`.
+- **Due merged by 16:45** (CONTRACTS 10.3). Open the PR by 16:25. The card is now smaller; keep the slot (Sat 15:45–16:45) and the due time; the freed time is buffer.
+- (Deleted: the merge order with Y-T14. No card edits a router any more: `getMe` and `preapproveGuest` are both already routed in `darwaza/apps/darwaza-api/src/router.ts`, which is read-only.)
 - Fallback: if not merged by 17:00, A-T19's S2 check and A-T22's night capture are cut.
 
 **Files (touch only these):**
-- `apps/darwaza-api/src/guests/preapprove.ts` (new); `apps/darwaza-api/src/expectations.ts` (add `validOnMatchesSocietyDate` and one `expectations` entry)
-- `apps/darwaza-api/src/router.ts`: two lines, the import of `preapproveGuest` from `./guests/preapprove.ts` and the route line `POST /api/app/guests/preapprove` → `preapproveGuest` (CONTRACTS 1.4)
-- `apps/darwaza-api/test/preapprove.test.ts` (new), `apps/darwaza-api/test/expectations.test.ts` (add EX4 to EX7)
-- `apps/darwaza-api/test/options.test.ts`: only the `expectations` value inside BO1's expected object and its import (rule 6, a **Card-directed test change**)
-- Not `btm-options.ts`: its `expectations` field already reads the `expectations` map of `expectations.ts`, and `keepRecent` belongs to Y-T13.
+- `apps/darwaza-btm/src/expectations.ts` (add `validOnMatchesSocietyDate` and one `expectations` entry)
+- `apps/darwaza-btm/test/preapprove.test.ts` (new), `apps/darwaza-btm/test/expectations.test.ts` (add EX4 to EX7)
+- `apps/darwaza-btm/test/options.test.ts`: only the `expectations` value inside BO1's expected object and its import (rule 6, a **Card-directed test change**)
+- Not `apps/darwaza-btm/src/btm-options.ts`: its `expectations` field already reads the `expectations` map of `expectations.ts`, and `keepRecent` belongs to Y-T13.
+- No `guests/preapprove.ts` and no `router.ts`: both already exist in Darwaza, and `darwaza/**` is read-only.
 
 **Interfaces:**
-- Consumes: `requireUser`, `readJsonBody`, `json`, `newPassId`, `flatOf`, `doc`, `tableName` (Darwaza helpers, CONTRACTS 4.9); `SOCIETY_TZ_DEFAULT`, `PASS_ID_RE`, `ACCOUNT_TTL_SECONDS`, `AppError` (`@btm/shared`); `ExpectationRule`, `ExpectationContext` (CONTRACTS 3.10); the existing `apps/darwaza-api/src/expectations.ts` (`storedAmountEqualsScreen` and the `expectations` map) and the test setup of `apps/darwaza-api/test/pay.test.ts`; `runReplay` from `@btm/replay`, in `preapprove.test.ts` only (CONTRACTS 1.5 rule 6 allows this test-only import).
-- Produces: `preapproveGuest` (CONTRACTS 5.3.6); `validOnMatchesSocietyDate` in `expectations.ts`. CONTRACTS 5.3.6 gives its id, text and rule; the export name is an **Internal choice (Sachin's; not in CONTRACTS)**: it only adds a name inside `apps/darwaza-api`; no type in CONTRACTS section 3 changes, and no card of Samarth's or Yuvraj's depends on it. Name it in the PR description.
+- Consumes: `SOCIETY_TZ_DEFAULT` and `PASS_ID_RE` (`@btm/shared`; `PASS_ID_RE` in PG1 only); `ExpectationRule`, `ExpectationContext` (CONTRACTS 3.10); the existing `apps/darwaza-btm/src/expectations.ts` (`storedAmountEqualsScreen` and the `expectations` map) and the test setup of `apps/darwaza-btm/test/pay.test.ts`; `app` and `btmOptions` from `apps/darwaza-btm/src/handler.ts` (tests only); `runReplay` from `@btm/replay`, in `apps/darwaza-btm/test/preapprove.test.ts` only (CONTRACTS 1.5 rule 6's test-only permission, now for `apps/darwaza-btm/test/**`).
+- Produces: `validOnMatchesSocietyDate` in `apps/darwaza-btm/src/expectations.ts`. CONTRACTS 5.3.6 gives its id, text and rule; the export name is an **Internal choice (Sachin's; not in CONTRACTS)**: it only adds a name inside `apps/darwaza-btm`; no type in CONTRACTS section 3 changes, and no card of Samarth's or Yuvraj's depends on it. Name it in the PR description.
 
 **Packages:** none new. Add no other dependency.
 
 **Behaviour:**
-1. **`preapproveGuest(event)`**, checks in order: `NO_SESSION` (`requireUser`); `BAD_JSON`/`TOO_LARGE` (`readJsonBody`); `guestName` a string of 1 to 60 code points after `trim()` (`BAD_NAME`); `phone` a string matching `/^\+91 ?[6-9]\d{4} ?\d{5}$/` (`BAD_PHONE`); `when` is the string `today` or `tomorrow` (`BAD_WHEN`). The body is a `JsonValue | null`: read the three fields only when it is a plain object (not `null`, not an array); otherwise each counts as missing, so the first check that reads one fails.
-2. **The bug line.** Today's date is the UTC date of the current time, written exactly as `new Date().toISOString().slice(0, 10)` (the bug line; keep it as written). `validOn` is that date for `today`. For `tomorrow` it is the next day: the `YYYY-MM-DD` part of the ISO string of midnight UTC of that date plus 86,400,000 ms.
-3. **The write.** `t` is `event.requestContext.timeEpoch`, and the pass id comes from `newPassId()`. One `PutItem` on AppTable (AT4, CONTRACTS 6.2) writes these fields, in this order: `pk` (`'PASS#'` followed by the pass id), `sk` (`'PASS'`), `passId`, `userId`, `flat` (`flatOf` of the user id), `guestName` (trimmed), `phone`, `when`, `validOn`, `createdAt` (the ISO string of `t`) and `expiresAt` (`t` in whole seconds, rounded down, plus `ACCOUNT_TTL_SECONDS`). The handler returns `json` with status 201 and the body `{ passId, guestName, when, validOn }` (the trimmed `guestName`).
+1–3. (Deleted: `preapproveGuest` is Darwaza's, already built and read-only at `darwaza/apps/darwaza-api/src/guests/preapprove.ts`. Its checks run NO_SESSION, BAD_JSON/TOO_LARGE, BAD_NAME, BAD_PHONE, BAD_WHEN; its bug line 21 is `const today = new Date().toISOString().slice(0, 10);`; it writes AT4 with fields `pk, sk, passId, userId, flat, guestName, phone, when, validOn, createdAt, expiresAt` and returns 201 `{ passId, guestName, when, validOn }`.)
 4. **`validOnMatchesSocietyDate`**: `id: 'valid-on-matches-society-date'`, `text: "The pass date matches the chosen day in the society's time zone"` (CONTRACTS 5.3.6). `holds(ctx)`:
    - `w` is the first entry of `ctx.writes` with `table === 'AppTable'` and `item.sk === 'PASS'`. None → `true`.
    - `zone` is `ctx.env.SOCIETY_TZ` when it is a non-empty string, else `SOCIETY_TZ_DEFAULT` (`'Asia/Kolkata'`; CONTRACTS 5.3.6). Pick the zone before formatting: never pass `undefined` as the time zone.
@@ -3822,7 +3843,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 
 **Tests:**
 
-`apps/darwaza-api/test/preapprove.test.ts`. Each test calls `runReplay({ app, btmOptions }, E(body, t), B(t))`, with `runReplay` from `@btm/replay` and `app` and `btmOptions` from `../src/handler.ts` (the same pattern as the existing `pay.test.ts`). Inside each test:
+`apps/darwaza-btm/test/preapprove.test.ts`. Each test calls `runReplay({ app, btmOptions }, E(body, t), B(t))`, with `runReplay` from `@btm/replay` and `app` and `btmOptions` from `../src/handler.ts` (the same pattern as `apps/darwaza-btm/test/pay.test.ts`; never import `app` straight from `@darwaza/api`). PG1–PG6, `E`, `B`, `G` and every value stay exactly as written; they now run Darwaza's real `preapproveGuest`. Inside each test:
 - It sets the env var `BTM_REPLAY_ALLOWED` to `'true'` first, and restores the old value in a `finally` block (deleting the variable when it was unset).
 - It narrows the outcome `r` with `assert.ok(r.kind === 'pass' || r.kind === 'failure')` before it reads `r.statusCode` or `r.response.body`. It parses the body with a type assertion (CONTRACTS 2.4): `as { passId: string; guestName: string; when: string; validOn: string }` in PG1 and PG2, `as { code: string }` in PG3 to PG6.
 - `t` is the row's instant: 1797517800000 (2026-12-17T14:30:00.000Z) unless the row gives another.
@@ -3839,7 +3860,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 | PG5 | `G` with `guestName: '   '` | `statusCode: 400`; `code: 'BAD_NAME'` |
 | PG6 | `G`; `E(G, t)` with the `x-darwaza-user` header removed | `statusCode: 401`; `code: 'NO_SESSION'` |
 
-`apps/darwaza-api/test/expectations.test.ts` (`R` is the response `{ statusCode: 201, body: '{}' }`, already in the file for EX1 to EX3; `W(v)` is the writes list `[{ table: 'AppTable', item: { pk: 'PASS#p_0123456789abcdef', sk: 'PASS', validOn: v } }]`):
+`apps/darwaza-btm/test/expectations.test.ts` (`R` is the response `{ statusCode: 201, body: '{}' }`, already in the file for EX1 to EX3; `W(v)` is the writes list `[{ table: 'AppTable', item: { pk: 'PASS#p_0123456789abcdef', sk: 'PASS', validOn: v } }]`):
 
 | Test | `validOnMatchesSocietyDate.holds(...)` | Expected |
 |---|---|---|
@@ -3848,24 +3869,23 @@ and draft the PR description from .github/pull_request_template.md (R29).
 | EX6 | EX4 with `timeEpoch: 1797517800000` | `true` |
 | EX7 | EX4 with `env: {}` | `false` (falls back to `Asia/Kolkata`; with no fallback, a UTC machine gives `2026-12-18` and `true`) |
 
-`apps/darwaza-api/test/options.test.ts`: BO1 as in rule 6.
+`apps/darwaza-btm/test/options.test.ts`: BO1 as in rule 6.
 
 **Steps:**
 - [ ] 1. Branch (you, 15:45). If A-T16a is merged: `git fetch origin`, then `git switch -c a/A-T18-bug3-preapprove origin/main`. If its PR is still open ("Before you start"): `git switch -c a/A-T18-bug3-preapprove a/A-T16a-bug2-dues`. Then `npm ci`. Fresh chat, prompt below.
-- [ ] 2. The AI writes the tests, the BO1 change (rule 6, a **Card-directed test change**) and the stubs: `preapproveGuest` in `guests/preapprove.ts`, and `validOnMatchesSocietyDate` in `expectations.ts` whose `holds` throws `not implemented` (global rule "Checkpoint 1 is tests plus stubs"). `npm test -w @btm/darwaza-api` fails. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
+- [ ] 2. The AI writes the tests, the BO1 change (rule 6, a **Card-directed test change**) and one stub: `validOnMatchesSocietyDate` in `apps/darwaza-btm/src/expectations.ts` whose `holds` throws `not implemented` (not yet in the `expectations` map). No `preapproveGuest` stub: Darwaza's is already built. `npm test -w @btm/darwaza-btm` fails. **COMMIT 1. AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
 CHECKPOINT 1 of A-T18: bug #3 tests
 Changed:
-- apps/darwaza-api/test/preapprove.test.ts: PG1–PG6
-- apps/darwaza-api/test/expectations.test.ts: EX4–EX7
-- apps/darwaza-api/test/options.test.ts: BO1 expectations value and its import only (card-directed test change)
-- apps/darwaza-api/src/guests/preapprove.ts: stub preapproveGuest
-- apps/darwaza-api/src/expectations.ts: stub validOnMatchesSocietyDate
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-api -> PG1–PG6 fail (the route answers NOT_FOUND); EX4–EX7 fail with "not implemented"; BO1 fails
+- apps/darwaza-btm/test/preapprove.test.ts: PG1–PG6
+- apps/darwaza-btm/test/expectations.test.ts: EX4–EX7
+- apps/darwaza-btm/test/options.test.ts: BO1 expectations value and its import only (card-directed test change)
+- apps/darwaza-btm/src/expectations.ts: stub validOnMatchesSocietyDate
+Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-btm -> PG1, PG3–PG6 pass (Darwaza's preapproveGuest is already built); PG2 fails (kind 'pass': no expectation for the route yet); EX4–EX7 fail with "not implemented"; BO1 fails
 Please run:
-  git add apps/darwaza-api/test/preapprove.test.ts apps/darwaza-api/test/expectations.test.ts apps/darwaza-api/test/options.test.ts apps/darwaza-api/src/guests/preapprove.ts apps/darwaza-api/src/expectations.ts
+  git add apps/darwaza-btm/test/preapprove.test.ts apps/darwaza-btm/test/expectations.test.ts apps/darwaza-btm/test/options.test.ts apps/darwaza-btm/src/expectations.ts
   git status
-  git commit -m "test(darwaza-api): A-T18 pin preapproveGuest and its date expectation"
+  git commit -m "test(darwaza-btm): A-T18 pin the society-date expectation"
   git push -u origin a/A-T18-bug3-preapprove
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
@@ -3874,64 +3894,48 @@ Reply "committed" when done.
 ```text
 CHECKPOINT 2 of A-T18: society-date expectation
 Changed:
-- apps/darwaza-api/src/expectations.ts: validOnMatchesSocietyDate, route entry
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-api -> EX1–EX7 and BO1 pass; PG1–PG6 still fail; TZ=UTC npm test -w @btm/darwaza-api -> EX1–EX7 and BO1 pass
+- apps/darwaza-btm/src/expectations.ts: validOnMatchesSocietyDate, route entry
+Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-btm -> ℹ fail 0 (PG1–PG6, EX1–EX7, BO1 pass); TZ=UTC npm test -w @btm/darwaza-btm -> ℹ fail 0
 Please run:
-  git add apps/darwaza-api/src/expectations.ts
+  git add apps/darwaza-btm/src/expectations.ts
   git status
-  git commit -m "feat(darwaza-api): A-T18 society-date expectation for guest passes"
+  git commit -m "feat(darwaza-btm): A-T18 society-date expectation for guest passes"
   git push
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 4. Slice 2: `guests/preapprove.ts` and the two router lines (rules 1 to 3). **COMMIT 3. AI stops here: summary + commit message; you commit and push; reply committed.**
+- [ ] 4. (Old step 4 and its CHECKPOINT 3 were deleted: they wrote `guests/preapprove.ts` and `router.ts`, which Darwaza already has, read-only.) The AI runs `npm run typecheck` and `npm run lint` once more. Only if that changes a file: **COMMIT 3 (only if files changed). AI stops here: summary + commit message; you commit and push; reply committed.**
 ```text
-CHECKPOINT 3 of A-T18: preapproveGuest
-Changed:
-- apps/darwaza-api/src/guests/preapprove.ts: preapproveGuest with the toISOString line
-- apps/darwaza-api/src/router.ts: the preapproveGuest import and the route line for POST /api/app/guests/preapprove
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-api -> ℹ fail 0 (PG1–PG6, EX1–EX7, BO1 pass); TZ=UTC npm test -w @btm/darwaza-api -> ℹ fail 0
-Please run:
-  git add apps/darwaza-api/src/guests/preapprove.ts apps/darwaza-api/src/router.ts
-  git status
-  git commit -m "feat(darwaza-api): A-T18 pre-approve guests with the UTC date line"
-  git push
-git status must list only these files under "Changes to be committed".
-Reply "committed" when done.
-```
-- [ ] 5. The AI runs `npm run typecheck` and `npm run lint` once more. Only if that changes a file: **COMMIT 4 (only if files changed). AI stops here: summary + commit message; you commit and push; reply committed.**
-```text
-CHECKPOINT 4 of A-T18: lint and types (only if files changed)
+CHECKPOINT 3 of A-T18: lint and types (only if files changed)
 Changed:
 - <each changed path>: <the lint or type fix>
-Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-api -> ℹ fail 0; TZ=UTC npm test -w @btm/darwaza-api -> ℹ fail 0
+Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm test -w @btm/darwaza-btm -> ℹ fail 0; TZ=UTC npm test -w @btm/darwaza-btm -> ℹ fail 0
 Please run:
   git add <each changed path>
   git status
-  git commit -m "chore(darwaza-api): A-T18 lint and types"
+  git commit -m "chore(darwaza-btm): A-T18 lint and types"
   git push
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 6. You run `npm run check`; open PR "A-T18 bug3-preapprove" by 16:25 (if you branched from `a/A-T16a-bug2-dues`, only after A-T16a merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); name the BO1 edit (CONTRACTS 1.4) and the internal choice in the description; Yuvraj reviews (he owns the router and options files); you merge (merge commit) by 16:45 (merge order above).
+- [ ] 5. You run `npm run check`; open PR "A-T18 bug3-preapprove" by 16:25 (if you branched from `a/A-T16a-bug2-dues`, only after A-T16a merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); name the BO1 edit (CONTRACTS 1.4) and the internal choice in the description; Yuvraj reviews (he owns `apps/darwaza-btm/src/btm-options.ts` and `apps/darwaza-btm/test/options.test.ts`) and merges it (merge commit) by 16:45.
 
-**Done when:** PG1 to PG6, EX4 to EX7 and BO1 pass, also under `TZ=UTC` (the CONTRACTS 5.3.6 example gives `held: false`); `npm run check` exits 0; merged before Y-T14, or after it with both router lines kept.
+**Done when:** PG1 to PG6, EX4 to EX7 and BO1 pass, also under `TZ=UTC` (the CONTRACTS 5.3.6 example gives `held: false`); `npm run check` exits 0; merged by 16:45.
 
-**Do NOT:** fix the `toISOString` line; read `process.env` in `preapprove.ts` (the expectation gets `env` through its context); touch other routes, `btm-options.ts` or `keepRecent`; change any BO1 field except `expectations`.
+**Do NOT:** edit any file under `darwaza/` (read-only submodule; the `toISOString` bug line is `darwaza/apps/darwaza-api/src/guests/preapprove.ts` line 21, never fix it); create `apps/darwaza-api/` at the repo root; read `process.env` in `apps/darwaza-btm/src/expectations.ts` (the expectation gets `env` through its context); touch `apps/darwaza-btm/src/btm-options.ts` or `keepRecent`; change any BO1 field except `expectations`.
 
-**If stuck (after 2 failed attempts):** PG2 passes: the frozen clock is not used; `new Date()` inside the handler must see the block's instant (`runReplay` freezes the clock, CONTRACTS 4.3). EX7 passes on your Mac but fails with `TZ=UTC npm test -w @btm/darwaza-api` (and in CI): the fallback is missing. An `Intl.DateTimeFormat` whose time zone is `undefined` uses the machine's zone, which is IST on your Mac, so the test passes there by accident. Pick `zone` first (rule 4).
+**If stuck (after 2 failed attempts):** PG2 passes: print `Object.keys(btmOptions.expectations ?? {})`; it must include `'POST /api/app/guests/preapprove'` (rule 5). If it does, `runReplay`'s frozen clock is not reaching Darwaza's `new Date()` (`darwaza/apps/darwaza-api/src/guests/preapprove.ts` line 21): stop and report it (R43, R44); never edit anything under `darwaza/`. EX7 passes on your Mac but fails with `TZ=UTC npm test -w @btm/darwaza-btm` (and in CI): the fallback is missing. An `Intl.DateTimeFormat` whose time zone is `undefined` uses the machine's zone, which is IST on your Mac, so the test passes there by accident. Pick `zone` first (rule 4).
 
 **Prompt for your AI (paste as is):**
 ```text
 Task A-T18 (bug3-preapprove). Card: docs/PLAN-A-engine.md, section "A-T18". Read AGENTS.md first.
-Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.4 (the router.ts and options.test.ts rows), 1.5 (rule 6), 2.4, 3.1 (RouteKey, HttpApiEvent, HttpResult, JsonValue), 3.6 (ReplayBlock, ReplayOutcome), 3.10 (ExpectationRule, ExpectationContext), 3.12 (ACCOUNT_TTL_SECONDS, PASS_ID_RE, SOCIETY_TZ_DEFAULT), 4.1 (errors.ts), 4.3 (run-replay.ts), 4.9 (AppFn: btmOptions and the Darwaza helpers), 5.3.6 and 6.2 (AT4). Open another section of docs/CONTRACTS.md only if this card names it.
-Also read the "Global constraints" section of docs/PLAN-A-engine.md (no .github/instructions file covers apps/darwaza-api). The code builds on apps/darwaza-api/src/router.ts, expectations.ts, btm-options.ts, handler.ts, http.ts, ids.ts and db.ts, and apps/darwaza-api/test/pay.test.ts, options.test.ts and expectations.test.ts.
-Touch only the files in the card's "Files" list; router.ts gets only the two lines named,
-and options.test.ts only BO1's expectations value and its import, a card-directed test change (AGENTS R1).
-Write the tests from the card's tables first, exact values, plus the stubs (R4, R15).
-Run npm test -w @btm/darwaza-api, show the failure, stop at CHECKPOINT 1, wait for "committed" (R3, R27).
-Then one slice per checkpoint in the card's order. Keep the toISOString bug line exactly as written.
-Run npm run typecheck, npm run lint, npm test -w @btm/darwaza-api and TZ=UTC npm test -w @btm/darwaza-api before each later checkpoint, and put each result on the Checked line.
+Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 1.4 (the options.test.ts row), 1.5 (rule 6), 2.4, 3.1 (RouteKey, HttpApiEvent, HttpResult, JsonValue), 3.6 (ReplayBlock, ReplayOutcome), 3.10 (ExpectationRule, ExpectationContext), 3.12 (PASS_ID_RE, SOCIETY_TZ_DEFAULT), 4.3 (run-replay.ts), 4.9 (AppFn: btmOptions), 5.3.6 and 6.2 (AT4). Open another section of docs/CONTRACTS.md only if this card names it.
+Also read the "Global constraints" section of docs/PLAN-A-engine.md (no .github/instructions file covers apps/darwaza-btm). The code builds on apps/darwaza-btm/src/expectations.ts, btm-options.ts and handler.ts, and apps/darwaza-btm/test/pay.test.ts, options.test.ts and expectations.test.ts. You may read darwaza/apps/darwaza-api/src/guests/preapprove.ts; never edit anything under darwaza/.
+Touch only the files in the card's "Files" list; options.test.ts gets only BO1's expectations value and its import, a card-directed test change (AGENTS R1).
+Write the tests from the card's tables first, exact values, plus the stub (R4, R15).
+Run npm test -w @btm/darwaza-btm, show the failure, stop at CHECKPOINT 1, wait for "committed" (R3, R27).
+Then one slice per checkpoint in the card's order.
+Run npm run typecheck, npm run lint, npm test -w @btm/darwaza-btm and TZ=UTC npm test -w @btm/darwaza-btm before each later checkpoint, and put each result on the Checked line.
 Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28).
 At the end run the card's "Done when" test commands and npm run check, show the output,
 and draft the PR description from .github/pull_request_template.md (R29).
@@ -4113,7 +4117,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 9. You run `npm run check`; open PR "A-T19 clock-sweep" by 17:30 (if you branched from `a/A-T16b-number-flips`, only after A-T16b merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); post the link for review; you merge (merge commit) as soon as it is approved. If CHECKPOINT 6 is not committed by 17:30, open no partial PR: at 17:40 post in the chat that #3 misses S2 (Samarth hides it), skip the branch deploy in step 10, finish the card, then open the PR (with the same stacked-branch condition) as soon as its last checkpoint is committed, by 19:00 at the latest (before the storyboard call), and post the link. If it is not open by 19:00, A-T19 counts as cut at S2: keep the branch pushed, open no PR, and start A-T20 at 19:20 from `origin/main` as its Before you start says.
+- [ ] 9. You run `npm run check`; open PR "A-T19 clock-sweep" by 17:30 (if you branched from `a/A-T16b-number-flips`, only after A-T16b merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); post the link for review; Yuvraj merges it (merge commit) as soon as it is approved. If CHECKPOINT 6 is not committed by 17:30, open no partial PR: at 17:40 post in the chat that #3 misses S2 (Samarth hides it), skip the branch deploy in step 10, finish the card, then open the PR (with the same stacked-branch condition) as soon as its last checkpoint is committed, by 19:00 at the latest (before the storyboard call), and post the link. If it is not open by 19:00, A-T19 counts as cut at S2: keep the branch pushed, open no PR, and start A-T20 at 19:20 from `origin/main` as its Before you start says.
 - [ ] 10. **S2 check on `btm-a`** (you run this, not the AI), at 17:40, once A-T18 and Y-T13 are merged (if either is not, post that in the chat; Samarth hides #3 at S2). Your tree is clean after step 9.
    - If A-T19 is merged: `git fetch origin`, `git switch main`, `git pull`, `npm ci`, `npm run deploy -- --stack btm-a`.
    - If it is not merged by 17:40: on `a/A-T19-clock-sweep`, run `git fetch origin`, `git merge --no-edit origin/main` (this brings in A-T18 and Y-T13), `npm ci`, `git push`, then `npm run deploy -- --stack btm-a` from the branch. After A-T19 merges, deploy `btm-a` again from `main`: `git switch main`, `git pull`, `npm ci`, `npm run deploy -- --stack btm-a`.
@@ -4151,8 +4155,8 @@ and draft the PR description from .github/pull_request_template.md (R29).
 - S1 passed; A-T05 and A-T08 merged. Join the 19:00 storyboard call (20 min, A-T24a step 1) first.
 - A-T19 merged, or cut at S2. If its PR is still open at 19:20, **Stack on `a/A-T19-clock-sweep`** (causes chain; global rules "Saturday chains" and "Stacked parts", AGENTS R23; both cards edit `sentences.ts` and `index.ts`). Your PR still targets `main`. Once A-T19 merges, you run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `npm test -w @btm/causes` on your branch, then push, then open your PR. Never rebase. If A-T19 merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T19 merged`.
 - If A-T16b was parked at 13:30, this slot finishes A-T16b instead, and A-T20 is cut (A-T16b fallback).
-- Y-T14 (`getMe`, `npm run seed`, Sat 17:00) and A-T17 are needed only for the end-to-end check (step 11). If Y-T14 is not merged by 21:40, post that in the chat; Samarth hides the #4 causes table.
-- **Due:** open the PR by 20:30 and merge it by 21:00 (A-T21 stacks on it; 22:00 is feature freeze).
+- Y-T14 (`npm run seed`, the BTM script `scripts/seed.ts` that writes Darwaza's `SEED_ITEMS` from `@darwaza/api/seed`) and A-T17 are needed only for the end-to-end check (step 11). `getMe` is Darwaza's own (`darwaza/apps/darwaza-api/src/me.ts`, bug line 23) and is already live on every stack. If Y-T14 is not merged by 21:40, post that in the chat; Samarth hides the #4 causes table.
+- **Due:** open the PR by 20:30; Yuvraj merges it by 21:00 (A-T21 stacks on it; 22:00 is feature freeze).
 - **Cut line (20:15):** if slice 5 (rules 10, 11) is not green at 20:15, drop rule 11 (the closing line) first, as a **Card-directed test change** of SA7 only: remove SA7's last expected line (`'The cause came from stored data, not the request.'`) in the slice 5 commit, add `packages/causes/test/state.test.ts` to that checkpoint's Changed and `git add` lines, and say so in the PR.
 - Fallback: if SA1 to SA7 are not green at 20:30, post `A-T20 cut` in the team chat; Samarth hides the #4 causes table (the #4 crash ticket still shows), and you start A-T21.
 
@@ -4334,12 +4338,12 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 10. You run `npm run check`; open PR "A-T20 state-flips" by 20:30 (if you branched from `a/A-T19-clock-sweep`, only after A-T19 merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); post the link for review; Yuvraj or Samarth approves (REPO-SETUP 6.5); you merge (merge commit) by 21:00.
+- [ ] 10. You run `npm run check`; open PR "A-T20 state-flips" by 20:30 (if you branched from `a/A-T19-clock-sweep`, only after A-T19 merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); post the link for review; Yuvraj or Samarth approves (REPO-SETUP 6.5); Yuvraj merges it (merge commit) by 21:00.
 - [ ] 11. **End to end on `btm-a`** (you run this, not the AI), once A-T20, A-T17 and Y-T14 are merged, before 21:40. Do it right after you commit a checkpoint of A-T21 (a clean tree), before you reply "committed": `git fetch origin`, `git switch main`, `git pull`, `npm ci`, `npm run deploy -- --stack btm-a`; `npm run seed -- --stack btm-a` → `Seeded 2 fictional residents`; `curl -s -i "<ApiUrl>/api/app/me" -H "x-darwaza-user: u_00000000000000a4"` → 500 with `x-btm-ref: <ref>`; `curl -s "<ApiUrl>/api/btm/tickets/<ref>"` → the stored row's `name` is Devanagari text as long as the seed name, not `[DROPPED]` and not the seed name itself (the A-T17 check); `curl -s -X POST "<ApiUrl>/api/btm/tickets/<ref>/analyze" | grep -o '"headline":\[[^]]*\]'` → the 4 SA7 lines. Post them in the team chat for Samarth (B-T21b's #4 card). Then switch back to A-T21's branch and run `npm ci`.
 
 **Done when:** SA1 to SA7 pass, and every earlier test of `@btm/causes` still passes; `npm run check` exits 0; on `btm-a` the #4 headline equals SA7, and the #4 ticket shows a Devanagari stand-in name (step 11; you check this, not the AI).
 
-**Do NOT:** touch `apps/darwaza-api` (`me.ts` is Yuvraj's); add `?? []` anywhere; add hints for other prefixes; remove `pk` or `sk`; change `input.Key`; mutate the capsule passed in; run state flips when `field !== ''` or an expectation exists.
+**Do NOT:** touch `apps/darwaza-btm` or anything under `darwaza/` (read-only submodule; `me.ts` is Darwaza's, `darwaza/apps/darwaza-api/src/me.ts`); add `?? []` anywhere; add hints for other prefixes; remove `pk` or `sk`; change `input.Key`; mutate the capsule passed in; run state flips when `field !== ''` or an expectation exists.
 
 **If stuck (after 2 failed attempts):** the two add rows come out as one row with `runs: 16`: the two variants have the same `param`; print each add variant's `param` (rule 6.1), and check that `analyze` still keys rows by `param` (CONTRACTS 4.5, `analyze` step 6). An add row still fails: the attribute was set before `refake`, or on another tape entry; print `JSON.stringify(v.capsule.dbTape[0].outcome)` for name 1. Remove rows come back `inconclusive`: `input.Key` was changed, so FakeTable sees an unknown key (R4). SA7 has a sentence `Every replay with no name attribute ...`: rule 8 is missing, so `missing:name` became `also-fails`.
 
@@ -4348,7 +4352,7 @@ Reply "committed" when done.
 Task A-T20 (state-flips). Card: docs/PLAN-A-engine.md, section "A-T20". Read AGENTS.md first.
 Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 2.4, 3.1 (AppHandler, HttpApiEvent, HttpResult, JsonValue, Item), 3.5 (Capsule, DbTapeEntry), 3.6 (ReplayOutcome), 3.7, 3.8, 3.10 (ReplayTarget, WithTimeMachineOptions), 3.12 (NAMES_PER_FLIP, SIGNATURE_RE), 4.1 (errors.ts and http.ts), 4.3 (fake-table.ts, replay-middleware.ts for activeFakeTable, run-replay.ts and event.ts), 4.4 (refake, getAtPath, splitPrefix), 4.5 (with the Saturday catalogue), 6.2 (the seed items), 8.1 and 9.1. Open another section of docs/CONTRACTS.md only if this card names it.
 Also read the "Global constraints" section of docs/PLAN-A-engine.md and .github/instructions/engine.instructions.md. The code builds on packages/causes/src/variants.ts, rules.ts, sentences.ts (PROPERTY_PHRASES, rowNote) and index.ts, and packages/causes/test/fixtures/hero-handler.ts (its load pattern).
-Touch only the files in the card's "Files" list (AGENTS R1). Never touch apps/darwaza-api.
+Touch only the files in the card's "Files" list (AGENTS R1). Never touch apps/darwaza-btm or anything under darwaza/.
 Write the tests and the stubs first, exact values; write the Devanagari name as the escapes of N4 (R4, R15).
 Run npm test -w @btm/causes, show the failure, then stop at CHECKPOINT 1 and wait for "committed" (R3, R27). The fixture comes next, at CHECKPOINT 2.
 Then one slice per checkpoint in the card's order. Change the tape item only after refake.
@@ -4369,7 +4373,7 @@ and draft the PR description from .github/pull_request_template.md (R29).
 - S1 passed; A-T17 merged (text stand-ins; if A-T17 was parked at 15:45, this slot finishes A-T17 instead, and A-T21 is cut: post `A-T21 cut`).
 - A-T20 merged, or cut. If its PR is still open at 20:30, **Stack on `a/A-T20-state-flips`** (causes chain; global rules "Saturday chains" and "Stacked parts", AGENTS R23; both cards edit `variants.ts`, `rules.ts`, `sentences.ts` and `index.ts`). Your PR still targets `main`. Once A-T20 merges, you run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `npm test -w @btm/causes` on your branch, then push, then open your PR. Never rebase. If A-T20 merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T20 merged`.
 - **If A-T20 was cut**, branch from `origin/main` and write `A-T20 cut` in your first message to the AI, after the prompt. The card then has this variant, written that way from COMMIT 1 (so no existing row changes): rule 6 has no `stateTarget` condition; SP5 has only its first two checks (`scriptTarget(G)` and `scriptTarget(heroTestCapsule())`); `script.test.ts` does not import `meTestCapsule` or `storedTextStandIn`.
-- Y-T15 (`getGuestPass`, Sat 18:00) and A-T18 (to create a pass) are needed only for the end-to-end check (step 11, at 22:30). If Y-T15 is not merged by 22:30, post that in the chat; Samarth hides the #5 causes table.
+- Darwaza's `preapproveGuest` (creates the pass) and `getGuestPass` (`darwaza/apps/darwaza-api/src/guests/preapprove.ts` and `darwaza/apps/darwaza-api/src/guests/pass.ts`, bug line 24) are already live on every stack, so the end-to-end check (step 11, at 22:30) waits only for this card's merge.
 - **Due merged before the 22:00 feature freeze.** Open the PR by 21:40 at the latest: CI and review take about 15 minutes. Work that is not ready at 21:40 is cut.
 - Fallback: at 22:00 (feature freeze) an unmerged A-T21 is cut; Samarth hides the #5 causes table (the #5 crash ticket still shows).
 
@@ -4563,12 +4567,12 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 10. You run `npm run check`; open PR "A-T21 script-flips" by 21:40 at the latest (if you branched from `a/A-T20-state-flips`, only after A-T20 merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); post the link for review; Yuvraj or Samarth approves (REPO-SETUP 6.5); you merge (merge commit) before 22:00. If it is not merged at 22:00, it is cut (fallback above). Tell Samarth either way.
-- [ ] 11. **End to end on `btm-a`** (you run this, not the AI) at 22:30, after A-T22 part 1, once A-T21, A-T18 and Y-T15 are merged: `git fetch origin`, `git switch main`, `git pull`, `npm ci`, `npm run deploy -- --stack btm-a`; `curl -s -X POST "<ApiUrl>/api/app/signin" -H "content-type: application/json" -d '{"email":"test.user@example.com"}'` → 200 with `userId` (sign up first if it says "No account"); `curl -s -X POST "<ApiUrl>/api/app/guests/preapprove" -H "content-type: application/json" -H "x-darwaza-user: <userId>" -d '{"guestName":"राहुल शर्मा","phone":"+91 98765 43210","when":"tomorrow"}'` → 201 with `passId`; `curl -s -i "<ApiUrl>/api/app/guests/<passId>/pass" -H "x-darwaza-user: <userId>"` → 500 with `x-btm-ref: <ref>`; `curl -s "<ApiUrl>/api/btm/tickets/<ref>"` → the stored row's `guestName` is Devanagari text as long as the typed name, not `[DROPPED]` and not the typed name itself (the A-T17 check); `curl -s -X POST "<ApiUrl>/api/btm/tickets/<ref>/analyze"` → the SP8 headline. The same with `"guestName":"José Mañas"` → 200 with a `token`. (These two made-up names are the plan §6.3 #5 examples; type them in the terminal as shown. Only test code must use escapes.)
+- [ ] 10. You run `npm run check`; open PR "A-T21 script-flips" by 21:40 at the latest (if you branched from `a/A-T20-state-flips`, only after A-T20 merges and you have run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push`); post the link for review; Yuvraj or Samarth approves (REPO-SETUP 6.5); Yuvraj merges it (merge commit) before 22:00. If it is not merged at 22:00, it is cut (fallback above). Tell Samarth either way.
+- [ ] 11. **End to end on `btm-a`** (you run this, not the AI) at 22:30, after A-T22 part 1, once A-T21 is merged (A-T17 is already merged, per Before you start): `git fetch origin`, `git switch main`, `git pull`, `npm ci`, `npm run deploy -- --stack btm-a`; `curl -s -X POST "<ApiUrl>/api/app/signin" -H "content-type: application/json" -d '{"email":"test.user@example.com"}'` → 200 with `userId` (sign up first if it says "No account"); `curl -s -X POST "<ApiUrl>/api/app/guests/preapprove" -H "content-type: application/json" -H "x-darwaza-user: <userId>" -d '{"guestName":"राहुल शर्मा","phone":"+91 98765 43210","when":"tomorrow"}'` → 201 with `passId`; `curl -s -i "<ApiUrl>/api/app/guests/<passId>/pass" -H "x-darwaza-user: <userId>"` → 500 with `x-btm-ref: <ref>`; `curl -s "<ApiUrl>/api/btm/tickets/<ref>"` → the stored row's `guestName` is Devanagari text as long as the typed name, not `[DROPPED]` and not the typed name itself (the A-T17 check); `curl -s -X POST "<ApiUrl>/api/btm/tickets/<ref>/analyze"` → the SP8 headline. The same with `"guestName":"José Mañas"` → 200 with a `token`. (These two made-up names are the plan §6.3 #5 examples; type them in the terminal as shown. Only test code must use escapes.)
 
 **Done when:** SP1 to SP8 pass, and every earlier test of `@btm/causes` still passes; `npm run check` exits 0; merged before 22:00; on `btm-a` the #5 headline equals SP8, and the #5 ticket shows a Devanagari stand-in `guestName` (step 11; you check this, not the AI).
 
-**Do NOT:** touch `apps/darwaza-api` (`guests/pass.ts` is Yuvraj's); use randomness; import from `packages/replay/src`; run script flips when a state target exists; change any stand-in other than the target copy.
+**Do NOT:** touch `apps/darwaza-btm` or anything under `darwaza/` (read-only submodule; `guests/pass.ts` is Darwaza's, `darwaza/apps/darwaza-api/src/guests/pass.ts`); use randomness; import from `packages/replay/src`; run script flips when a state target exists; change any stand-in other than the target copy.
 
 **If stuck (after 2 failed attempts):** the `script-ascii` row fails: a code point above U+007F survived `mapAll`; print each code point of `A('script-ascii')` in hex. SP5 picks the phone: the `\p{L}` check is missing. `length` comes out `not-tested`: rule 7 still counts only `identity` rows. SP8 has no closing line: the `script-latin1` row's outcome is not `passes`; check its note is `fixes it`.
 
@@ -4578,7 +4582,7 @@ Task A-T21 (script-flips). Card: docs/PLAN-A-engine.md, section "A-T21". Read AG
 Then read docs/CONTRACTS.md section 0, rules G1 to G7 at the start of section 4, and sections 2.4, 3.1 (AppHandler, HttpApiEvent, HttpResult, JsonValue, Item), 3.4 (StandIn, StandInCopy), 3.5 (Capsule, DbTapeEntry), 3.6 (ReplayOutcome), 3.7, 3.8, 3.10 (ReplayTarget, WithTimeMachineOptions), 3.12 (NAMES_PER_FLIP, STAND_IN_KEPT, STAND_IN_NOT_KEPT, SIGNATURE_RE), 4.1 (errors.ts and http.ts), 4.3 (fake-table.ts, replay-middleware.ts for activeFakeTable, run-replay.ts and event.ts), 4.4 (refake, getAtPath, setAtPath, copyShapeOf), 4.5 (with the Saturday catalogue), 5.3.4, 8.1 and 9.1. Open another section of docs/CONTRACTS.md only if this card names it.
 Also read the "Global constraints" section of docs/PLAN-A-engine.md and .github/instructions/engine.instructions.md. The code builds on packages/causes/src/variants.ts, rules.ts, sentences.ts, flips/state.ts and index.ts, and packages/causes/test/fixtures/hero-handler.ts and me-handler.ts (their load pattern).
 If I write "A-T20 cut", use the card's variant for that case ("Before you start").
-Touch only the files in the card's "Files" list (AGENTS R1). Never touch apps/darwaza-api.
+Touch only the files in the card's "Files" list (AGENTS R1). Never touch apps/darwaza-btm or anything under darwaza/.
 Write the tests and the stubs first; write every non-ASCII value with the card's escapes,
 never as pasted characters (R4, R15).
 Run npm test -w @btm/causes, show the failure, then stop at CHECKPOINT 1 and wait for "committed" (R3, R27). The fixture comes next, at CHECKPOINT 2.
@@ -4594,17 +4598,17 @@ and draft the PR description from .github/pull_request_template.md (R29).
 
 **Part 1 (the final deploy) is not stretch. Part 2 (the night capture) is STRETCH: start only after gate S1.**
 
-**Why:** judges, the video and the playground pins all use `btm-live`, so it must run Saturday's merged code. From this deploy on, `apps/darwaza-api` is frozen, so pinned tickets keep reproducing. Bug #3 happens only between 00:00 and 05:29 IST, and the video uses real captures only (plan §10), so the #3 ticket is captured at night.
+**Why:** judges, the video and the playground pins all use `btm-live`, so it must run Saturday's merged code. From this deploy on, the app code that AnalyzeFn bundles is frozen, so pinned tickets keep reproducing: no PR changes `apps/darwaza-btm/**` (the wiring, `btm-options.ts`, `expectations.ts`), and the `darwaza` submodule stays at commit `619c1d8` (it never moves during the event). Rule 2's exception (a bug fix Yuvraj approves) still applies to `apps/darwaza-btm`, never to `darwaza/`. Bug #3 happens only between 00:00 and 05:29 IST, and the video uses real captures only (plan §10), so the #3 ticket is captured at night.
 
 **Before you start:**
 - Part 1: 22:00 feature freeze reached; every PR meant for the demo is merged and `main`'s CI `check` is green. Samarth is ready to run the web build; Yuvraj seeds `btm-live` after you post (his Y-T14 step); Samarth pins the playground at 22:30–23:00 (his B-C11).
-- Part 2: A-T18 and A-T19 merged before 22:00, #3 kept at S2, and the pre-approve screen (B-T20) and the report flow (Y-T13) live after part 1. If any of these is missing, skip part 2 and do part 3 on Sunday (08:15–08:30). Samarth is the backup for part 2, only if you ask him before 22:30.
+- Part 2: A-T18 and A-T19 merged before 22:00, #3 kept at S2, and Samarth's `btm-live` web build (his `Web deployed: ...` post after part 1) and the report flow (Y-T13) live after part 1. The pre-approve screen is Darwaza's own `Pre-approve a guest` screen (hash `#/guests/new`, opened from Home's `Pre-approve a guest` link). It is in every web build, and no BTM card builds it. If any of these is missing, skip part 2 and do part 3 on Sunday (08:15–08:30). Samarth is the backup for part 2, only if you ask him before 22:30.
 - Set two phone alarms: 00:25 and 00:50.
 
 **Files (touch only these):** none in the repo. `.env.local` in `~/btm-live-clone` (never committed).
 
 **Interfaces:**
-- Consumes: `npm run deploy` (Y-T02), Samarth's web build (`npm run deploy-web -- --stack btm-live`, B-T11b), the pre-approve screen (B-T20), the report flow (Y-T13), the analyze route (A-T09a, A-T09b) and `clockFinding` (A-T19).
+- Consumes: `npm run deploy` (Y-T02), Samarth's web build (`npm run deploy-web -- --stack btm-live`, B-T11b), Darwaza's `Pre-approve a guest` screen (`#/guests/new`, rendered by `<App/>` from `@darwaza/web/app` inside BTM's `apps/web` Shell), the report flow (Y-T13), the analyze route (A-T09a, A-T09b) and `clockFinding` (A-T19).
 - Produces: the final `btm-live` sha; a night #3 ticket id for Samarth's pin at 08:15 (`npm run pin -- 3 <traceId>`, B-T21c's script, which only Samarth or Yuvraj runs, CONTRACTS 6.2 rule 3); or, with no night capture, a daytime #3 ticket for the video only, labelled "clock set by replay" and never pinned (the pin script has no clock option, CONTRACTS 9.3).
 
 **Behaviour (rules you follow):**
@@ -4621,13 +4625,13 @@ and draft the PR description from .github/pull_request_template.md (R29).
 |---|---|---|
 | NC1 | `npm run deploy -- --stack btm-live` in `~/btm-live-clone` | last line `Deployed btm-live at <sha>`, where `<sha>` equals `git rev-parse HEAD` |
 | NC2 | MVP-core once, signed out, incognito, on `WebUrl` | "No account" → Send to developers → ticket → Find causes → `Reproduced with stand-ins.` |
-| NC3 | `curl -s -i -X POST "<ApiUrl>/api/app/guests/preapprove" -H "content-type: application/json" -d '{}'` | `401` with `NO_SESSION` (the route exists; `404 NOT_FOUND` means A-T18 is not in this deploy) |
+| NC3 | `curl -s -i -X POST "<ApiUrl>/api/app/guests/preapprove" -H "content-type: application/json" -d '{}'` | status `401`, body `{"code":"NO_SESSION","message":"Please sign in again"}`. Darwaza always has this route, and A-T18 no longer adds it. A `404` with body `{"message":"Not Found"}` means this deploy's HTTP API has no `POST /api/app/guests/preapprove` route (CONTRACTS 5.2 row 6, in `template.yaml`): post the status line and body to Yuvraj. |
 | NC4 | the pass made at 00:40 (part 2) | its date is `2026-12-20`, not `2026-12-21` |
 | NC5 | "Find causes" on the #3 ticket | hours 00:00–05:00 wrong, 06:00–23:00 right; boundaries `05:29`/`05:30` and `00:00`/`23:59` (as A-T19 CS2, CS3) |
 
 **Steps (you; no AI needed):**
-- [ ] 1. **Part 1, 22:00.** `cd ~/btm-live-clone`, `git switch main`, `git pull`, `git status` (must be clean), `npm ci` (every time: the global rule "Fresh installs").
-- [ ] 2. NC1. Post `Deployed btm-live at <sha> (final; darwaza-api frozen)` in the team chat. Samarth runs the web build now.
+- [ ] 1. **Part 1, 22:00.** `cd ~/btm-live-clone`, `git switch main`, `git pull`, `git submodule update --init`, then `git submodule status`: it must print one line that starts with a space, then `619c1d8`, then ` darwaza`; if it starts with `-` or `+`, stop and post the line to Yuvraj. Then `git status` (must be clean), `npm ci` (every time: the global rule "Fresh installs").
+- [ ] 2. NC1. Post `Deployed btm-live at <sha> (final; darwaza-btm frozen)` in the team chat. Copy `<sha>` from NC1's output. Samarth runs the web build now.
 - [ ] 3. NC3 right away (it needs only the API). After Samarth posts `Web deployed: ...`: NC2. If he has not posted by 22:30, ask him in the chat, and run NC2 when he does. Post "btm-live final: OK".
 - [ ] 4. **Part 2, 00:30.** Fresh browser profile on `WebUrl`. Sign up `night.test@example.com` (`Night Test`), then sign in (lowercase).
 - [ ] 5. At exactly 00:40 IST (the playground hint for #3 says "captured at 00:40 IST", CONTRACTS 5.3.11), pre-approve the guest: `Kiran Rao`, `+91 98765 43210`, "Tomorrow". Note the date it shows (NC4).
@@ -4676,7 +4680,7 @@ Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, r
 | CN2 | `echo $?` right after CN1 | `0` |
 
 **Steps (you):**
-- [ ] 1. `cd ~/btm-live-clone`, `git switch main`, `git pull`, `npm ci` (global rule "Fresh installs"; no deploy today).
+- [ ] 1. `cd ~/btm-live-clone`, `git switch main`, `git pull`, `git submodule update --init`, then `git submodule status`: it must print one line that starts with a space, then `619c1d8`, then ` darwaza`; if it starts with `-` or `+`, stop and post the line to Yuvraj. Then `npm ci` (global rule "Fresh installs"; no deploy today).
 - [ ] 2. CN1, CN2.
 - [ ] 3. Post `Canary btm-live: 0 hits` in the team chat (or the `hit:` lines, which hold only a group or table name, a needle and a count).
 
@@ -4745,7 +4749,7 @@ If a line runs long, cut words; keep the meaning and every number.
 **If stuck (after 2 failed attempts):**
 - The table shows other numbers than 64/64 and 16/16: the lowercase account was missing when you captured (TK3); sign up again and capture a new ticket.
 - "Find causes" answers `DEMO_QUOTA`: the daily cap (300) is reached; tell Yuvraj, and record from an already analysed ticket (the table appears at once).
-- TK2 fails (`btm-fixed` answers 404): post it to Yuvraj at once; A-T14b's If stuck applies (deploy again from `demo/fixed`).
+- TK2 fails (`btm-fixed` answers 404): post it to Yuvraj at once. Then redeploy `btm-fixed` from BTM's `demo/fixed` branch exactly as A-T14b step 4 and A-T14b's If stuck say (run `git submodule update` after `git switch demo/fixed`). BTM's `demo/fixed` only moves the `darwaza` submodule pointer to tag `demo-fixed-2026-12-17`; the code fix itself is on Darwaza's own `demo/fixed` branch, made by Yuvraj. Never edit `signin.ts` yourself.
 - Take 1 is not done at 10:00: keep going until 10:20 at most, then start A-T24b and drop its take 3 first.
 
 **Prompt for your AI:** none. Recording needs no code.
@@ -4799,7 +4803,7 @@ If a line runs long, cut words; keep the meaning and every number.
 1. **Honesty / Known limits:** one short bullet for each fact below, plus any Saturday flip group that was cut (A-T20 or A-T21). Wording rules of CONTRACTS 3.7.2: "confirmed by N replays", never "proven"; "every replay with X failed", never "fails whenever X". Never call stand-ins "anonymous".
    - Stand-ins are pseudonyms, not anonymity. The key is destroyed, so a stand-in cannot be reversed or linked across tickets. But it keeps each name part's length and the link between the name and the email, so a rare shape (a very long name, an unusual script) can narrow down a person.
    - Scrubbing covers only what BTM knows about: values the wrapper has seen, their derived parts, and the pattern detectors (email, +91 phone, PAN, 12-digit numbers). A value fetched from another API, or logged at cold start before the request context exists, can slip through.
-   - Some paths bypass BTM: `console.error(err)` in app code (our lint rule catches it in our own repo), and errors that escape the promise chain, which the Lambda runtime logs itself.
+   - Some paths bypass BTM: `console.error(err)` in app code (Darwaza has no `console` call and its own lint rule forbids one; BTM's lint rule does the same for BTM's code), and errors that escape the promise chain, which the Lambda runtime logs itself.
    - CloudWatch masking is only a safety net: AWS keeps the raw value and admins can unmask it. Its Name detector understands Latin script only, and it has no detectors for Indian IDs or phone numbers.
    - TTL is a backstop, not deletion. Never claim "auto-deleted after X".
    - The demo is open by design: the ticket page is public and shows the database tape (other rows' stand-ins, real IDs and amounts), and "Delete now" works for anyone holding the link. In real use the ticket page sits behind developer sign-in, and end users see only the consent preview. Demo sign-in has no password.
@@ -4825,6 +4829,7 @@ If a line runs long, cut words; keep the meaning and every number.
    - SAM CLI + Finch: runs AppFn on a Mac in a Lambda-identical container, with the capsule as input.
 
    Then the three AWS details: we never rethrow, because the Lambda runtime logs raw errors; Lambda runs in UTC (bug #3); AnalyzeFn has no IAM access to the app's table.
+   Then this one sentence after the table: "Darwaza, the demo app, is a separate repo (`Yuvii2109/darwaza`) mounted read-only as the git submodule `darwaza/` at commit `619c1d8` (tag `pre-event-2026-12-16`); see the disclosure section for who built what and when."
 3. **Privacy design:** a table with the columns "Where", "How long" and "How" (one line each), one row per place below (where; how long; how). No stack URL other than the public `WebUrl`.
    - Browser tab; until the tab closes; only fingerprints leave the browser, and password, card and OTP fields record only "filled" or "empty".
    - URL paths and queries; n/a; no personal data in any path or query, and CloudFront logging is off.
@@ -4883,7 +4888,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 4. Open PR "A-T25a readme-limits" by 12:40, with the AI's PR description; RM5. Yuvraj or Samarth approves (REPO-SETUP 6.5); merge (merge commit) by 13:00, or as soon as it is approved. If it is not approved at 13:00, ask in the chat for a review now: it must merge before A-T25b's PR opens (about 15:10). If `README.md` conflicts with Samarth's or Yuvraj's sections: `git fetch origin`, `git merge --no-edit origin/main`, keep both sides' text in their own sections, then `git add README.md`, `git commit --no-edit`, `npm ci` and `git push`.
+- [ ] 4. Open PR "A-T25a readme-limits" by 12:40, with the AI's PR description; RM5. Yuvraj or Samarth approves (REPO-SETUP 6.5); Yuvraj merges it (merge commit) by 13:00, or as soon as it is approved. If it is not approved at 13:00, ask in the chat for a review now: it must merge before A-T25b's PR opens (about 15:10). If `README.md` conflicts with Samarth's or Yuvraj's sections: `git fetch origin`, `git merge --no-edit origin/main`, keep both sides' text in their own sections, then `git add README.md`, `git commit --no-edit`, `npm ci` and `git push`.
 
 **Done when:** RM1 to RM5 hold; the PR is open by 13:00 and merged before A-T25b's PR opens.
 
@@ -4915,7 +4920,7 @@ Never run grep; I run the RM checks.
 **Why:** judges see that the event cost nothing in real money, and how the zero-rupee setup made sure of it (plan §11 item 11, §13). They also see how the engine finds causes and which published methods it builds on, so nobody thinks we claim a new algorithm (plan §11 item 6, §5).
 
 **Before you start:**
-- A-T25a is merged, or its PR is open. If it is still open at 14:00, **Stack on `a/A-T25a-readme-limits`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`. Once A-T25a merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then push, then open this PR. Never rebase. If A-T25a merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T25a merged`. If A-T25a is still not merged at 15:00, ask Yuvraj or Samarth in the chat to approve it so you can merge it now.
+- A-T25a is merged, or its PR is open. If it is still open at 14:00, **Stack on `a/A-T25a-readme-limits`** (step 1; global rule "Stacked parts", AGENTS R23). This PR still targets `main`. Once A-T25a merges, you run `git fetch origin`, `git merge --no-edit origin/main` and `npm ci` on this branch, then push, then open this PR. Never rebase. If A-T25a merges while the AI waits at a checkpoint, commit first, do those steps, then reply in one message: `committed. A-T25a merged`. If A-T25a is still not merged at 15:00, ask Samarth in the chat to approve it and ask Yuvraj to merge it now.
 - Today's A-T28 billing check is done.
 - The facts the AI needs from plan §5 and §13 are copied into rules 4 and 6 below; plan.md is outside the repo (AGENTS R37), so you paste nothing from it.
 - Open the PR by 15:10, 20 minutes before the 15:30 merge, for CI and review.
@@ -4980,7 +4985,7 @@ git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
 - [ ] 4. About 14:50: read Bills and Credits in the Billing console (privately, nobody recording); replace `<HH:MM>` and `<x>` yourself, by hand. Run RM1 to RM4 and RM6. Commit yourself: `git add README.md`, `git commit -m "docs(readme): A-T25b cost so far"`, `git push`.
-- [ ] 5. Open PR "A-T25b readme-cost" by 15:10 (if you stacked, only after A-T25a merges and you have merged `origin/main` in); RM5. PR description: the AI's draft, with its first line replaced by `README "Cost so far" (Bills and credits read from the Billing console at <HH:MM> IST) and How "possible causes" works (Delta Debugging and DDSET citation). RM1 to RM6 pass.`, with `<HH:MM>` filled in by you. Yuvraj or Samarth approves (REPO-SETUP 6.5); merge (merge commit) by 15:30. If `README.md` conflicts: `git fetch origin`, `git merge --no-edit origin/main`, keep both sides' text in their own sections, then `git add README.md`, `git commit --no-edit`, `npm ci` and `git push`.
+- [ ] 5. Open PR "A-T25b readme-cost" by 15:10 (if you stacked, only after A-T25a merges and you have merged `origin/main` in); RM5. PR description: the AI's draft, with its first line replaced by `README "Cost so far" (Bills and credits read from the Billing console at <HH:MM> IST) and How "possible causes" works (Delta Debugging and DDSET citation). RM1 to RM6 pass.`, with `<HH:MM>` filled in by you. Yuvraj or Samarth approves (REPO-SETUP 6.5); Yuvraj merges it (merge commit) by 15:30. If `README.md` conflicts: `git fetch origin`, `git merge --no-edit origin/main`, keep both sides' text in their own sections, then `git add README.md`, `git commit --no-edit`, `npm ci` and `git push`.
 
 **Done when:** RM1 to RM6 hold; the `Bills:` line has real numbers from the console; the PR is merged by 15:30.
 
@@ -5014,7 +5019,7 @@ Never run grep; I run the RM checks.
 
 **Before you start:** the video is exported (16:00); `README.md` on `main` has the 90-second path and the live URL.
 
-**Files (touch only these):** none. A README fix goes to the section's owner; a UI fix to Samarth (bug-fix PRs only, before 19:30).
+**Files (touch only these):** none. A README fix goes to the section's owner. A UI fix goes to Samarth only when the failure is in BTM's own UI in `apps/web` (the Shell, the consent preview, the ticket page, the playground, or the `landingExtra` / `signedInExtra` additions); bug-fix PRs only, before 19:30. A failure inside a Darwaza screen (Landing, Sign up, Sign in, Home, Pay dues, Pre-approve a guest, Guest pass, all from `@darwaza/web`) is never fixed in code. Post it to Yuvraj. Nobody edits `darwaza/`.
 
 **Interfaces:**
 - Consumes: README "Judge this in 90 seconds", `btm-live`'s `WebUrl`, the playground (B-T21a, B-T21b) and its pins (B-C11).
@@ -5039,7 +5044,7 @@ Never run grep; I run the RM checks.
 **Steps (you):**
 - [ ] 1. JP1 to JP6 on the laptop. Note each failure with its step number and exact text.
 - [ ] 2. JP1 to JP5 on the phone.
-- [ ] 3. Post "Judge path OK (laptop, phone)" or the failures, each addressed to its owner (README text: the section's owner; UI: Samarth; API: you or Yuvraj).
+- [ ] 3. Post "Judge path OK (laptop, phone)" or the failures, each addressed to its owner (README text: the section's owner; BTM UI in `apps/web`: Samarth; `/api/btm/*` or a `/api/app/*` answer: you or Yuvraj, where the cause can be the wiring in `apps/darwaza-btm` or `packages/node`; a fault inside Darwaza's own code or screens: Yuvraj only, and nobody edits `darwaza/`).
 - [ ] 4. Re-check each fixed step after its fix is merged and deployed, before 19:00.
 
 **Done when:** "Judge path OK (laptop, phone)" is in the team chat before 19:00.
@@ -5058,7 +5063,7 @@ Never run grep; I run the RM checks.
 - A-T25b merged (the "Cost so far" section exists). Submission is at 19:30: this PR merges before it, or not at all (no commits after submission).
 - **Sunday README order** (plan §8 Sunday; PLAN-B B-C15 and PLAN-Y JOB-README say the same). Three people edit `README.md` between 17:00 and 19:30: Yuvraj's JOB-README, this card and Samarth's B-C15.
   1. JOB-README merges by 17:45.
-  2. After it merges, you merge `origin/main` into your branch (`git fetch origin`, `git merge --no-edit origin/main`, `npm ci`, `git push`) before you open this PR, and again just before you merge. If JOB-README is not merged at 18:15, ask Yuvraj in the chat, and do not wait: open this PR by 18:40 anyway, and merge `origin/main` in just before you merge.
+  2. After it merges, you merge `origin/main` into your branch (`git fetch origin`, `git merge --no-edit origin/main`, `npm ci`, `git push`) before you open this PR, and again just before Yuvraj merges it. If JOB-README is not merged at 18:15, ask Yuvraj in the chat, and do not wait: open this PR by 18:40 anyway, and merge `origin/main` in just before Yuvraj merges it.
   3. Edit only your own lines (CONTRACTS 1.4). A conflict in `README.md`: keep both sides' lines (REPO-SETUP 6.8), commit the merge, push, and ask for a new approval.
 - The teardown facts are copied into rules 1 and 2 below; plan.md is outside the repo (AGENTS R37), so you paste nothing from it.
 
@@ -5074,7 +5079,7 @@ Never run grep; I run the RM checks.
    - **Mon Dec 21:** empty the web bucket of `btm-fixed`, then `sam delete` every dev stack and `btm-fixed`; delete stray log groups; redeploy `btm-live` with `Mode=judging`.
    - **During judging:** keep `btm-live`; check billing weekly; screenshot "Bills: ₹0" monthly (kept privately: the page shows the owner's name and address).
    - **No later than May 15, 2027:** the 6 steps of plan §13.5 (empty the web bucket and `sam delete --stack-name btm-live`; empty the versioned SAM bucket and delete the `aws-sam-cli-managed-default` stack; SSM parameters, GitHub tokens and leftover log groups; the Amplify app if the fallback was used; IAM users, keys, group and policy; Resource Explorer in all regions and "Bills: ₹0", screenshots kept until the Free plan closes, about June 2027).
-   - The repo and the video stay up for free.
+   - The BTM repo, the Darwaza repo (`https://github.com/Yuvii2109/darwaza`, which every ticket's code permalink opens) and the video stay up for free.
 2. **Who does Monday** (you own the Monday teardown; plan §13.5 names no person): each dev stack's owner deletes their own stack (`btm-yuvraj` Yuvraj, `btm-a` you, `btm-b` Samarth); you, as account owner, empty the `btm-fixed` bucket, delete `btm-fixed`, delete stray log groups and redeploy `btm-live` in judging mode. Put this in the section too.
 
 **Checks:**
@@ -5102,7 +5107,7 @@ Please run:
 git status must list only these files under "Changes to be committed".
 Reply "committed" when done.
 ```
-- [ ] 2. After JOB-README merges (about 17:45): `git fetch origin`, `git merge --no-edit origin/main`, `npm ci`, `git push`. Then open PR "A-T27 teardown", by 18:40 at the latest, with the AI's PR description; Yuvraj or Samarth approves (REPO-SETUP 6.5). Just before you merge, run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push` again; if that changed anything, ask for a new approval. Merge before 19:00.
+- [ ] 2. After JOB-README merges (about 17:45): `git fetch origin`, `git merge --no-edit origin/main`, `npm ci`, `git push`. Then open PR "A-T27 teardown", by 18:40 at the latest, with the AI's PR description; Yuvraj or Samarth approves (REPO-SETUP 6.5). Just before Yuvraj merges it, run `git fetch origin`, `git merge --no-edit origin/main`, `npm ci` and `git push` again; if that changed anything, ask for a new approval. Yuvraj merges it before 19:00.
 - [ ] 3. Private calendar (not the repo, not the chat): every Monday until May 2027 "BTM billing check"; on the 1st of each month "BTM Bills ₹0 screenshot"; May 1, 2027 "BTM final teardown by May 15"; June 2027 "check the Free plan closed".
 - [ ] 4. **Mon Dec 21 (you run these, not the AI; R32 allows `sam delete` here):**
   - [ ] `aws cloudformation describe-stacks --profile btm --stack-name btm-fixed --query "Stacks[0].Outputs"`; note `WebBucketName`.
@@ -5110,7 +5115,7 @@ Reply "committed" when done.
   - [ ] `sam delete --stack-name btm-fixed --profile btm --region ap-southeast-2` (CloudFront deletion takes a while); then TD3.
   - [ ] `sam delete --stack-name btm-a --profile btm --region ap-southeast-2`; then TD4. Remind Yuvraj and Samarth to delete theirs.
   - [ ] `aws logs describe-log-groups --profile btm --log-group-name-prefix /aws/lambda/btm- --query "logGroups[].logGroupName"`; for each group whose stack is gone: `aws logs delete-log-group --profile btm --log-group-name <name>`. Never a `btm-live` group.
-  - [ ] TD5, in `~/btm-live-clone`. Do not pull. `git status` must be clean, and `git rev-parse HEAD` must print the sha of the last `Deployed btm-live at <sha>` post in the team chat. If it prints another sha, run `git switch --detach <that sha>` and `npm ci` first, so judging mode runs exactly the code that was live. Then `npm run deploy -- --stack btm-live --mode judging`. Post "Teardown Dec 21 done; btm-live in judging mode".
+  - [ ] TD5, in `~/btm-live-clone`. Do not pull. `git submodule status` must print one line that starts with a space, then `619c1d8`, then ` darwaza`; if it starts with `-` or `+`, stop and post the line to Yuvraj. `git status` must be clean, and `git rev-parse HEAD` must print the sha of the last `Deployed btm-live at <sha>` post in the team chat. If it prints another sha, run `git switch --detach <that sha>` and `npm ci` first, so judging mode runs exactly the code that was live. Then `npm run deploy -- --stack btm-live --mode judging`. Post "Teardown Dec 21 done; btm-live in judging mode".
 
 **Done when:** the PR is merged before 19:30 on Sunday; on Monday TD3 to TD5 hold and your post is in the chat; the calendar reminders exist.
 
@@ -5179,9 +5184,9 @@ Never run deploy or grep; I run the TD checks (R31).
 
 **Prompt for your AI:** none. Never give an AI billing pages or account details.
 
-### A-T29: Friday reviews and merge duty (Fri 09:00–22:30 · ~10 min per PR · no PR)
+### A-T29: Friday reviews; Yuvraj merges (Fri 09:00–22:30 · ~10 min per PR · no PR)
 
-**Why:** Yuvraj is offline all Friday. Samarth and you approve each other's PRs with the 10-minute human check, and you merge the backend PRs, so gates F1 and F2 are not blocked.
+**Why:** Yuvraj is at his day job on Friday and offline most of the day. Samarth and you approve each other's PRs with the 10-minute human check. Only Yuvraj can merge into `main`: he merges approved PRs in the evening or on a break. Until then, each author keeps working by stacking the next card on their own unmerged branch (AGENTS R23).
 
 **Before you start:** 09:00 standup in the chat; read `docs/HANDOFF-FRI.md` (Y-T09), especially sections 5 (who may change what), 7 (when to phone Yuvraj) and 8 (reviews).
 
@@ -5189,34 +5194,34 @@ Never run deploy or grep; I run the TD checks (R31).
 
 **Interfaces:**
 - Consumes: REVIEW-CHECKLIST section 9; REPO-SETUP 6.5 (Friday: Sachin's PRs → Samarth approves; Samarth's PRs → you approve); `docs/HANDOFF-FRI.md`.
-- Produces: approvals or "Request changes" on Samarth's PRs; merged backend PRs (merge commits only); "Yuvraj please re-check: <item>" comments for his 08:30 Saturday review.
+- Produces: approvals or "Request changes" on Samarth's PRs; a `Ready to merge: #<N>` post in the team chat for each approved backend PR, for Yuvraj to merge; "Yuvraj please re-check: <item>" comments for his 08:30 Saturday review.
 
 **Behaviour:**
 1. When Samarth requests your review, do REVIEW-CHECKLIST 9 checks 1 to 7 within about 30 minutes. **Review by reading, never by running (REPO-SETUP 6.6):** read the diff in the PR's "Files changed" tab, and rely on the green CI `check`. Never `gh pr checkout`, `npm ci` or `npm run` anything from a teammate's branch: PR code runs only in CI, on no laptop (REPO-SETUP 6.6). For a UI change, ask Samarth for a screenshot. Your AI may help you read a diff you paste into the chat (`gh pr diff <N>`, which you run); the decision is yours, and only you click Approve.
 2. Approve only if checks 1 to 6 pass. If a gate (F1 13:00, F2 22:30) depends on the PR and only small things are wrong, approve with the comment `Yuvraj please re-check: <item>` (check 8).
-3. Never approve a PR that touches a protected path (REVIEW-CHECKLIST 9 check 2) or contains a secret. Protected paths and `contract:` PRs wait for Saturday.
-4. **Merging:** the author merges once approved and green, with "Create a merge commit" (check 10). You merge the backend PRs (`packages/`, `services/`, `apps/darwaza-api/`) when the author is offline and the PR is approved, green, and every conversation is resolved. If T2 gate (1) failed, you own `packages/node` for Friday and may merge fixes there with Samarth's approval (HANDOFF-FRI section 5).
+3. Never approve a PR that touches a protected path (REVIEW-CHECKLIST 9 check 2) or contains a secret. Also never approve a PR that changes the `darwaza` submodule or `.gitmodules`, or adds any file under `darwaza/`, `apps/darwaza-api/` or `apps/darwaza-web/`. In "Files changed", a submodule change shows as the path `darwaza` with `Subproject commit <old sha>` -> `Subproject commit <new sha>`. Request changes on such a PR; it never merges. Protected paths and `contract:` PRs wait for Saturday.
+4. **Merging:** only Yuvraj merges, with "Create a merge commit" (check 10): the ruleset on `main` lets only him update it. On Friday he merges in the evening or on a break. You never click Merge. You check the backend PRs (`packages/`, `services/`, `apps/darwaza-btm/`): when one is approved, green, and every conversation is resolved, post `Ready to merge: #<N>` in the team chat for Yuvraj. If T2 gate (1) failed, you own `packages/node` for Friday and may open fixes there with Samarth's approval; Yuvraj merges them (HANDOFF-FRI section 5).
 5. After any new push to a PR, approve again (the last-push rule). Never click "Update branch", "Commit suggestion" or "Resolve conflicts" in the browser (REPO-SETUP 6.6).
-6. Phone Yuvraj only for: money, a closed or suspended account, a leaked secret, a compromised GitHub account (HANDOFF-FRI section 7), or a required check (`check` or `guard`) that is broken on every PR (REPO-SETUP 8.1 step 6: the same check has failed on every PR for 30 minutes, and steps 1 to 3 there did not help). For a broken check, follow REPO-SETUP 8.1 step 6: nobody edits protected paths; everyone keeps committing and pushing on their branches; merges wait. Yuvraj is the only org owner (REPO-SETUP 2); at his next break he removes only the broken check from a browser or a phone browser and posts what he did. If he cannot be reached by 20:00, nothing merges, and you deploy `btm-live` (A-T13a) from the last `main` commit whose `check` was green. Everything else waits for Saturday 08:30.
+6. Phone Yuvraj only for: money, a closed or suspended account, a leaked secret, a compromised GitHub account (HANDOFF-FRI section 7), or a required check (`check` or `guard`) that is broken on every PR (REPO-SETUP 8.1 step 6: the same check has failed on every PR for 30 minutes, and steps 1 to 3 there did not help). For a broken check, follow REPO-SETUP 8.1 step 6: nobody edits protected paths; everyone keeps committing and pushing on their branches; merges wait. Yuvraj is the only repository admin (REPO-SETUP 2); at his next break he removes only the broken check from the ruleset `main` in a browser or a phone browser and posts what he did. If he cannot be reached by 20:00, nothing merges, and you deploy `btm-live` (A-T13a) from the last `main` commit whose `check` was green. Everything else waits for Saturday 08:30.
 
 **Checks:**
 
 | Check | Command | Exact expected result |
 |---|---|---|
-| MD1 | `gh pr view <N> --json mergeStateStatus,reviewDecision` before you merge | `"mergeStateStatus":"CLEAN"`, `"reviewDecision":"APPROVED"` |
-| MD2 | `gh pr view <N> --json files --jq '.files[].path'` | only paths from the card's "Files" list; none of the protected paths (the REPO-SETUP 3.7 list under "What you must not touch") |
-| MD3 | after your merges: `git fetch origin`, then `git log --merges --oneline -5 origin/main` | each merged PR shows a `Merge pull request #<N>` line |
-| MD4 | end of Friday: post in the chat | the list of PRs you approved or merged, with any "Yuvraj please re-check" items |
+| MD1 | `gh pr view <N> --json reviewDecision` before you post `Ready to merge: #<N>` | `"reviewDecision":"APPROVED"`, and the CI `check` and `guard` are green on the PR page |
+| MD2 | `gh pr view <N> --json files --jq '.files[].path'` | only paths from the card's "Files" list; none of the protected paths (the REPO-SETUP 3.7 list under "What you must not touch"); never the path `darwaza` or `.gitmodules`, and no path starting with `darwaza/`, `apps/darwaza-api/` or `apps/darwaza-web/` |
+| MD3 | after Yuvraj's evening merges: `git fetch origin`, then `git log --merges --oneline -5 origin/main` | each merged PR shows a `Merge pull request #<N>` line |
+| MD4 | end of Friday: post in the chat | the list of PRs you approved, the ones still waiting for Yuvraj's merge, and any "Yuvraj please re-check" items |
 
 **Steps (you):**
-- [ ] 1. 09:00: read `HANDOFF-FRI.md`. Request your own reviewer by hand on each PR you open. In each new terminal, first run `export SAMARTH_GH=<Samarth's GitHub login>` (the variable of REPO-SETUP 3.1; Thursday's shell is gone), then `gh pr edit <N> --add-reviewer "$SAMARTH_GH"`.
+- [ ] 1. 09:00: read `HANDOFF-FRI.md`. Request your own reviewer by hand on each PR you open. In each new terminal, first run `export SAMARTH_GH=Samarth-254` (the variable of REPO-SETUP 3.1; Thursday's shell is gone), then `gh pr edit <N> --add-reviewer "$SAMARTH_GH"`.
 - [ ] 2. For each review request: wait for the CI `check` to be green; read the diff in the "Files changed" tab (or run `gh pr diff <N>` and paste it into the AI chat with the prompt below); then checks 1 to 7. Approve with `gh pr review <N> --approve --body "<one line>"`, or request changes naming the check and the file. Never `gh pr checkout` (rule 1).
-- [ ] 3. For each backend PR to merge: MD1, MD2, then "Create a merge commit" in the browser; then `git fetch origin` (MD3 reads `origin/main`; your own branch and working tree stay as they are).
-- [ ] 4. 22:30: MD3, MD4.
+- [ ] 3. For each approved backend PR: MD1, MD2, then post `Ready to merge: #<N>` in the team chat. Yuvraj merges it with "Create a merge commit" in the evening or on a break; never click Merge yourself.
+- [ ] 4. 22:30, after Yuvraj's evening merges: MD3 (your own branch and working tree stay as they are), MD4.
 
-**Done when:** every PR assigned to you on Friday has an approval or a change request; every approved backend PR is merged with a merge commit; your MD4 post is in the chat.
+**Done when:** every PR assigned to you on Friday has an approval or a change request; every approved backend PR is posted as `Ready to merge: #<N>`; your MD4 post is in the chat.
 
-**Do NOT:** approve your own PR; let an AI run `gh` or any git command that writes; check out, install or run a teammate's branch (REPO-SETUP 6.6); merge a PR with a protected path; squash or rebase merges; push to someone else's branch; dismiss someone's review without their agreement in the chat.
+**Do NOT:** approve your own PR; click Merge on any PR (only Yuvraj merges); let an AI run `gh` or any git command that writes; check out, install or run a teammate's branch (REPO-SETUP 6.6); approve or merge a PR with a protected path, a change to `darwaza` or `.gitmodules`, or any file under `darwaza/`, `apps/darwaza-api/` or `apps/darwaza-web/`; squash or rebase merges; push to someone else's branch; dismiss someone's review without their agreement in the chat.
 
 **If stuck (after 2 failed attempts):** CI `check` is red on a PR: request changes and paste the first failing log line from the "Checks" tab; never run the branch yourself to debug it. A required check is broken on every PR (it fails on every PR, or never starts): phone Yuvraj (rule 6, REPO-SETUP 2 and 8.1 step 6); merges wait. A disagreement you cannot settle: approve nothing, write "waits for Yuvraj 08:30" in the PR.
 
@@ -5224,6 +5229,7 @@ Never run deploy or grep; I run the TD checks (R31).
 ```text
 Task <TASK-ID>, card docs/PLAN-B-frontend.md <card heading>.
 Review help for PR #<N>. Read AGENTS.md, docs/REVIEW-CHECKLIST.md section 9 and that card first.
+Any change to darwaza, .gitmodules, darwaza/**, apps/darwaza-api/** or apps/darwaza-web/** is a fail under check 2.
 Then read docs/CONTRACTS.md section 0 and the sections that card's prompt names. Open another section of docs/CONTRACTS.md only if that card names it.
 Change no files. Run no command at all: not gh, not git, not npm. I paste the diff (REPO-SETUP 6.6).
 Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, reset, tag, config or -c; gh; curl, wget, Invoke-WebRequest, npm install, npm ci, npm publish, npx, aws or sam. I run those (R28).
