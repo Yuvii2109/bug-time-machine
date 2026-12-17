@@ -13,7 +13,7 @@ export class AppError extends Error {
   }
 }
 
-/** Structural check: also true for Darwaza's own AppError class. Never use instanceof AppError in BTM code. */
+/** Structural check: also true for Darwaza's own AppError class. Never check it with instanceof in BTM code. */
 export function isAppError(err: unknown): err is AppError {
   if (typeof err !== 'object' || err === null) return false;
   const e = err as { name?: unknown; code?: unknown; status?: unknown; message?: unknown };
