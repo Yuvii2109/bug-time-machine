@@ -5,6 +5,7 @@ import type { Step, Ticket } from '@btm/shared';
 import { getTicket, messageOf } from '../api.ts';
 import { btm } from '../btm.ts';
 import { COPY } from '../copy.ts';
+import { consentDeleteText } from '../ticket/delete.ts';
 import { fingerprintLines, standInSummary } from '../ticket/view.ts';
 
 export interface ConsentPreviewProps {
@@ -23,6 +24,9 @@ export function ConsentPreview({ capture, onClose }: ConsentPreviewProps) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteResult, setDeleteResult] = useState<{ text: string; failed: boolean } | null>(null);
+  const removed = deleteResult !== null && !deleteResult.failed;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -50,6 +54,14 @@ export function ConsentPreview({ capture, onClose }: ConsentPreviewProps) {
     } else {
       setSendError(messageOf({ code: result.code, message: result.message }));
     }
+  }
+
+  async function handleDelete(): Promise<void> {
+    setDeleting(true);
+    setDeleteResult(null);
+    const result = await btm.discard(capture.ref);
+    setDeleting(false);
+    setDeleteResult({ text: consentDeleteText(result), failed: result === null });
   }
 
   return (
@@ -108,17 +120,29 @@ export function ConsentPreview({ capture, onClose }: ConsentPreviewProps) {
             );
           })()}
 
-          {!sent && (
+          {!sent && !removed && (
             <button
               type="button"
               data-testid="consent-send"
               aria-label={COPY.sendButton}
-              disabled={sending}
+              disabled={sending || deleting}
               onClick={handleSend}
             >
               {sending ? COPY.sending : COPY.sendButton}
             </button>
           )}
+          {!removed && (
+            <button
+              type="button"
+              data-testid="consent-delete"
+              aria-label={COPY.deleteButton}
+              disabled={sending || deleting}
+              onClick={handleDelete}
+            >
+              {deleting ? COPY.deleting : COPY.deleteButton}
+            </button>
+          )}
+          {deleteResult !== null && <p role={deleteResult.failed ? 'alert' : 'status'}>{deleteResult.text}</p>}
           {sent && (
             <>
               <p role="status">{COPY.sent}</p>

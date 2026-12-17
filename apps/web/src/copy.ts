@@ -61,6 +61,7 @@ export const COPY = {
   deleted: 'Deleted.',
   deleteFailed: 'Could not delete. Try again.',
   nothingDeleted: 'Nothing was deleted. It is pinned for the playground or already gone.',
+  deleteButton: 'Delete',
   deleteNow: 'Delete now',
   deleting: 'Deleting…',
   pinnedNoDelete: 'This ticket is pinned for the playground and cannot be deleted.',
