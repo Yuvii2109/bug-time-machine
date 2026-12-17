@@ -438,6 +438,95 @@ Resources:
       RetentionInDays: 1
 
   # --- CDN (owner B) start ---
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Condition: UseCdn
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
+  WebOac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Condition: UseCdn
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ${AWS::StackName}-web
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: UseCdn
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub ${WebBucket.Arn}/*
+            Condition:
+              StringEquals:
+                'AWS:SourceArn': !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}
+
+  WebDistribution:
+    Type: AWS::CloudFront::Distribution
+    Condition: UseCdn
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub ${AWS::StackName} web
+        DefaultRootObject: index.html
+        Origins:
+          - Id: web
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+            OriginAccessControlId: !GetAtt WebOac.Id
+          - Id: api
+            DomainName: !Sub ${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols:
+                - TLSv1.2
+        DefaultCacheBehavior:
+          TargetOriginId: web
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          CachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6' # managed CachingOptimized
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods:
+              - GET
+              - HEAD
+              - OPTIONS
+              - PUT
+              - POST
+              - PATCH
+              - DELETE
+            CachedMethods:
+              - GET
+              - HEAD
+            Compress: false
+            CachePolicyId: '4135ea2d-6df8-44a3-9df3-4b5a84be39ad' # managed CachingDisabled
+            OriginRequestPolicyId: 'b689b0a8-53d0-40ab-baf2-68738e2966ac' # managed AllViewerExceptHostHeader
   # --- CDN (owner B) end ---
 
 Outputs:
@@ -448,4 +537,16 @@ Outputs:
   BtmTableName:
     Value: !Ref BtmTable
   # --- CDN (owner B) start ---
+  WebBucketName:
+    Condition: UseCdn
+    Description: Private S3 bucket that holds the built web app (deploy-web uploads to it)
+    Value: !Ref WebBucket
+  DistributionId:
+    Condition: UseCdn
+    Description: CloudFront distribution in front of the web bucket and the API (deploy-web invalidates it)
+    Value: !Ref WebDistribution
+  WebUrl:
+    Condition: UseCdn
+    Description: CloudFront URL that serves the web app and /api/* from one origin
+    Value: !Sub https://${WebDistribution.DomainName}
   # --- CDN (owner B) end ---
