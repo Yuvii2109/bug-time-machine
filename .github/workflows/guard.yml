@@ -1,0 +1,79 @@
+name: guard
+
+# Private repo: teammates push branches here and open PRs; only Yuvraj merges (ruleset on main). It never checks out or runs PR code.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: push to main
+        if: github.event_name == 'push'
+        run: |
+          echo "guard: push to main, nothing to check"
+      - name: check the PR
+        if: github.event_name == 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          LEAD="Yuvii2109"
+          TEAM_LOGINS=" Yuvii2109 Sachin78278 Samarth-254 "
+          fail=0
+          if [ "$BASE_REF" != "main" ]; then
+            echo "guard: this PR targets '$BASE_REF', not main. Change its base to main."; fail=1
+          fi
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | [.filename, (.previous_filename // "-"), ((.patch // "NOPATCH") | @base64)] | @tsv')
+          count=$(grep -c . <<< "$files" || true)
+          if [ "$count" -ge 3000 ]; then echo "guard: this PR changes too many files to check. Split it."; exit 1; fi
+          is_protected() {
+            case "$1" in
+              darwaza|darwaza/*|.gitmodules|apps/darwaza-api|apps/darwaza-api/*|apps/darwaza-web|apps/darwaza-web/*) return 0 ;;
+              .github/*|*/.github/*|.agents/*|*/.agents/*|.agent/*|*/.agent/*|.claude/*|*/.claude/*|.vscode/*|*/.vscode/*|.gemini/*|*/.gemini/*|.cursor/*|*/.cursor/*) return 0 ;;
+              AGENTS.md|*/AGENTS.md|CLAUDE.md|*/CLAUDE.md|CLAUDE.local.md|*/CLAUDE.local.md|GEMINI.md|*/GEMINI.md|.mcp.json|*/.mcp.json|.npmrc|*/.npmrc) return 0 ;;
+              package.json|package-lock.json|tsconfig.json|tsconfig.base.json|eslint.config.js|.gitignore|.gitattributes|samconfig.toml|replay.env.json) return 0 ;;
+              scripts/guard.ts|scripts/deploy.ts|scripts/kill-switch.ts|scripts/canary.ts|scripts/seed.ts) return 0 ;;
+              packages/shared/src/types.ts|packages/shared/src/constants.ts) return 0 ;;
+              docs/bug-provenance.md|docs/architecture.drawio|docs/architecture.png|docs/img/*|docs/DEPLOY.md|docs/RECOVERY.md) return 1 ;;
+              docs/*) return 0 ;;
+            esac
+            return 1
+          }
+          hits=""
+          while IFS=$'\t' read -r name prev patch64; do
+            [ -z "$name" ] && continue
+            for p in "$name" "$prev"; do
+              if [ -n "$p" ] && [ "$p" != "-" ] && is_protected "$p"; then hits="$hits, $p"; fi
+            done
+            case "$name" in
+              *package.json)
+                patch=$(printf '%s' "$patch64" | base64 -d)
+                if [ "$patch" = "NOPATCH" ] || perl -ne 'BEGIN { $hit = 1 } $hit = 0 if /^\+\s*"(install|prepare|pre(?!view")[A-Za-z0-9:_-]+|post[A-Za-z0-9:_-]+)"\s*:/; END { exit $hit }' <<< "$patch"; then
+                  hits="$hits, $name (install script)"
+                fi ;;
+            esac
+          done <<< "$files"
+          bad=$(gh api --paginate "repos/$REPO/pulls/$PR/commits?per_page=100" --jq '.[] | [.sha[0:7], (.author.login // "none")] | @tsv')
+          while IFS=$'\t' read -r sha login; do
+            [ -z "$sha" ] && continue
+            case "$TEAM_LOGINS" in *" $login "*) ;; *) echo "guard: commit $sha is not linked to a team account (author: $login)."; fail=1 ;; esac
+          done <<< "$bad"
+          if [ -n "$hits" ] && [ "$AUTHOR" != "$LEAD" ]; then
+            echo "guard: this PR changes protected files: ${hits#, }. Only Yuvraj changes these; the reviewer must reject the PR or Yuvraj must take the change into his own PR."
+            fail=1
+          fi
+          if [ "$fail" -ne 0 ]; then exit 1; fi
+          echo "guard: ok"

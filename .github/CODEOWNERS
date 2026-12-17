@@ -1,0 +1,76 @@
+# .github/CODEOWNERS for Bug Time Machine. Mirrors docs/CONTRACTS.md section 1.2.
+# Visibility only: "Require review from Code Owners" is OFF (docs/REPO-SETUP.md section 1).
+# The last matching line wins, so broad lines come first and governance lines come last.
+
+# Default owner for anything not listed below (root config files, new folders)
+*                                              @Yuvii2109
+
+# Shared README: each person edits only their own sections
+/README.md                                     @Yuvii2109 @Sachin78278 @Samarth-254
+
+# docs/
+/docs/                                         @Yuvii2109
+/docs/bug-provenance.md                        @Samarth-254
+/docs/architecture.drawio                      @Samarth-254
+/docs/architecture.png                         @Samarth-254
+
+# packages/shared: Yuvraj, with Samarth's and Sachin's files
+/packages/shared/                              @Yuvii2109
+/packages/shared/src/fingerprint.ts            @Samarth-254
+/packages/shared/src/describe.ts               @Samarth-254
+/packages/shared/src/ticket.ts                 @Samarth-254
+/packages/shared/test/fingerprint.test.ts      @Samarth-254
+/packages/shared/test/describe.test.ts         @Samarth-254
+/packages/shared/test/ticket.test.ts           @Samarth-254
+/packages/shared/src/site.ts                   @Sachin78278
+/packages/shared/src/permalink.ts              @Sachin78278
+/packages/shared/test/site.test.ts             @Sachin78278
+/packages/shared/test/permalink.test.ts        @Sachin78278
+
+# Libraries
+/packages/node/                                @Yuvii2109
+/packages/replay/                              @Sachin78278
+/packages/causes/                              @Sachin78278
+/packages/browser/                             @Samarth-254
+
+# Darwaza wiring (apps/darwaza-btm) and ControlFn: Yuvraj, with Sachin's expectations for bugs #2 and #3
+/apps/darwaza-btm/                             @Yuvii2109
+/apps/darwaza-btm/src/expectations.ts          @Sachin78278
+/apps/darwaza-btm/test/expectations.test.ts    @Sachin78278
+/apps/darwaza-btm/test/pay.test.ts             @Sachin78278
+/apps/darwaza-btm/test/preapprove.test.ts      @Sachin78278
+/services/control/                             @Yuvii2109
+
+# Web app, BTM API, analysis, CLI
+/apps/web/                                     @Samarth-254
+/services/btm-api/                             @Samarth-254
+/services/btm-api/src/routes/reports.ts        @Yuvii2109 @Samarth-254
+/services/analyze/                             @Sachin78278
+/tools/cli/                                    @Samarth-254
+
+# Scripts: Yuvraj; Samarth's two scripts list both of them
+/scripts/                                      @Yuvii2109
+/scripts/deploy-web.ts                         @Samarth-254 @Yuvii2109
+/scripts/pin-playground.ts                     @Samarth-254 @Yuvii2109
+
+# Fixtures and replay events
+/fixtures/                                     @Yuvii2109
+/events/                                       @Yuvii2109
+
+# Governance and infrastructure: Yuvraj. Kept last so no line above overrides them.
+/darwaza                                       @Yuvii2109
+/.gitmodules                                   @Yuvii2109
+/template.yaml                                 @Yuvii2109
+/samconfig.toml                                @Yuvii2109
+/package.json                                  @Yuvii2109
+/package-lock.json                             @Yuvii2109
+/AGENTS.md                                     @Yuvii2109
+/GEMINI.md                                     @Yuvii2109
+/.agents/                                      @Yuvii2109
+/.agent/                                       @Yuvii2109
+/.github/                                      @Yuvii2109
+/.github/CODEOWNERS                            @Yuvii2109
+/docs/CONTRACTS.md                             @Yuvii2109
+/docs/REPO-SETUP.md                            @Yuvii2109
+/packages/shared/src/types.ts                  @Yuvii2109
+/packages/shared/src/constants.ts              @Yuvii2109
