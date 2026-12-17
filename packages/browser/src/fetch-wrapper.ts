@@ -1,4 +1,4 @@
-import { HEADER_REF, HEADER_TRACEPARENT, formatTraceparent, isTraceId } from '@btm/shared';
+import { FLAG_CODE_RE, HEADER_REF, HEADER_TRACEPARENT, TRIGGER_DEDUPE_MS, formatTraceparent, isTraceId } from '@btm/shared';
 import type { RequestStep, SpanId, TraceId } from '@btm/shared';
 import { newSpanId, newTraceId } from './ids.ts';
 
@@ -83,10 +83,21 @@ export function installFetchWrapper(host: FetchHost, options: WrapOptions): void
   };
 }
 
+/** Rule 6 (B4): at most one onCapture per TRIGGER_DEDUPE_MS. */
 export function shouldNotify(lastNotifiedAt: number | null, now: number): boolean {
-  throw new Error('not implemented');
+  return lastNotifiedAt === null || now - lastNotifiedAt >= TRIGGER_DEDUPE_MS;
 }
 
+/** Rule 10 (B12a): the body's code for a 4xx whose JSON object body has a code FLAG_CODE_RE accepts; else null. */
 export function flagCodeOf(status: number, bodyText: string): string | null {
-  throw new Error('not implemented');
+  if (status < 400 || status > 499) return null;
+  let body: unknown;
+  try {
+    body = JSON.parse(bodyText);
+  } catch {
+    return null;
+  }
+  if (typeof body !== 'object' || body === null) return null;
+  const code = (body as Record<string, unknown>).code;
+  return typeof code === 'string' && FLAG_CODE_RE.test(code) ? code : null;
 }
