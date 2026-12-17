@@ -2,14 +2,20 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AppError, jsonResult } from '@btm/shared';
+import { AppError, HEADER_TRACEPARENT, TRACE_ID_RE, jsonResult } from '@btm/shared';
 import type { AppHandler, BtmCrashLine, Capsule, HttpApiEvent, HttpResult, LambdaContextLike, RawCapture, ReplayBlock, WithTimeMachineOptions } from '@btm/shared';
 import { createWithTimeMachine } from '../src/with-time-machine.ts';
 import type { TimeMachineDeps } from '../src/with-time-machine.ts';
-import { appEvent } from './fixtures/events.ts';
+import { HERO_TRACEPARENT, appEvent } from './fixtures/events.ts';
 
 type Write = (chunk: string | Uint8Array, ...rest: unknown[]) => boolean;
 const LAMBDA_CONTEXT: LambdaContextLike = { awsRequestId: 'test-1', functionName: 'AppFn' };
+const HERO_TRACE_ID = '4bf92f3577b34da6a3ce929d0e0e4736';
+const HERO_EMAIL = 'Tanvi.Rathod@Outlook.com';
+const HERO_BODY = '{"email":"Tanvi.Rathod@Outlook.com"}';
+const TEST_USER_BODY = '{"email":"Test.User@Example.com"}';
+const H3_BODY = '{"code":"NO_SUCH_ID","message":"No account with this email"}';
+const HERO_FINGERPRINTS = { 'request.body.email': '‹email: 24 chars · 3 capitals›' };
 const OPTS: WithTimeMachineOptions = {
   app: 'darwaza',
   captureCodes: ['NO_SUCH_ID'],
@@ -72,6 +78,43 @@ function btmHeaders(res: HttpResult): string[] {
   return Object.keys(res.headers ?? {}).filter((name) => name.startsWith('x-btm-'));
 }
 
+function runWith(deps: TimeMachineDeps, app: AppHandler, event: HttpApiEvent): Promise<HttpResult> {
+  return createWithTimeMachine(deps)(app, OPTS)(event, LAMBDA_CONTEXT);
+}
+
+/** The x-btm-* headers of a response, with their values. */
+function btmHeaderValues(res: HttpResult): Record<string, string> {
+  return Object.fromEntries(Object.entries(res.headers ?? {}).filter(([name]) => name.startsWith('x-btm-')));
+}
+
+/** The only captured line, parsed; it must be a BTM_CRASH line. */
+function onlyCrashLine(lines: readonly string[]): BtmCrashLine {
+  assert.equal(lines.length, 1);
+  const line = JSON.parse(lines[0] ?? '') as BtmCrashLine;
+  assert.equal(line.tag, 'BTM_CRASH');
+  return line;
+}
+
+/** The exact chunk writeLogLine writes for this line; every row lists the keys in the CONTRACTS 3.11 order. */
+function chunkOf(line: BtmCrashLine): string {
+  return `${JSON.stringify(line)}\n`;
+}
+
+const throwsNoSuchId: AppHandler = () => Promise.reject(new AppError('NO_SUCH_ID', 404));
+
+test('TM1 a capture code gives its 4xx body, x-btm-ref and one stored BTM_CRASH line with the email fingerprint', async (t) => {
+  const lines = captureBtmLines(t);
+  const res = await run(throwsNoSuchId, appEvent('POST /api/app/signin', HERO_BODY));
+  assert.equal(res.statusCode, 404);
+  assert.equal(res.body, H3_BODY);
+  assert.deepEqual(btmHeaderValues(res), { 'x-btm-ref': HERO_TRACE_ID });
+  const line = onlyCrashLine(lines);
+  assert.equal(line.stored, true);
+  assert.equal(line.reason, 'stored');
+  assert.equal(line.fingerprints['request.body.email'], '‹email: 24 chars · 3 capitals›');
+  assert.equal(lines[0], chunkOf({ tag: 'BTM_CRASH', ref: HERO_TRACE_ID, signature: line.signature, fingerprints: HERO_FINGERPRINTS, stored: true, reason: 'stored' }));
+});
+
 test('TM2 an AppError that is not a capture code gives its 4xx body, no x-btm header, no line', async (t) => {
   const lines = captureBtmLines(t);
   const res = await run(() => Promise.reject(new AppError('BAD_EMAIL', 400)), appEvent('POST /api/app/signin', '{"email":"x"}'));
@@ -79,6 +122,31 @@ test('TM2 an AppError that is not a capture code gives its 4xx body, no x-btm he
   assert.equal(res.body, '{"code":"BAD_EMAIL","message":"Enter a valid email address"}');
   assert.deepEqual(btmHeaders(res), []);
   assert.deepEqual(lines, []);
+});
+
+test('TM3 any other throw with the daily cap reached gives a 500, x-btm-status quota and an unstored BTM_CRASH line', async (t) => {
+  const lines = captureBtmLines(t);
+  const res = await run(() => Promise.reject(new TypeError('x')), appEvent('POST /api/app/signin', HERO_BODY), 'daily-cap');
+  assert.equal(res.statusCode, 500);
+  assert.equal(res.body, '{"message":"Something went wrong"}');
+  assert.deepEqual(btmHeaderValues(res), { 'x-btm-status': 'quota' });
+  const line = onlyCrashLine(lines);
+  assert.equal(line.ref, null);
+  assert.equal(line.stored, false);
+  assert.equal(line.reason, 'daily-cap');
+  assert.equal(lines[0], chunkOf({ tag: 'BTM_CRASH', ref: null, signature: line.signature, fingerprints: HERO_FINGERPRINTS, stored: false, reason: 'daily-cap' }));
+});
+
+test('TM4 a returned 502 keeps the app response plus x-btm-ref, and the line has signature HTTP_502 @ unknown', async (t) => {
+  const lines = captureBtmLines(t);
+  const res = await run(() => Promise.resolve({ statusCode: 502, body: '{}' }), appEvent('POST /api/app/signin', HERO_BODY));
+  assert.deepEqual(res, { statusCode: 502, body: '{}', headers: { 'x-btm-ref': HERO_TRACE_ID } });
+  const line = onlyCrashLine(lines);
+  assert.equal(line.signature, 'HTTP_502 @ unknown');
+  assert.equal(
+    lines[0],
+    '{"tag":"BTM_CRASH","ref":"4bf92f3577b34da6a3ce929d0e0e4736","signature":"HTTP_502 @ unknown","fingerprints":{"request.body.email":"‹email: 24 chars · 3 capitals›"},"stored":true,"reason":"stored"}\n',
+  );
 });
 
 test('TM5 a 200 passes through unchanged, no x-btm header, no line', async (t) => {
@@ -109,4 +177,111 @@ test('TM6 an event with __btm and BTM_REPLAY_ALLOWED unset gets 403 REPLAY_NOT_A
     if (saved === undefined) delete process.env.BTM_REPLAY_ALLOWED;
     else process.env.BTM_REPLAY_ALLOWED = saved;
   }
+});
+
+test('TM7 with no traceparent header the x-btm-ref is a new trace id', async (t) => {
+  const lines = captureBtmLines(t);
+  const event = appEvent('POST /api/app/signin', TEST_USER_BODY);
+  const headers = Object.fromEntries(Object.entries(event.headers).filter(([name]) => name !== HEADER_TRACEPARENT));
+  const res = await run(throwsNoSuchId, { ...event, headers });
+  const ref = res.headers?.['x-btm-ref'] ?? '';
+  assert.match(ref, TRACE_ID_RE);
+  const line = onlyCrashLine(lines);
+  assert.equal(line.ref, ref);
+});
+
+test('TM8 the raw email never appears in the response, the log line or the stored item', async (t) => {
+  const lines = captureBtmLines(t);
+  const cases: { app: AppHandler; reason: BtmCrashLine['reason'] }[] = [
+    { app: throwsNoSuchId, reason: 'stored' },
+    { app: () => Promise.reject(new TypeError('x')), reason: 'daily-cap' },
+    { app: () => Promise.resolve({ statusCode: 502, body: '{}' }), reason: 'stored' },
+  ];
+  for (const { app, reason } of cases) {
+    const { deps, recorded } = fakeDeps(reason);
+    const res = await runWith(deps, app, appEvent('POST /api/app/signin', HERO_BODY));
+    assert.equal(JSON.stringify(res).includes(HERO_EMAIL), false);
+    assert.equal(recorded.capsules.length, 1);
+    assert.equal(JSON.stringify(recorded.capsules).includes(HERO_EMAIL), false);
+  }
+  assert.equal(lines.length, 3);
+  assert.equal(lines.some((line) => line.includes(HERO_EMAIL)), false);
+});
+
+test('TM9 a throw from fakeCapsule gives x-btm-status not-stored and a write-failed line without the message', async (t) => {
+  const lines = captureBtmLines(t);
+  const { deps, recorded } = fakeDeps('stored');
+  deps.fakeCapsule = () => {
+    throw new Error('boom');
+  };
+  const res = await runWith(deps, throwsNoSuchId, appEvent('POST /api/app/signin', HERO_BODY));
+  assert.equal(res.statusCode, 404);
+  assert.equal(res.body, H3_BODY);
+  assert.deepEqual(btmHeaderValues(res), { 'x-btm-status': 'not-stored' });
+  const line = onlyCrashLine(lines);
+  assert.equal(line.ref, null);
+  assert.equal(line.stored, false);
+  assert.equal(line.reason, 'write-failed');
+  assert.equal(line.fingerprints['request.body.email'], '‹email: 24 chars · 3 capitals›');
+  assert.equal(lines[0], chunkOf({ tag: 'BTM_CRASH', ref: null, signature: line.signature, fingerprints: HERO_FINGERPRINTS, stored: false, reason: 'write-failed' }));
+  assert.equal(lines.some((chunk) => chunk.includes('boom')), false);
+  assert.deepEqual(recorded.capsules, []);
+});
+
+test('TM12 the recorded RawCapture holds the fields of rule 7.3', async (t) => {
+  captureBtmLines(t);
+  const { deps, recorded } = fakeDeps('stored');
+  await runWith(deps, throwsNoSuchId, appEvent('POST /api/app/signin', TEST_USER_BODY, { 'user-agent': 'test' }));
+  assert.equal(recorded.raws.length, 1);
+  const raw = recorded.raws[0];
+  if (raw === undefined) assert.fail('fakeCapsule was not called');
+  assert.match(raw.signature, /^NO_SUCH_ID @ /);
+  // signature and site are compared with themselves: never assert the site of a thrown error (A-T10).
+  assert.deepEqual(raw, {
+    v: 1,
+    raw: true,
+    ref: HERO_TRACE_ID,
+    traceId: HERO_TRACE_ID,
+    spanId: '00f067aa0ba902b7',
+    app: 'darwaza',
+    status: 'saved',
+    trigger: { kind: 'capture-code', code: 'NO_SUCH_ID' },
+    createdAt: '2026-12-17T14:30:00.000Z',
+    expiresAt: 1798122600,
+    hiddenAfter: null,
+    gitSha: process.env.GIT_SHA ?? 'unknown',
+    instant: { timeEpoch: 1797517800000, tz: process.env.TZ ?? ':UTC' },
+    request: {
+      method: 'POST',
+      routeKey: 'POST /api/app/signin',
+      rawPath: '/api/app/signin',
+      pathParameters: {},
+      headers: { 'content-type': 'application/json', traceparent: HERO_TRACEPARENT },
+      body: { email: 'Test.User@Example.com' },
+    },
+    response: { statusCode: 404, code: 'NO_SUCH_ID' },
+    signature: raw.signature,
+    site: raw.site,
+    labels: { route: 'this request', storedBy: {} },
+    dbTape: [],
+    probes: [],
+    sceneFacts: {},
+    expectation: null,
+    logs: [],
+  });
+});
+
+test('TM14 an AppError-shaped error not made by @btm/shared is a capture code: 404, x-btm-ref, one stored line', async (t) => {
+  const lines = captureBtmLines(t);
+  const { deps, recorded } = fakeDeps('stored');
+  const darwazaShaped = Object.assign(new Error('No account with this email'), { name: 'AppError', code: 'NO_SUCH_ID', status: 404 });
+  const res = await runWith(deps, () => Promise.reject(darwazaShaped), appEvent('POST /api/app/signin', TEST_USER_BODY));
+  assert.equal(res.statusCode, 404);
+  assert.equal(res.body, '{"code":"NO_SUCH_ID","message":"No account with this email"}');
+  assert.deepEqual(btmHeaderValues(res), { 'x-btm-ref': HERO_TRACE_ID });
+  const line = onlyCrashLine(lines);
+  assert.equal(line.stored, true);
+  assert.equal(line.reason, 'stored');
+  assert.match(line.signature, /^NO_SUCH_ID @ /);
+  assert.deepEqual(recorded.raws.map((raw) => raw.trigger), [{ kind: 'capture-code', code: 'NO_SUCH_ID' }]);
 });
