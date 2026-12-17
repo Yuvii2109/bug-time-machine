@@ -60,9 +60,9 @@
 
 | Who | Builds | Your plan | Branch prefix |
 |---|---|---|---|
-| **Sachin (A, Mac)** | Fake-value engine, replay, causes engine, AnalyzeFn, Bedrock wording, permalink. Owns the AWS account, runs the `btm-live` and `btm-fixed` deploys and the daily billing check | `docs/PLAN-A-engine.md` | `a/` |
+| **Sachin (A, Mac)** | Fake-value engine, replay, causes engine, AnalyzeFn, Bedrock wording, permalink. Runs the `btm-live` and `btm-fixed` deploys | `docs/PLAN-A-engine.md` | `a/` |
 | **Samarth (B, Windows)** | Browser SDK, `fingerprint()`, the web Shell around Darwaza's pre-built web app (`<App/>` from `@darwaza/web/app`), consent preview, ticket page, playground, BtmApiFn, S3 + CloudFront, CLI, Playwright | `docs/PLAN-B-frontend.md` | `b/` |
-| Yuvraj (Y, Mac) | Capture, privacy, AWS plumbing, the repo, reviews, every merge. **Offline most of Friday** (at his day job); merges in the evening or on a break | `docs/PLAN-Y-capture.md` | `y/` |
+| Yuvraj (Y, Mac) | Capture, privacy, AWS plumbing, the repo, reviews, every merge. Owns the AWS account (since Dec 17) and does the daily billing check (A-T28 moved to him). **Offline most of Friday** (at his day job); merges in the evening or on a break | `docs/PLAN-Y-capture.md` | `y/` |
 
 - `docs/CONTRACTS.md` is the single source of truth for shared names, types, routes and texts. For Darwaza's own names, Darwaza as built wins (`darwaza/docs/SEAMS.md`).
 - `AGENTS.md` holds your AI's rules (R1 to R46). Skim it once yourself; you will cite rules like "R4" to your AI. The two you will cite most: **R3** (at each checkpoint the AI stops; you run `git add`, `git commit` and `git push` yourself) and **R28** (the AI runs only read-only git, which is `git status`, `git diff`, `git log`, `git show`, `git grep`, `git ls-files` and `git submodule status`, plus the card's npm scripts and read-only text search; never a git command that writes, never a script that keeps running such as `npm run dev` (you start those in a second terminal), and never `gh`, `curl`, `npx`, `aws` or `sam`).
@@ -176,7 +176,7 @@ npm -v
 | `sam --version` | `SAM CLI, version 1.174.` followed by any patch number |
 | `finch --version` (Sachin) | shows 1.19 |
 
-AWS logins follow plan items 11 and 12: the profile `btm` only, with the region pinned, no `[default]` profile, and no `AWS_*` environment variables. Sachin, as the account owner, sends the invites. On the Dec 16 dry run, `aws sts get-caller-identity --profile btm` must show the team account. Keep that account ID out of chats and PRs.
+AWS logins follow plan items 11 and 12: the profile `btm` only, with the region pinned, no `[default]` profile, and no `AWS_*` environment variables. Yuvraj, as the account owner, sends the invites and gives each of you `TEAM_ACCOUNT_ID` privately. On the Dec 16 dry run, `aws sts get-caller-identity --profile btm` must show the team account. Keep that account ID out of chats and PRs.
 
 ## 5. Before Dec 17: Git and GitHub (by Dec 9)
 
@@ -341,7 +341,7 @@ The times below are only a guide to order and size (see the schedule note at the
 
 | Time | Sachin | Samarth |
 |---|---|---|
-| 07:45 | A-T28: daily billing check | — |
+| 07:45 | — (A-T28 billing check moved to Yuvraj) | — |
 | 08:00–08:30 | Kickoff call. The repo is ready (BOOT is done): clone it with the commands in section 3 | B-C01 (08:00–08:50): the same call and clone |
 | 08:30–08:50 | A-C01: `docs/REPO-SETUP.md` section 5 tests, on the call | B-C01: your section 5 tests, on the call |
 | 08:50–10:05 | A-T01a: `FakeTable`. First step: V21 and V22 (08:50–09:00). Tests run from 09:30; PR as soon as its checks pass, aiming for 10:05 | 08:50–10:10 B-T01a: `fingerprint()`. Tests run from 09:30 |
@@ -365,7 +365,7 @@ The times below are only a guide to order and size (see the schedule note at the
 
 | Time | Sachin | Samarth |
 |---|---|---|
-| 08:45 | A-T28: daily billing check | — |
+| 08:45 | — (A-T28 billing check moved to Yuvraj) | — |
 | 09:00–09:15 | Standup in chat; read `docs/HANDOFF-FRI.md`; A-T29 (reviews; Yuvraj merges) all day | same (B-C04); B-C05 (reviews; Yuvraj merges) all day |
 | 09:15–10:30 | A-T09a: the analyze route logic and the store | B-T09a: "Find causes" button and the causes table |
 | 10:30–11:30 | A-T09b: wire AnalyzeFn and check F1 on `btm-a` | B-T09b: verdict, control, headline, link diff, probe and limits |
@@ -386,7 +386,7 @@ If a required check (`check` or `guard`) fails on every PR on Friday, follow `do
 
 | Time | Sachin | Samarth |
 |---|---|---|
-| 08:15 | A-T28: daily billing check | — |
+| 08:15 | — (A-T28 billing check moved to Yuvraj) | — |
 | 08:30–09:00 | Standup. Yuvraj reviews Friday's merged PRs (JOB-AUDIT) | same (B-C07) |
 | 09:00–09:45 | A-T14a: MVP gaps (one fix PR per gap) | 09:00 B-T16: Bedrock wording chip (to 10:00) |
 | 09:45–11:00 | A-T14b: redeploy `btm-live` from `main` (about 10:00, when Yuvraj posts "Y-T10a merged"); the `btm-fixed` stack from Darwaza's branch `demo/fixed` (tag `demo-fixed-2026-12-17` in the Darwaza repo, made by Yuvraj on Thursday evening); the Finch take | 10:00 B-C08: the judge path on a phone; 10:30 MVP gap fixes |
@@ -410,7 +410,7 @@ If a required check (`check` or `guard`) fails on every PR on Friday, follow `do
 
 | Time | Sachin | Samarth |
 |---|---|---|
-| 08:00 | A-T28: daily billing check | — |
+| 08:00 | — (A-T28 billing check moved to Yuvraj) | — |
 | 08:15–08:30 | — | B-C11: pin #3 on `btm-live`, if it was captured |
 | 08:30–08:45 | A-T23: Sunday canary on `btm-live` | 08:30–11:30 B-C12: your video takes and voice lines |
 | 08:45–10:00 | A-T24a: the `btm-fixed` check and take 1 | B-C12 |
@@ -614,7 +614,7 @@ After the **Sat 22:00 feature freeze**, open only bug-fix PRs. After submission 
 11. Never use Yuvraj's old account.
 12. Tear down after the fast-track decisions.
 
-Sachin, as owner: check Billing → Credits and Bills every day from Dec 17 to 21. Anything above ₹0 due means stop and investigate.
+Yuvraj, as owner: check Billing → Credits and Bills every day from Dec 17 to 21. Anything above ₹0 due means stop and investigate.
 
 **Privacy:**
 - Use made-up data only: `@example.com` or `@example.org` emails and invented names, in tests, fixtures, screenshots and when you try Darwaza. Never use your own or a friend's email or phone number. The only phone number in the project is the test number `+91 98765 43210`, used only where a card or table lists it (`docs/CONTRACTS.md` section 0); never dial it, text it or show it on screen in the video.
@@ -627,7 +627,8 @@ Sachin, as owner: check Billing → Credits and Bills every day from Dec 17 to 2
 | Topic | Who |
 |---|---|
 | Contracts, shared types, the capture path, `template.yaml`, the deploy script, CI, repo access, reviews, merges, Darwaza (the read-only `darwaza/` submodule, its API and web app, and its `demo/fixed` branch) | Yuvraj (`@Yuvii2109`). Offline most of Friday (day job; he merges in the evening or on a break): use `docs/HANDOFF-FRI.md` and decide together |
-| AWS account, logins, billing, Bedrock access, `btm-live` and `btm-fixed` | Sachin (`@Sachin78278`) |
+| AWS account, logins, billing, Bedrock access | Yuvraj (`@Yuvii2109`) |
+| `btm-live` and `btm-fixed` deploys | Sachin (`@Sachin78278`) |
 | Fake values, replay, causes engine, AnalyzeFn | Sachin |
 | Windows, the web Shell and BTM's pages (consent preview, ticket page, playground), BtmApiFn, CloudFront, CLI | Samarth (`@Samarth-254`) |
 | A payment prompt, a bill above ₹0, the wrong AWS account, a leaked secret | **Stop. Phone Sachin and Yuvraj at once, even on Friday** |
