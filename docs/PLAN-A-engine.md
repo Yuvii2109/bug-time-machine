@@ -1,7 +1,7 @@
 # Engine implementation plan
 > For the AI assistant: read AGENTS.md first, then docs/CONTRACTS.md section 0 and only the sections the task's prompt names. Do one task at a time. Write the tests from the task's table first, run them and see them fail, then implement, then run the Done-when commands and paste their output into the PR description.
 
-**Owner and machine:** Sachin (A, Mac). Branch prefix `a/`. Own dev stack `btm-a`. Sachin also deploys `btm-live` and `btm-fixed` (AGENTS R32) and owns the AWS account (daily billing check, START-HERE section 12). Teammates: Yuvraj (Y, Mac, `@yuvraj-gh`), offline all of Friday; Samarth (B, Windows, `@samarth-gh`). Sachin is `@sachin-gh`.
+**Owner and machine:** Sachin (A, Mac). Branch prefix `a/`. Own dev stack `btm-a`. Sachin also deploys `btm-live` and `btm-fixed` (AGENTS R32) and owns the AWS account (daily billing check, START-HERE section 12). Teammates: Yuvraj (Y, Mac, `@Yuvii2109`), offline all of Friday; Samarth (B, Windows, `@Samarth-254`). Sachin is `@Sachin78278`.
 
 **Goal:** Turn one failed request into a capsule of stand-ins, replay it in memory with the same result every time, and explain the cause with counted replays ("64/64"), served by AnalyzeFn on the live URL.
 

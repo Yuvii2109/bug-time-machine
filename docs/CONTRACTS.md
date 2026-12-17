@@ -38,7 +38,7 @@ Any other PR that changes an exported name, a type in section 3, a route, a head
 
 ### 1.1 Owners
 
-- **Y** = Yuvraj (Mac), GitHub `@yuvraj-gh`. **A** = Sachin (A, Mac), GitHub `@sachin-gh`. **B** = Samarth (B, Windows), GitHub `@samarth-gh`. The three `@…-gh` names are placeholders; commit 2 of `docs/REPO-SETUP.md` (section 3.3) replaces them with the real logins. Task IDs keep the letters (`A-Txx` is Sachin's, `B-Txx` is Samarth's) and branch prefixes stay `a/`, `b/`, `y/`.
+- **Y** = Yuvraj (Mac), GitHub `@Yuvii2109`. **A** = Sachin (A, Mac), GitHub `@Sachin78278`. **B** = Samarth (B, Windows), GitHub `@Samarth-254`. The three `@…-gh` names are placeholders; commit 2 of `docs/REPO-SETUP.md` (section 3.3) replaces them with the real logins. Task IDs keep the letters (`A-Txx` is Sachin's, `B-Txx` is Samarth's) and branch prefixes stay `a/`, `b/`, `y/`.
 - "Owner" means: the person who writes the file and reviews any change to it. CODEOWNERS mirrors this table for visibility only (no required code-owner reviews; see `docs/REPO-SETUP.md`).
 - A file listed with two owners has one owner per part, as described in its row.
 - **Cross-owner edits** (one person editing another's file at a planned time) are listed in 1.4. Any other cross-owner edit needs the owner's OK in the PR.

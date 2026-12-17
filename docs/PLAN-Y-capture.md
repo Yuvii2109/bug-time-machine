@@ -2,8 +2,8 @@
 
 > For the AI assistant: read AGENTS.md first, then docs/CONTRACTS.md section 0 and the sections your card's prompt names. Do one task at a time. Write the tests from the task's table first, run them and see them fail, then implement, then run the Done-when commands and paste their output into the PR description.
 
-- **Owner and machine:** Yuvraj (Y), Mac (macOS 27.2.1, arm64), Claude Code. GitHub `@yuvraj-gh` (placeholder until commit 2 of `docs/REPO-SETUP.md` 3.3). Branch prefix `y/`. Own stack `btm-yuvraj`. **Offline all of Friday Dec 18** (at work).
-- **Teammates:** Sachin (A, Mac), engine, `@sachin-gh`; Samarth (B, Windows), front end, `@samarth-gh`. Below they are just Sachin and Samarth. Their task IDs stay `A-Txx` and `B-Txx`.
+- **Owner and machine:** Yuvraj (Y), Mac (macOS 27.2.1, arm64), Claude Code. GitHub `@Yuvii2109` (placeholder until commit 2 of `docs/REPO-SETUP.md` 3.3). Branch prefix `y/`. Own stack `btm-yuvraj`. **Offline all of Friday Dec 18** (at work).
+- **Teammates:** Sachin (A, Mac), engine, `@Sachin78278`; Samarth (B, Windows), front end, `@Samarth-254`. Below they are just Sachin and Samarth. Their task IDs stay `A-Txx` and `B-Txx`.
 - **Goal:** when a Darwaza request fails, store one capsule that holds stand-ins only and hand the browser its ref, on AWS plumbing that cannot cost money or leak a raw value.
 - **What you own:**
   - the repo bootstrap, CI, CODEOWNERS and the rulesets (`docs/REPO-SETUP.md`);
@@ -194,7 +194,7 @@ gh api "repos/$ORG/$REPO/rules/branches/main" --jq '.[].type' | sort -u
 - [ ] Right after the 3.2 date check prints 08:00 IST or later (never before), start the commit-3 draft in a second terminal, in parallel with 3.2 to 3.4. Set the REPO-SETUP 3.1 variables there too. Then make a copy of REPO-SETUP with the real logins filled in (the same sed as commit 2) and go to the draft folder. The `grep` must print `0`:
   ```sh
   mkdir -p ~/btm-governance/draft && cd ~/btm-governance/draft
-  sed -e "s/yuvraj-gh/$Y_GH/g" -e "s/sachin-gh/$SACHIN_GH/g" -e "s/samarth-gh/$SAMARTH_GH/g" ~/Downloads/winter_hack/handoff/docs/REPO-SETUP.md > ~/btm-governance/REPO-SETUP-logins.md
+  sed -e "s/Yuvii2109/$Y_GH/g" -e "s/Sachin78278/$SACHIN_GH/g" -e "s/Samarth-254/$SAMARTH_GH/g" ~/Downloads/winter_hack/handoff/docs/REPO-SETUP.md > ~/btm-governance/REPO-SETUP-logins.md
   grep -cE '(yuvraj|sachin|samarth)-gh' ~/btm-governance/REPO-SETUP-logins.md
   ```
   Start Claude Code there and paste the prompt below with the three logins filled in. It drafts the commit-3 files while you go on in the first terminal. Look at terminal 2 after commit 1, after commit 2 and after 3.4, and approve its reads of `~/btm-governance/REPO-SETUP-logins.md` and its file writes (Before you start); it drafts nothing while a prompt waits.

@@ -10,7 +10,7 @@ Source of truth above this file: `plan.md`. Interfaces and folder owners: `docs/
 
 - **Who runs what.** Yuvraj runs every admin command; he is the only org owner. Sachin (A, Mac) and Samarth (B, Windows) do sections 2.1 and 2.3 and their own rows of the section 5 tests.
 - **AI assistants never run any command in this file.** Every command here is typed by a human. Copilot, Antigravity and Claude Code may read sections 6 and 7 to follow the PR rules. This includes Yuvraj's own Claude Code: he types every admin command himself, in a separate terminal, never through Claude Code and never in its auto mode. His Claude Code settings deny `gh api`, `gh ruleset`, `gh pr merge`, `gh pr review` and `git push` (section 3.9b), so a prompt cannot make it run them.
-- **Placeholders.** `@yuvraj-gh`, `@sachin-gh` and `@samarth-gh` stand for GitHub logins. Commit 2 of the runbook (section 3.3) replaces them with the real logins in every doc, before any PR exists. Shell commands use variables that are set once (section 3.1): `$ORG`, `$REPO`, `$TEAM`, `$Y_GH`, `$SACHIN_GH`, `$SAMARTH_GH`, and later `$RID_MAIN`, `$RID_BRANCHES`, `$RID_TAGS`.
+- **Placeholders.** `@Yuvii2109`, `@Sachin78278` and `@Samarth-254` stand for GitHub logins. Commit 2 of the runbook (section 3.3) replaces them with the real logins in every doc, before any PR exists. Shell commands use variables that are set once (section 3.1): `$ORG`, `$REPO`, `$TEAM`, `$Y_GH`, `$SACHIN_GH`, `$SAMARTH_GH`, and later `$RID_MAIN`, `$RID_BRANCHES`, `$RID_TAGS`.
 - **Shells.** Commands are written for zsh on a Mac. Git and gh commands work the same in PowerShell on Windows. Only variable setting differs: PowerShell uses `$ORG = "<org-login>"` instead of `export ORG=<org-login>`. Double-quoted strings such as `"orgs/$ORG/teams/$TEAM"` work in both shells. In zsh, comments must be on, or each `# expect:` note after a command is passed to that command as arguments: Yuvraj and Sachin add `setopt interactivecomments` to `~/.zshrc` before Dec 17 and open a new terminal (check: `echo ok # x` prints `ok`). PowerShell already treats `#` as a comment.
 - **How sure we are.** GitHub behaviour in this file comes from the team's research on GitHub's own docs (sources at the end). **UNVERIFIED** marks a claim that has not been checked; each one has a check step next to it, and a fallback if the check fails.
 
@@ -231,11 +231,11 @@ git push -u origin main
 gh api "repos/$ORG/$REPO" --jq .default_branch   # expect: main
 ```
 
-**Commit 2.** It swaps the login placeholders for real logins. It must land before any PR: the PR template and CODEOWNERS must name real people, and a placeholder such as `@sachin-gh` in a PR body would notify a stranger who owns that login.
+**Commit 2.** It swaps the login placeholders for real logins. It must land before any PR: the PR template and CODEOWNERS must name real people, and a placeholder such as `@Sachin78278` in a PR body would notify a stranger who owns that login.
 The patterns have no `@`, so they replace each placeholder in both forms, with and without the leading `@`.
 ```sh
 grep -rlE '(yuvraj|sachin|samarth)-gh' --exclude-dir=.git . \
-  | xargs sed -i '' -e "s/yuvraj-gh/$Y_GH/g" -e "s/sachin-gh/$SACHIN_GH/g" -e "s/samarth-gh/$SAMARTH_GH/g"
+  | xargs sed -i '' -e "s/Yuvii2109/$Y_GH/g" -e "s/Sachin78278/$SACHIN_GH/g" -e "s/Samarth-254/$SAMARTH_GH/g"
 grep -rnE '(yuvraj|sachin|samarth)-gh' --exclude-dir=.git .     # expect: no output
 git diff --stat                                  # expect: only placeholder lines changed
 git diff --name-only | xargs git add
@@ -624,76 +624,76 @@ Rules that shape it:
 # The last matching line wins, so broad lines come first and governance lines come last.
 
 # Default owner for anything not listed below (root config files, new folders)
-*                                              @yuvraj-gh
+*                                              @Yuvii2109
 
 # Shared README: each person edits only their own sections
-/README.md                                     @yuvraj-gh @sachin-gh @samarth-gh
+/README.md                                     @Yuvii2109 @Sachin78278 @Samarth-254
 
 # docs/
-/docs/                                         @yuvraj-gh
-/docs/bug-provenance.md                        @samarth-gh
-/docs/architecture.drawio                      @samarth-gh
-/docs/architecture.png                         @samarth-gh
+/docs/                                         @Yuvii2109
+/docs/bug-provenance.md                        @Samarth-254
+/docs/architecture.drawio                      @Samarth-254
+/docs/architecture.png                         @Samarth-254
 
 # packages/shared: Yuvraj, with Samarth's and Sachin's files
-/packages/shared/                              @yuvraj-gh
-/packages/shared/src/fingerprint.ts            @samarth-gh
-/packages/shared/src/describe.ts               @samarth-gh
-/packages/shared/src/ticket.ts                 @samarth-gh
-/packages/shared/test/fingerprint.test.ts      @samarth-gh
-/packages/shared/test/describe.test.ts         @samarth-gh
-/packages/shared/test/ticket.test.ts           @samarth-gh
-/packages/shared/src/site.ts                   @sachin-gh
-/packages/shared/src/permalink.ts              @sachin-gh
-/packages/shared/test/site.test.ts             @sachin-gh
-/packages/shared/test/permalink.test.ts        @sachin-gh
+/packages/shared/                              @Yuvii2109
+/packages/shared/src/fingerprint.ts            @Samarth-254
+/packages/shared/src/describe.ts               @Samarth-254
+/packages/shared/src/ticket.ts                 @Samarth-254
+/packages/shared/test/fingerprint.test.ts      @Samarth-254
+/packages/shared/test/describe.test.ts         @Samarth-254
+/packages/shared/test/ticket.test.ts           @Samarth-254
+/packages/shared/src/site.ts                   @Sachin78278
+/packages/shared/src/permalink.ts              @Sachin78278
+/packages/shared/test/site.test.ts             @Sachin78278
+/packages/shared/test/permalink.test.ts        @Sachin78278
 
 # Libraries
-/packages/node/                                @yuvraj-gh
-/packages/replay/                              @sachin-gh
-/packages/causes/                              @sachin-gh
-/packages/browser/                             @samarth-gh
+/packages/node/                                @Yuvii2109
+/packages/replay/                              @Sachin78278
+/packages/causes/                              @Sachin78278
+/packages/browser/                             @Samarth-254
 
 # Demo app API: Yuvraj, with Sachin's bug #2 and #3 files
-/apps/darwaza-api/                             @yuvraj-gh
-/apps/darwaza-api/src/dues/pay.ts              @sachin-gh
-/apps/darwaza-api/src/guests/preapprove.ts     @sachin-gh
-/apps/darwaza-api/src/expectations.ts          @sachin-gh
-/apps/darwaza-api/test/pay.test.ts             @sachin-gh
-/apps/darwaza-api/test/preapprove.test.ts      @sachin-gh
-/apps/darwaza-api/test/expectations.test.ts    @sachin-gh
+/apps/darwaza-api/                             @Yuvii2109
+/apps/darwaza-api/src/dues/pay.ts              @Sachin78278
+/apps/darwaza-api/src/guests/preapprove.ts     @Sachin78278
+/apps/darwaza-api/src/expectations.ts          @Sachin78278
+/apps/darwaza-api/test/pay.test.ts             @Sachin78278
+/apps/darwaza-api/test/preapprove.test.ts      @Sachin78278
+/apps/darwaza-api/test/expectations.test.ts    @Sachin78278
 
 # Web app, BTM API, analysis, CLI
-/apps/web/                                     @samarth-gh
-/services/btm-api/                             @samarth-gh
-/services/btm-api/src/routes/reports.ts        @yuvraj-gh @samarth-gh
-/services/analyze/                             @sachin-gh
-/tools/cli/                                    @samarth-gh
+/apps/web/                                     @Samarth-254
+/services/btm-api/                             @Samarth-254
+/services/btm-api/src/routes/reports.ts        @Yuvii2109 @Samarth-254
+/services/analyze/                             @Sachin78278
+/tools/cli/                                    @Samarth-254
 
 # Scripts: Yuvraj; Samarth's two scripts list both of them
-/scripts/                                      @yuvraj-gh
-/scripts/deploy-web.ts                         @samarth-gh @yuvraj-gh
-/scripts/pin-playground.ts                     @samarth-gh @yuvraj-gh
+/scripts/                                      @Yuvii2109
+/scripts/deploy-web.ts                         @Samarth-254 @Yuvii2109
+/scripts/pin-playground.ts                     @Samarth-254 @Yuvii2109
 
 # Fixtures and replay events
-/fixtures/                                     @yuvraj-gh
-/events/                                       @yuvraj-gh
+/fixtures/                                     @Yuvii2109
+/events/                                       @Yuvii2109
 
 # Governance and infrastructure: Yuvraj. Kept last so no line above overrides them.
-/template.yaml                                 @yuvraj-gh
-/samconfig.toml                                @yuvraj-gh
-/package.json                                  @yuvraj-gh
-/package-lock.json                             @yuvraj-gh
-/AGENTS.md                                     @yuvraj-gh
-/GEMINI.md                                     @yuvraj-gh
-/.agents/                                      @yuvraj-gh
-/.agent/                                       @yuvraj-gh
-/.github/                                      @yuvraj-gh
-/.github/CODEOWNERS                            @yuvraj-gh
-/docs/CONTRACTS.md                             @yuvraj-gh
-/docs/REPO-SETUP.md                            @yuvraj-gh
-/packages/shared/src/types.ts                  @yuvraj-gh
-/packages/shared/src/constants.ts              @yuvraj-gh
+/template.yaml                                 @Yuvii2109
+/samconfig.toml                                @Yuvii2109
+/package.json                                  @Yuvii2109
+/package-lock.json                             @Yuvii2109
+/AGENTS.md                                     @Yuvii2109
+/GEMINI.md                                     @Yuvii2109
+/.agents/                                      @Yuvii2109
+/.agent/                                       @Yuvii2109
+/.github/                                      @Yuvii2109
+/.github/CODEOWNERS                            @Yuvii2109
+/docs/CONTRACTS.md                             @Yuvii2109
+/docs/REPO-SETUP.md                            @Yuvii2109
+/packages/shared/src/types.ts                  @Yuvii2109
+/packages/shared/src/constants.ts              @Yuvii2109
 ```
 
 Notes:

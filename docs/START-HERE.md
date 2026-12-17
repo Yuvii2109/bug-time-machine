@@ -589,10 +589,10 @@ Sachin, as owner: check Billing → Credits and Bills every day from Dec 17 to 2
 
 | Topic | Who |
 |---|---|
-| Contracts, shared types, the capture path, `template.yaml`, the deploy script, CI, repo access, reviews | Yuvraj (`@yuvraj-gh`). Offline on Friday: use `docs/HANDOFF-FRI.md` and decide together |
-| AWS account, logins, billing, Bedrock access, `btm-live` and `btm-fixed` | Sachin (`@sachin-gh`) |
+| Contracts, shared types, the capture path, `template.yaml`, the deploy script, CI, repo access, reviews | Yuvraj (`@Yuvii2109`). Offline on Friday: use `docs/HANDOFF-FRI.md` and decide together |
+| AWS account, logins, billing, Bedrock access, `btm-live` and `btm-fixed` | Sachin (`@Sachin78278`) |
 | Fake values, replay, causes engine, AnalyzeFn | Sachin |
-| Windows, Darwaza UI, ticket page, BtmApiFn, CloudFront, CLI | Samarth (`@samarth-gh`) |
+| Windows, Darwaza UI, ticket page, BtmApiFn, CloudFront, CLI | Samarth (`@Samarth-254`) |
 | A payment prompt, a bill above ₹0, the wrong AWS account, a leaked secret | **Stop. Phone Sachin and Yuvraj at once, even on Friday** |
 | On Friday, a required check (`check` or `guard`) fails on every PR for 30 minutes | Nobody edits `.github/` or other protected files to "fix" it. Keep committing and pushing on your branches; merges wait. **Sachin phones Yuvraj** (`docs/REPO-SETUP.md` 8.1 step 6). Nobody gets owner or admin rights |
 | Hackathon rules | Yuvraj (he asks the organisers at contact@wemakedevs.org) |
