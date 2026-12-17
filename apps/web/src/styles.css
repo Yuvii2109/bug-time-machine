@@ -1,0 +1,29 @@
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+button,
+input {
+  min-height: 44px;
+}
+
+.error {
+  color: #8b0000;
+}
+
+.banner {
+  background: #fff8c5;
+}
+
+td,
+th {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid #ccc;
+}
