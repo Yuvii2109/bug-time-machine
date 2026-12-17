@@ -2,3 +2,13 @@ export { ReplayUnknownKeyError, ReplayUnsupportedError } from './errors.ts';
 export { canonical, splitPrefix } from './fake/canonical.ts';
 export { FakeTable, keyOf, familyOf, keyLabel } from './fake-table.ts';
 export type { FakeTableSeed, PutCondition } from './fake-table.ts';
+export {
+  activeFakeTable,
+  attachReplay,
+  replayMiddleware,
+  withFakeTable,
+} from './replay-middleware.ts';
+export type { MiddlewareArgs, MiddlewareNext } from './replay-middleware.ts';
+export { eventFromCapsule, replayBlockOf } from './event.ts';
+export { formatReplayLine, runReplay } from './run-replay.ts';
+export type { RunReplayOptions } from './run-replay.ts';
