@@ -5,7 +5,7 @@
 >
 > **Merging (REPO-SETUP 6.7):** only Yuvraj can merge a PR into `main`. Wherever this file says that you merge a PR, Yuvraj merges it. You still open the PR, ask for the approval and post the link.
 
-**Owner and machine:** Sachin (A, Mac). Branch prefix `a/`. Own dev stack `btm-a`. Sachin also deploys `btm-live` and `btm-fixed` (AGENTS R32) and owns the AWS account (daily billing check, START-HERE section 12). Teammates: Yuvraj (Y, Mac, `@Yuvii2109`), at his day job on Friday and offline most of that day (he merges PRs in the evening or on a break); Samarth (B, Windows, `@Samarth-254`). Sachin is `@Sachin78278`.
+**Owner and machine:** Sachin (A, Mac). Branch prefix `a/`. Own dev stack `btm-a`. Sachin also deploys `btm-live` and `btm-fixed` (AGENTS R32). **Since Dec 17 Yuvraj owns the AWS account**: he sends the AWS invites and `TEAM_ACCOUNT_ID`, and does A-T28 (the daily billing check). Wherever a card below says "account owner" or has you read the Billing console (A-T25b step 4, A-T29), Yuvraj does that part and sends you the numbers privately. Teammates: Yuvraj (Y, Mac, `@Yuvii2109`), at his day job on Friday and offline most of that day (he merges PRs in the evening or on a break); Samarth (B, Windows, `@Samarth-254`). Sachin is `@Sachin78278`.
 
 **Goal:** Turn one failed request into a capsule of stand-ins, replay it in memory with the same result every time, and explain the cause with counted replays ("64/64"), served by AnalyzeFn on the live URL.
 
@@ -5142,7 +5142,9 @@ Never run deploy or grep; I run the TD checks (R31).
 
 ### A-T28: Daily billing check (Thu 07:45, Fri 08:45, Sat 08:15, Sun 08:00, Mon morning · 15 min each · no PR)
 
-**Why:** you own the AWS account. Zero-rupee rule 10: "The owner checks billing daily during the event and weekly after it. Anything above ₹0: stop."
+**Moved to Yuvraj on Dec 17 (he owns the AWS account); Sachin skips this card.**
+
+**Why:** the owner holds the Billing console. Zero-rupee rule 10: "The owner checks billing daily during the event and weekly after it. Anything above ₹0: stop."
 
 **Before you start:** pre-event items 8 to 13 done (Free plan, MFA, budgets, anomaly detection, alert emails, calendar reminders).
 
