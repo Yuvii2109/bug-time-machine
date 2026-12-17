@@ -228,6 +228,50 @@ test('TM9 a throw from fakeCapsule gives x-btm-status not-stored and a write-fai
   assert.deepEqual(recorded.capsules, []);
 });
 
+test('TM11 with BTM_REPLAY_ALLOWED=true a __btm event replays in process and writes one BTM_REPLAY line, no capture', async (t) => {
+  const saved = process.env.BTM_REPLAY_ALLOWED;
+  process.env.BTM_REPLAY_ALLOWED = 'true';
+  try {
+    const lines = captureBtmLines(t);
+    const { deps, recorded } = fakeDeps('stored');
+    const event: HttpApiEvent = { ...appEvent('POST /api/app/signin', '{"email":"a@example.com"}'), __btm: structuredClone(REPLAY_BLOCK) };
+    const res = await runWith(deps, () => Promise.resolve({ statusCode: 502, body: '{}' }), event);
+    assert.equal(res.statusCode, 502);
+    assert.deepEqual(lines, ['{"tag":"BTM_REPLAY","result":"reproduced","line":"Reproduced: same signature (HTTP_502 @ unknown)"}\n']);
+    assert.deepEqual(recorded.capsules, []);
+    assert.deepEqual(recorded.raws, []);
+  } finally {
+    if (saved === undefined) delete process.env.BTM_REPLAY_ALLOWED;
+    else process.env.BTM_REPLAY_ALLOWED = saved;
+  }
+});
+
+test('TM11b when the replay fails after the app returned, step 9 returns the app result and one BTM_ERROR line', async (t) => {
+  const saved = process.env.BTM_REPLAY_ALLOWED;
+  process.env.BTM_REPLAY_ALLOWED = 'true';
+  try {
+    const lines = captureBtmLines(t);
+    const { deps, recorded } = fakeDeps('stored');
+    const options: WithTimeMachineOptions = {
+      ...OPTS,
+      expectations: { 'POST /api/app/signin': { id: 'test-rule', text: 'Test rule', holds: () => { throw new TypeError('secret-marker'); } } },
+    };
+    const event: HttpApiEvent = { ...appEvent('POST /api/app/signin', '{"email":"a@example.com"}'), __btm: structuredClone(REPLAY_BLOCK) };
+    const res = await createWithTimeMachine(deps)(() => Promise.resolve(jsonResult(200, { ok: true })), options)(event, LAMBDA_CONTEXT);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body, '{"ok":true}');
+    assert.equal(lines.length, 1);
+    const line = JSON.parse(lines[0] ?? '') as { tag: string; fn: string; signature: string };
+    assert.deepEqual({ tag: line.tag, fn: line.fn }, { tag: 'BTM_ERROR', fn: 'AppFn' });
+    assert.equal(line.signature.startsWith('TypeError @ '), true);
+    assert.equal(lines[0]?.includes('secret-marker'), false);
+    assert.deepEqual(recorded.capsules, []);
+  } finally {
+    if (saved === undefined) delete process.env.BTM_REPLAY_ALLOWED;
+    else process.env.BTM_REPLAY_ALLOWED = saved;
+  }
+});
+
 test('TM12 the recorded RawCapture holds the fields of rule 7.3', async (t) => {
   captureBtmLines(t);
   const { deps, recorded } = fakeDeps('stored');
