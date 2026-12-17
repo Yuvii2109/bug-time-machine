@@ -553,7 +553,7 @@ After 2 failed attempts at one error, stop (R43, R44).
    - `Transform: AWS::Serverless-2016-10-31`. Parameters `GitSha`, `Mode`, `WithCdn`, `BedrockModelId`, `AlarmEmail1`, `AlarmEmail2`, `AlarmEmail3` exactly as 7.1. Conditions `IsLive` and `UseCdn` as 7.1.
    - `Mappings` → `Throttles` → keys `event`, `judging`, `paused` → for each route `<Name>Rate` and `<Name>Burst`, with `<Name>` one of `Signup`, `Signin`, `Me`, `GuestPass`, `DuesPay`, `Preapprove`, `Episodes`, `TicketGet`, `TicketDelete`, `Analyze`, `Playground`, `Reports` (**Internal choice (Yuvraj's; not in CONTRACTS)**: your own names, not a missing contract item; use them as written and name them in the PR description), values from the 5.2 table.
    - `Globals.Function`: `Runtime: nodejs24.x`, `Architectures: [arm64]`, `MemorySize: 512`, environment `NODE_OPTIONS: --enable-source-maps` and `GIT_SHA: !Ref GitSha`.
-   - Three functions, each with `CodeUri: ./` (the repo root, so workspace packages resolve), `Metadata.BuildMethod: esbuild` and `BuildProperties` `Format: esm`, `OutExtension: [".js=.mjs"]`, `Minify: false`, `Sourcemap: true`, `Target: es2022`, `MainFields: module,main` (one string, not a YAML list; CONTRACTS 2.6), `EntryPoints` the file of 2.6, no `External`; `Handler: handler.handler`. AppFn differs from the other two: `EntryPoints: [darwaza/apps/darwaza-api/src/lambda.ts]` (Darwaza's own `handler`, `@darwaza/api/lambda`, D4) and `Handler: lambda.handler` (esbuild names the output after the entry file: `lambda.mjs`). BtmApiFn and AnalyzeFn keep their 2.6 entry files and `Handler: handler.handler`. AppFn keeps every 7.2 environment variable and every 6.1 IAM statement (Darwaza reads only `APP_TABLE` and calls only GetItem and PutItem). Y-T05a later sets AppFn to `EntryPoints: [apps/darwaza-btm/src/handler.ts]` and `Handler: handler.handler`. All functions: `LoggingConfig: { LogFormat: JSON, LogGroup: !Ref <Fn>LogGroup }`; timeouts 10, 10, 8 s; the environment of 7.2 (`AWS_ENDPOINT_URL_DYNAMODB` in AppFn's environment is a CONTRACTS 7.2 template value, not a shell or code variable; writing it in `template.yaml` is not a conflict with AGENTS R36); the IAM statements of 6.1 as inline `Policies` statements on table ARNs (`!GetAtt AppTable.Arn`, `!GetAtt BtmTable.Arn`); AnalyzeFn's Bedrock statement on `!Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}` and `arn:aws:bedrock:*::foundation-model/amazon.nova-*`.
+   - Three functions, each with `CodeUri` a folder that has no `package.json` (CONTRACTS 2.6: AppFn `apps`, BtmApiFn `services/btm-api/src`, AnalyzeFn `services/analyze/src`; SAM then skips its own npm step, which would delete the root dev dependencies), `Metadata.BuildMethod: esbuild` and `BuildProperties` `Format: esm`, `OutExtension: [".js=.mjs"]`, `Minify: false`, `Sourcemap: true`, `Target: es2022`, `MainFields: module,main` (one string, not a YAML list; CONTRACTS 2.6), `EntryPoints` the file of 2.6 relative to `CodeUri` (`[handler.ts]`), no `External`; `Handler: handler.handler`. AppFn differs from the other two: `CodeUri: apps`, `EntryPoints: [../darwaza/apps/darwaza-api/src/lambda.ts]` (Darwaza's own `handler`, `@darwaza/api/lambda`, D4) and `Handler: lambda.handler` (esbuild names the output after the entry file: `lambda.mjs`). BtmApiFn and AnalyzeFn keep their 2.6 entry files and `Handler: handler.handler`. AppFn keeps every 7.2 environment variable and every 6.1 IAM statement (Darwaza reads only `APP_TABLE` and calls only GetItem and PutItem). Y-T05a later sets AppFn to `CodeUri: apps/darwaza-btm/src`, `EntryPoints: [handler.ts]` and `Handler: handler.handler`. All functions: `LoggingConfig: { LogFormat: JSON, LogGroup: !Ref <Fn>LogGroup }`; timeouts 10, 10, 8 s; the environment of 7.2 (`AWS_ENDPOINT_URL_DYNAMODB` in AppFn's environment is a CONTRACTS 7.2 template value, not a shell or code variable; writing it in `template.yaml` is not a conflict with AGENTS R36); the IAM statements of 6.1 as inline `Policies` statements on table ARNs (`!GetAtt AppTable.Arn`, `!GetAtt BtmTable.Arn`); AnalyzeFn's Bedrock statement on `!Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}` and `arn:aws:bedrock:*::foundation-model/amazon.nova-*`.
    - `HttpApi` (`AWS::Serverless::HttpApi`): no CORS, no auth, no `$default` route, detailed metrics off, no access logs; `RouteSettings` with one entry per route key of 5.2 (`ThrottlingRateLimit` and `ThrottlingBurstLimit` from `!FindInMap [Throttles, !Ref Mode, <Name>Rate]` and `...Burst`).
    - Routes as `HttpApi` events with `ApiId: !Ref HttpApi`: AppFn gets routes 1 to 6, BtmApiFn gets 7, 8, 9, 11, 12, AnalyzeFn gets 10 (5.2).
    - `AppTable` and `BtmTable` exactly as 6.1, `TableName: !Sub ${AWS::StackName}-app` and `-btm`.
@@ -670,7 +670,7 @@ darwaza/ is a read-only git submodule (Darwaza, commit 619c1d8, tag pre-event-20
 The code builds on scripts/guard.ts and
 packages/shared/src/errors.ts and http.ts (Y-T01b).
 Touch only the files in the card's list. Write template.yaml from the card's settings list and CONTRACTS only.
-AppFn has no placeholder handler: in template.yaml its EntryPoints is darwaza/apps/darwaza-api/src/lambda.ts and its Handler is lambda.handler. scripts/deploy.ts passes GitSha from git -C darwaza rev-parse HEAD and still prints Deployed <stack> at <git rev-parse HEAD>.
+AppFn has no placeholder handler: in template.yaml its CodeUri is apps, its EntryPoints is ../darwaza/apps/darwaza-api/src/lambda.ts and its Handler is lambda.handler. Every CodeUri is a folder with no package.json (CONTRACTS 2.6). scripts/deploy.ts passes GitSha from git -C darwaza rev-parse HEAD and still prints Deployed <stack> at <git rev-parse HEAD>.
 scripts/deploy.ts uses scripts/guard.ts and prints exactly the card's messages. Use execFileSync with argument
 arrays; never a shell string (R40). Never print account ids or .env.local values (R37).
 Import AppError and appErrorResult from @btm/shared; never declare them or any shared type yourself (R13).
@@ -1058,7 +1058,7 @@ Shrunk: Darwaza was built before the event (`darwaza/` submodule), so this card 
 
 **Files (touch only these).**
 - `apps/darwaza-btm/src/btm-options.ts`, `apps/darwaza-btm/src/handler.ts`, `apps/darwaza-btm/test/options.test.ts`, `apps/darwaza-btm/test/handler.test.ts`, `apps/darwaza-btm/test/fixtures/fake-dynamo.ts` (a copy of `packages/node/test/fixtures/fake-dynamo.ts`, unchanged; a package may not import another package's test files).
-- `template.yaml`, AppFn only, two values. AppFn's `Metadata.BuildProperties.EntryPoints` holds the single item `apps/darwaza-btm/src/handler.ts`, and AppFn's `Handler` is `handler.handler`. (Y-T02 pointed AppFn at Darwaza's own handler: `EntryPoints: [darwaza/apps/darwaza-api/src/lambda.ts]`, `Handler: lambda.handler`.) If AppFn already has exactly the two new values, leave `template.yaml` alone and skip COMMIT 3.
+- `template.yaml`, AppFn only, three values. AppFn's `CodeUri` is `apps/darwaza-btm/src`, its `Metadata.BuildProperties.EntryPoints` holds the single item `handler.ts`, and its `Handler` is `handler.handler` (CONTRACTS 2.6: a `CodeUri` never holds a `package.json`). (Y-T02 pointed AppFn at Darwaza's own handler: `CodeUri: apps`, `EntryPoints: [../darwaza/apps/darwaza-api/src/lambda.ts]`, `Handler: lambda.handler`.) If AppFn already has exactly the three new values, leave `template.yaml` alone and skip COMMIT 3.
 - Nothing under `darwaza/`. No `apps/darwaza-api` or `apps/darwaza-web` folder at the BTM root.
 
 **Interfaces.**
@@ -1119,7 +1119,7 @@ Reply "committed" when done.
 ```text
 CHECKPOINT 3 of Y-T05a: AppFn points at apps/darwaza-btm
 Changed:
-- template.yaml: AppFn EntryPoints apps/darwaza-btm/src/handler.ts and Handler handler.handler (was Darwaza's own handler)
+- template.yaml: AppFn CodeUri apps/darwaza-btm/src, EntryPoints handler.ts and Handler handler.handler (was Darwaza's own handler)
 Checked: npm run typecheck -> exit 0, no error TS; npm run lint -> exit 0; npm run check -> exit 0
 Please run:
   git add template.yaml
@@ -1166,7 +1166,7 @@ darwaza/ is a read-only submodule: never create, edit or delete anything under i
 Touch only apps/darwaza-btm/src/btm-options.ts, apps/darwaza-btm/src/handler.ts,
 apps/darwaza-btm/test/options.test.ts, apps/darwaza-btm/test/handler.test.ts,
 apps/darwaza-btm/test/fixtures/fake-dynamo.ts (an unchanged copy of packages/node/test/fixtures/fake-dynamo.ts)
-and, in COMMIT 3, AppFn's EntryPoints and Handler in template.yaml.
+and, in COMMIT 3, AppFn's CodeUri, EntryPoints and Handler in template.yaml.
 handler.ts imports app from '@darwaza/api' and ddb from '@darwaza/api/db', calls
 instrumentDynamo(ddb, btmOptions.tables) once at load, and exports exactly app, btmOptions and
 handler = withTimeMachine(app, btmOptions). Copy BO1 and WB1 exactly. options.test.ts imports
@@ -1671,7 +1671,7 @@ Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, r
    - statement `Sid: audit`: `DataIdentifier` `arn:aws:dataprotection::aws:data-identifier/EmailAddress` and `arn:aws:dataprotection::aws:data-identifier/Name`; `Operation: { Audit: { FindingsDestination: {} } }`;
    - statement `Sid: redact`: the same two identifiers; `Operation: { Deidentify: { MaskConfig: {} } }`.
 2. **`IsLive` resources** (template, as settings):
-   - `ControlFn`: `Condition: IsLive`; `CodeUri: ./`; `Handler: control.handler`; esbuild `EntryPoints: [services/control/src/control.ts]` with the same `BuildProperties` as AppFn; `Timeout: 10`; `LoggingConfig: { LogFormat: JSON, LogGroup: !Ref ControlFnLogGroup }`; no extra environment, no `Policies` (6.1).
+   - `ControlFn`: `Condition: IsLive`; `CodeUri: services/control/src` (CONTRACTS 2.6: no `package.json` in a `CodeUri`); `Handler: control.handler`; esbuild `EntryPoints: [control.ts]` with the same `BuildProperties` as AppFn; `Timeout: 10`; `LoggingConfig: { LogFormat: JSON, LogGroup: !Ref ControlFnLogGroup }`; no extra environment, no `Policies` (6.1).
    - `ControlFnLogGroup`: `Condition: IsLive`, name `/aws/lambda/<stack>-ControlFn`, `RetentionInDays: 1`, the rule 1 policy.
    - `BtmCrashMetricFilter`: `Condition: IsLive`; on `AppFnLogGroup`; `FilterPattern: '"BTM_CRASH"'`; metric namespace `BTM`, name `BtmCrash`, value `1`.
    - `AlarmTopic` (`AWS::SNS::Topic`, `IsLive`) and three `AWS::SNS::Subscription`, logical ids `AlarmSubscription1` to `AlarmSubscription3` (`Protocol: email`, `Endpoint: !Ref AlarmEmail<i>`), each with condition `HasAlarmEmail<i>` = `IsLive` and `AlarmEmail<i>` not `""`.
