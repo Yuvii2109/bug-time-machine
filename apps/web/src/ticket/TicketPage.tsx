@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ERROR_MESSAGES, isTraceId, stepText } from '@btm/shared';
 import type { CauseReport, Ticket } from '@btm/shared';
-import { analyzeTicket, getTicket, messageOf } from '../api.ts';
+import { analyzeTicket, deleteTicket, getTicket, messageOf } from '../api.ts';
 import { COPY } from '../copy.ts';
 import { CausesTable } from './CausesTable.tsx';
 import { controlLine, labelled, replaysLine, shaNote } from './causes.ts';
+import { afterDelete } from './delete.ts';
 import {
   capturedAtText,
   fingerprintLines,
@@ -35,6 +36,9 @@ export function TicketPage({ id }: TicketPageProps) {
   const [analysisOverride, setAnalysisOverride] = useState<CauseReport | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteStatus, setDeleteStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (!validId) return;
@@ -105,6 +109,35 @@ export function TicketPage({ id }: TicketPageProps) {
     }
   }
 
+  async function handleDelete(): Promise<void> {
+    setDeleting(true);
+    setDeleteError(null);
+    setDeleteStatus(null);
+    const del = await deleteTicket(id);
+    if (!del.ok) {
+      setDeleting(false);
+      setDeleteError(messageOf(del.error));
+      return;
+    }
+    const refetched = await getTicket(id);
+    setDeleting(false);
+    const outcome = afterDelete(del.data.deleted, refetched.status);
+    if (outcome === 'gone') {
+      setState({ kind: 'error', status: 404, message: ERROR_MESSAGES.NO_SUCH_TICKET });
+    } else if (outcome === 'pinned') {
+      setDeleteStatus(COPY.pinnedNoDelete);
+    } else if (outcome === 'refreshed' && refetched.ok) {
+      setState({ kind: 'loaded', ticket: refetched.data });
+      setAnalysisOverride(null);
+    } else {
+      setState({
+        kind: 'error',
+        status: refetched.status,
+        message: !refetched.ok ? messageOf(refetched.error) : COPY.tryAgain,
+      });
+    }
+  }
+
   async function handleCopy(): Promise<void> {
     try {
       if (typeof navigator === 'undefined' || navigator.clipboard === undefined) {
@@ -125,6 +158,17 @@ export function TicketPage({ id }: TicketPageProps) {
         <code>{id}</code>
       </p>
       <p className="banner">{COPY.demoNote}</p>
+      <button
+        type="button"
+        data-testid="ticket-delete"
+        aria-label={COPY.deleteNow}
+        disabled={deleting}
+        onClick={handleDelete}
+      >
+        {deleting ? COPY.deleting : COPY.deleteNow}
+      </button>
+      {deleteStatus !== null && <p role="status">{deleteStatus}</p>}
+      {deleteError !== null && <p role="alert">{deleteError}</p>}
 
       <h2>{COPY.failureHeading}</h2>
       <p>
