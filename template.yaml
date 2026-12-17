@@ -174,7 +174,13 @@ Resources:
           ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, ReportsRate]
           ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, ReportsBurst]
 
-  # AppFn runs Darwaza's own handler (@darwaza/api/lambda) until Y-T05a points it at apps/darwaza-btm/src/handler.ts.
+  # CodeUri (CONTRACTS 2.6): each function's CodeUri is a folder with no package.json, so sam build skips its
+  # own npm step (with --build-in-source that is `npm update --omit=dev --no-package-lock`, which would delete
+  # esbuild, typescript and eslint from the root node_modules). esbuild still finds every package by walking up
+  # to the root node_modules, and SAM finds esbuild through `npm root`, which is the BTM root from these folders.
+  # AppFn runs Darwaza's own handler (@darwaza/api/lambda) until Y-T05a sets CodeUri apps/darwaza-btm/src and
+  # EntryPoints [handler.ts]. Until then its CodeUri is apps/ (BTM side; from Darwaza's src folder `npm root`
+  # is Darwaza's own empty node_modules, so SAM could not find esbuild) and its entry is reached with ../
   AppFn:
     Type: AWS::Serverless::Function
     Metadata:
@@ -188,9 +194,9 @@ Resources:
         Target: es2022
         MainFields: module,main
         EntryPoints:
-          - darwaza/apps/darwaza-api/src/lambda.ts
+          - ../darwaza/apps/darwaza-api/src/lambda.ts
     Properties:
-      CodeUri: ./
+      CodeUri: apps
       Handler: lambda.handler
       Timeout: 10
       LoggingConfig:
@@ -267,9 +273,9 @@ Resources:
         Target: es2022
         MainFields: module,main
         EntryPoints:
-          - services/btm-api/src/handler.ts
+          - handler.ts
     Properties:
-      CodeUri: ./
+      CodeUri: services/btm-api/src
       Handler: handler.handler
       Timeout: 10
       LoggingConfig:
@@ -334,9 +340,9 @@ Resources:
         Target: es2022
         MainFields: module,main
         EntryPoints:
-          - services/analyze/src/handler.ts
+          - handler.ts
     Properties:
-      CodeUri: ./
+      CodeUri: services/analyze/src
       Handler: handler.handler
       Timeout: 8
       LoggingConfig:
