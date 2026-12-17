@@ -132,3 +132,15 @@ test('RX5', async () => {
   assert.equal(outcome.response.body, '{"code":"NO_SUCH_ID","message":"No account with this email"}');
   assert.equal(outcome.signature.startsWith('NO_SUCH_ID @ '), true);
 });
+
+test('RX6', async () => {
+  const { event, block } = inputs();
+  // A signal aborted with reason null throws exactly null.
+  const app = async () => { AbortSignal.abort(null).throwIfAborted(); return jsonResult(200, { ok: true }); };
+  const outcome = await runReplay({ app, btmOptions: HERO_OPTIONS }, event, block);
+  const failure = failureFields(outcome);
+  assert.deepEqual(
+    { kind: failure.kind, signature: failure.signature, statusCode: failure.statusCode, body: failure.response.body },
+    { kind: 'failure', signature: 'NonError @ unknown', statusCode: 500, body: '{"message":"Something went wrong"}' },
+  );
+});

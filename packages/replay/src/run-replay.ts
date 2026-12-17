@@ -40,10 +40,12 @@ export async function runReplay(
 
   return withFakeTable(table, async () => {
     let response: Awaited<ReturnType<ReplayTarget['app']>> | null = null;
-    let thrown: unknown = null;
+    let didThrow = false;
+    let thrown: unknown;
     try {
       response = await target.app(copy);
     } catch (error: unknown) {
+      didThrow = true;
       thrown = error;
     }
 
@@ -54,7 +56,7 @@ export async function runReplay(
     if (table.fatal instanceof ReplayUnsupportedError) {
       return { kind: 'unsupported', op: table.fatal.op, ms };
     }
-    if (thrown !== null) {
+    if (didThrow) {
       if (isAppError(thrown)) {
         return {
           kind: 'failure',
