@@ -1,4 +1,11 @@
+import { createHmac } from 'node:crypto';
 import type { Capsule, RawCapture, ValueKind } from '@btm/shared';
+import { DROPPED, STAND_IN_KEPT, STAND_IN_NOT_KEPT } from '@btm/shared';
+import type { CopyRole, StandIn, StandInCopy } from '@btm/shared';
+import { applyShape, copyShapeOf } from './shape.ts';
+import { classifyLeaf, leafRoleOf, type LeafRole } from './classify.ts';
+import { canonical, splitPrefix } from './canonical.ts';
+import { setAtPath } from './paths.ts';
 import { NAME_PARTS } from './names.ts';
 import { standInDomain } from './domains.ts';
 
@@ -54,7 +61,144 @@ export function emailStandIn(canonicalEmail: string, seed: Uint8Array): string {
 }
 
 export function fakeCapsule(raw: RawCapture, options: FakeOptions): Capsule {
-  void raw;
-  void options;
-  throw new Error('not implemented');
+  const leaves: Leaf[] = [];
+  walk(raw.request.pathParameters, 'request.pathParameters', '', leaves);
+  walk(raw.request.body, 'request.body', '', leaves);
+  raw.dbTape.forEach((entry, index) => {
+    walk(entry.input, `dbTape[${index}].input`, '', leaves);
+    walk(entry.outcome, `dbTape[${index}].outcome`, '', leaves);
+  });
+  raw.probes.forEach((probe, index) => {
+    walk(probe.key, `probes[${index}].key`, '', leaves);
+    walk(probe.item, `probes[${index}].item`, '', leaves);
+  });
+
+  const groups = new Map<string, Group>();
+  const orderedGroups: Group[] = [];
+  for (const leaf of leaves) {
+    const kind = classifyLeaf(leaf.fieldName, leaf.value, options.valueKinds);
+    leaf.kind = kind;
+    if (kind === 'id' || kind === 'amount') {
+      continue;
+    }
+    const groupKey = kind === 'email'
+      ? `email:${canonical(splitPrefix(leaf.value).rest)}`
+      : `secret:${leaf.value}`;
+    let group = groups.get(groupKey);
+    if (group === undefined) {
+      group = {
+        id: `v${orderedGroups.length + 1}`,
+        kind,
+        key: groupKey,
+        canonical: kind === 'email' ? canonical(splitPrefix(leaf.value).rest) : DROPPED,
+        leaves: [],
+      };
+      groups.set(groupKey, group);
+      orderedGroups.push(group);
+    }
+    group.leaves.push(leaf);
+  }
+
+  const standIns: StandIn[] = [];
+  let transformed = structuredClone(raw);
+  for (const group of orderedGroups) {
+    const standIn = makeStandIn(group, options.key, standIns);
+    standIns.push(standIn);
+    for (const leaf of group.leaves) {
+      const copy: StandInCopy = {
+        path: leaf.path,
+        role: leaf.role as CopyRole,
+        value: standIn.kind === 'email'
+          ? applyShape(standIn.canonical, copyShapeOf(leaf.value, 'email'), 'email')
+          : DROPPED,
+        shape: standIn.kind === 'email' ? copyShapeOf(leaf.value, 'email') : null,
+      };
+      standIn.copies.push(copy);
+      transformed = setAtPath(transformed, leaf.path, copy.value);
+    }
+  }
+
+  const { raw: _raw, ...withoutRaw } = transformed;
+  return {
+    ...withoutRaw,
+    standIns,
+    fingerprints: {},
+  };
+}
+
+interface Leaf {
+  path: string;
+  value: string;
+  fieldName: string;
+  role: LeafRole;
+  kind?: ValueKind;
+}
+
+interface Group {
+  id: string;
+  kind: ValueKind;
+  key: string;
+  canonical: string;
+  leaves: Leaf[];
+}
+
+function walk(value: unknown, path: string, fieldName: string, leaves: Leaf[]): void {
+  if (typeof value === 'string') {
+    const role = leafRoleOf(path);
+    if (role !== 'structural') {
+      leaves.push({ path, value, fieldName, role });
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => walk(item, `${path}[${index}]`, fieldName, leaves));
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    for (const [key, item] of Object.entries(value)) {
+      walk(item, `${path}.${key}`, key, leaves);
+    }
+  }
+}
+
+function makeStandIn(group: Group, key: Uint8Array, existing: StandIn[]): StandIn {
+  if (group.kind !== 'email') {
+    return {
+      id: group.id,
+      kind: 'secret',
+      canonical: DROPPED,
+      kept: [...STAND_IN_KEPT.secret],
+      notKept: [...STAND_IN_NOT_KEPT.secret],
+      copies: [],
+    };
+  }
+
+  const originalDomain = group.canonical.slice(group.canonical.lastIndexOf('@') + 1);
+  for (let attempt = 0; attempt <= 20; attempt += 1) {
+    const suffix = attempt === 0 ? '' : `|${attempt}`;
+    const seed = createHmac('sha256', key).update(`email|${group.canonical}${suffix}`).digest();
+    const candidate = emailStandIn(group.canonical, seed);
+    const candidateDomain = candidate.slice(candidate.lastIndexOf('@') + 1);
+    const claimed = candidate === group.canonical
+      || candidateDomain === originalDomain
+      || existing.some((standIn) => standIn.canonical === candidate);
+    if (!claimed) {
+      return {
+        id: group.id,
+        kind: 'email',
+        canonical: candidate,
+        kept: [...STAND_IN_KEPT.email],
+        notKept: [...STAND_IN_NOT_KEPT.email],
+        copies: [],
+      };
+    }
+  }
+  return {
+    id: group.id,
+    kind: 'secret',
+    canonical: DROPPED,
+    kept: [...STAND_IN_KEPT.secret],
+    notKept: [...STAND_IN_NOT_KEPT.secret],
+    copies: [],
+  };
 }
