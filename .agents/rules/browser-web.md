@@ -1,0 +1,21 @@
+---
+trigger: glob
+description: Browser and web rules for packages/browser, apps/web and packages/shared (owner Samarth)
+globs: "packages/browser/**, apps/web/**, packages/shared/**"
+---
+# Browser and web rules: packages/browser, apps/web, packages/shared
+
+These add to `AGENTS.md` and never replace it. Owners: Samarth (B) for `packages/browser`, `apps/web` and `packages/shared/src/fingerprint.ts`, `describe.ts` and `ticket.ts`; Yuvraj for the rest of `packages/shared`. The same text is in `.github/instructions/browser-web.instructions.md` (Copilot) and `.agents/rules/browser-web.md` (Antigravity).
+
+**R3 and R28 apply here:** at every COMMIT CHECKPOINT post the AGENTS R27 block, then stop and wait for "committed". You may run only: read-only git (`git status`, `git diff`, `git log`, `git show`, `git grep`, `git ls-files`); `npm test` and `npm run <script>` for scripts already in `package.json` that your task card lists, never one that talks to AWS and never a script that keeps running (dev, mock, watch, serve); and read-only text search (`grep` on Mac, `Select-String` on Windows). Never run `git add`, `git commit`, `git push`, `git pull`, `git fetch`, `git switch`, `git checkout`, `git merge`, `git rebase`, `git reset`, `git tag`, `git config`, `git -c` or any other git command that writes; `gh` (any subcommand); `curl`, `wget`, `Invoke-WebRequest` (`iwr`), `npm install`, `npm ci`, `npm publish`, `npx`, `aws` or `sam`; or any other network, account or AWS command. The human runs all of those.
+
+- **W1 Browser-safe code.** `packages/shared/src`, `packages/browser/src` and `apps/web/src` run in the browser. They never import `node:*`, `@aws-sdk/*`, `@btm/node`, `@btm/replay`, `@btm/causes`, `@btm/darwaza-api` or `@playwright/*`, and never use `process`, `Buffer`, `require`, `__dirname` or `global`. Only `apps/web/mock/` and `apps/web/vite.config.ts` run in Node.
+- **W2 Typed values never leave the page.** An input step carries the value's fingerprint plus the `pasted` and `edits` counters, nothing else. Password, one-time-code and card fields record only `filled` or `empty`, with no fingerprint. Never keep a typed value after the event handler ends, and never put one in `localStorage`, `sessionStorage`, a URL, a step or an episode.
+- **W3 Labels.** A target's label is `data-btm-label`, else `aria-label`, else `(unlabelled)`. Never use `innerText`, `textContent`, `value` or `placeholder` as a label: they can hold personal data.
+- **W4 Requests and time.** Add `traceparent` only to same-origin `/api/*` requests. Step time `t` is `Math.round(performance.now())`, never `Date.now()`. Random IDs use `crypto.getRandomValues`, never `Math.random()`.
+- **W5 Episodes.** Nothing is sent while things work. The episode goes out only after the user clicks "Send to developers": `POST /api/btm/episodes` as `text/plain` with `keepalive`, at most 8,192 UTF-8 bytes, oldest steps dropped first.
+- **W6 No personal data in URLs.** Use hash routes from `WEB_ROUTES`; paths hold opaque IDs only. The "File GitHub issue" link carries fingerprints, causes and links only, never stand-ins, because GitHub issues are public and permanent.
+- **W7 Render, never retype.** Fingerprint text comes from `describe()` or `describeShort()`, causes from the `CauseReport`, error text from `ERROR_MESSAGES`, verdicts from `VERDICT_TEXT`. Other UI text is copied exactly from the card or `docs/CONTRACTS.md`. Show data as text only; never `dangerouslySetInnerHTML` or `innerHTML`.
+- **W8 Same fingerprint everywhere.** `fingerprint()` must give identical results in the browser and in Node, so use only standard JavaScript: `Intl.Segmenter('en', { granularity: 'grapheme' })`, `\p{...}` regexes with the `u` flag, `TextEncoder`, `normalize`. Copy Unicode test values exactly as the table writes them, including escapes such as `\u{00A0}` (no-break space) and `\u{200B}` (zero-width space); never retype them as the characters themselves.
+- **W9 React.** Function components and hooks only, with React `19.3.1` and Vite `8.4.1`. No router, UI kit, CSS framework, state, date or QR library. Tests cover `.ts` modules only: no component tests, no jsdom.
+- **W10 Windows.** Samarth codes on Windows 11. Paths, npm scripts and commands must work in PowerShell and cmd.exe. Keep LF line endings.
