@@ -37,7 +37,7 @@ export default defineConfig(
       'tools/cli/src/**/*.ts',
       'services/analyze/src/local.ts',
       'apps/web/mock/**/*.ts',
-      'services/control/src/**/*.ts',
+      'services/control/src/control.ts',
       'packages/replay/src/silence.ts',
       'packages/replay/test/silence.test.ts',
       'packages/replay/test/run-replay.test.ts',
