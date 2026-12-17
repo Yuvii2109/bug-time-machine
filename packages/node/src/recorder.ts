@@ -1,6 +1,7 @@
 import type { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import type { DbOutcome, Item, JsonValue } from '@btm/shared';
 import { currentContext } from './context.ts';
+import type { RawDbCall } from './context.ts';
 
 type JsonRecord = { [key: string]: JsonValue };
 
@@ -26,24 +27,33 @@ function outcomeOf(op: string, output: unknown): DbOutcome {
   return { kind: 'written' };
 }
 
-/** Records each DynamoDB call of the current invocation (plain DocumentClient values) into ctx.dbCalls. */
+/** Records each DynamoDB call of the current invocation (plain DocumentClient values) into ctx.dbCalls. Recording is best effort: it never changes the app's call. */
 export function attachRecorder(client: DynamoDBClient, tables: Record<string, string | undefined>): void {
   client.middlewareStack.add(
     (next, context) => async (args) => {
       const ctx = currentContext();
       if (ctx === undefined) return next(args);
-      const op = (context.commandName ?? '').replace(/Command$/, '');
-      const { TableName, ...rest } = args.input as unknown as Record<string, unknown>;
-      const table = logicalName(tables, TableName);
-      const input = structuredClone(rest) as JsonRecord;
+      let call: Omit<RawDbCall, 'outcome'>;
       try {
-        const result = await next(args);
-        ctx.dbCalls.push({ op, table, input, outcome: outcomeOf(op, result.output) });
-        return result;
-      } catch (err) {
-        ctx.dbCalls.push({ op, table, input, outcome: { kind: 'error', name: err instanceof Error ? err.name : 'NonError' } });
-        throw err;
+        const { TableName, ...rest } = args.input as unknown as Record<string, unknown>;
+        call = {
+          op: (context.commandName ?? '').replace(/Command$/, ''),
+          table: logicalName(tables, TableName),
+          input: structuredClone(rest) as JsonRecord,
+        };
+      } catch {
+        return next(args);
       }
+      const result = await next(args).catch((err: unknown) => {
+        ctx.dbCalls.push({ ...call, outcome: { kind: 'error', name: err instanceof Error ? err.name : 'NonError' } });
+        throw err;
+      });
+      try {
+        ctx.dbCalls.push({ ...call, outcome: outcomeOf(call.op, result.output) });
+      } catch {
+        // A result BTM cannot copy is not recorded; the app still gets it.
+      }
+      return result;
     },
     { step: 'initialize', name: 'btmRecorder', priority: 'normal' },
   );

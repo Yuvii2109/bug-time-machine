@@ -59,7 +59,8 @@ function respond(outcome: AppOutcome): HttpResult {
 
 export function createWithTimeMachine(deps: TimeMachineDeps): (app: AppHandler, options: WithTimeMachineOptions) => LambdaHandler {
   return (app, options) => async (event) => {
-    if ('__btm' in event) {
+    // A non-object event skips step 1 and fails inside the step 9 envelope: the handler never rejects.
+    if (typeof event === 'object' && event !== null && '__btm' in event) {
       // Y-T04a: the replay branch (step 8) comes in Y-T04b.
       if (process.env.BTM_REPLAY_ALLOWED === 'true') return crashResult(null);
       return appErrorResult(new AppError('REPLAY_NOT_ALLOWED', 403));
