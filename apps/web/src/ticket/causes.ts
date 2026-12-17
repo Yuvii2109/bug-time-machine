@@ -1,5 +1,6 @@
-import type { CauseRow } from '@btm/shared';
+import type { CauseReport, CauseRow } from '@btm/shared';
 import { COPY } from '../copy.ts';
+import { sha7 } from './view.ts';
 
 export interface CauseDisplayRow {
   key: string;
@@ -78,4 +79,24 @@ export function failedHeader(namesPerFlip: number): string {
   return namesPerFlip === 1
     ? 'Failed (1 stand-in name each)'
     : `Failed (${String(namesPerFlip)} stand-in names each)`;
+}
+
+export function controlLine(report: CauseReport): string {
+  return `Control: ${String(report.control.sameFailure)}/${String(report.control.runs)} same failure, ${report.control.signature}`;
+}
+
+export function shaNote(report: CauseReport): string | null {
+  if (report.sha.same) return null;
+  return `Captured at commit ${sha7(report.sha.capsule)}; analysed at commit ${sha7(report.sha.analyzer)}.`;
+}
+
+export function replaysLine(report: CauseReport): string {
+  if (report.totalReplays === report.control.runs) {
+    return `Replays run: ${String(report.totalReplays)} (control only).`;
+  }
+  return `Replays run: ${String(report.totalReplays)} (${String(report.control.runs)} control + ${String(report.totalReplays - report.control.runs)} with one change each).`;
+}
+
+export function labelled(prefix: string, text: string | null): string | null {
+  return text === null ? null : `${prefix}: ${text}`;
 }
