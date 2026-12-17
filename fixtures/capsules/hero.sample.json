@@ -1,0 +1,79 @@
+{
+  "v": 1,
+  "ref": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "spanId": "00f067aa0ba902b7",
+  "app": "darwaza",
+  "status": "saved",
+  "trigger": {"kind":"capture-code","code":"NO_SUCH_ID"},
+  "createdAt": "2026-12-17T14:30:00.000Z",
+  "expiresAt": 1798122600,
+  "hiddenAfter": null,
+  "gitSha": "3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b",
+  "instant": {"timeEpoch":1797517800000,"tz":":UTC"},
+  "request": {"method":"POST","routeKey":"POST /api/app/signin","rawPath":"/api/app/signin","pathParameters":{},"headers":{"content-type":"application/json","traceparent":"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"},"body":{"email":"Ashok.Bhadra@Example.com"}},
+  "response": {"statusCode":404,"code":"NO_SUCH_ID"},
+  "signature": "NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14",
+  "site": {"fn":"signIn","path":"apps/darwaza-api/src/auth/signin.ts","line":14},
+  "labels": {"route":"sign-in","storedBy":{"ACCT#":"sign-up"}},
+  "standIns": [
+    {
+      "id": "v1",
+      "kind": "email",
+      "canonical": "ashok.bhadra@example.com",
+      "kept": [
+        "total length",
+        "each part's length",
+        "capitals pattern",
+        "dots",
+        "plus-tag",
+        "digit count",
+        "script",
+        "name↔email link"
+      ],
+      "notKept": ["actual letters","real provider"],
+      "copies": [
+        {"path":"request.body.email","role":"input","value":"Ashok.Bhadra@Example.com","shape":{"prefix":"","lead":"","trail":"","form":"NFC","parts":[[{"c":"title"},{"c":"title"}],[{"c":"title"},{"c":"lower"}]]}},
+        {"path":"dbTape[0].input.Key.pk","role":"lookup","value":"ACCT#Ashok.Bhadra@Example.com","shape":{"prefix":"ACCT#","lead":"","trail":"","form":"NFC","parts":[[{"c":"title"},{"c":"title"}],[{"c":"title"},{"c":"lower"}]]}},
+        {"path":"probes[0].key.pk","role":"lookup","value":"ACCT#ashok.bhadra@example.com","shape":{"prefix":"ACCT#","lead":"","trail":"","form":"NFC","parts":[[{"c":"lower"},{"c":"lower"}],[{"c":"lower"},{"c":"lower"}]]}},
+        {"path":"probes[0].item.pk","role":"stored","value":"ACCT#ashok.bhadra@example.com","shape":{"prefix":"ACCT#","lead":"","trail":"","form":"NFC","parts":[[{"c":"lower"},{"c":"lower"}],[{"c":"lower"},{"c":"lower"}]]}}
+      ]
+    }
+  ],
+  "fingerprints": {
+    "request.body.email": {
+      "v": 1,
+      "kind": "email",
+      "graphemes": 24,
+      "codePoints": 24,
+      "utf16": 24,
+      "utf8Bytes": 24,
+      "letters": 21,
+      "capitals": 3,
+      "digits": 0,
+      "casePattern": "Title",
+      "shape": "Xx+.Xx+@Xx+.x+",
+      "leadingSpaces": 0,
+      "trailingSpaces": 0,
+      "innerSpaces": 0,
+      "nbsp": 0,
+      "zeroWidth": 0,
+      "scripts": ["Latin"],
+      "mixedScript": false,
+      "normalization": "ascii",
+      "maxCodePoint": 118,
+      "codePointClass": "ascii",
+      "commas": 0,
+      "dots": 2
+    }
+  },
+  "dbTape": [
+    {"i":0,"op":"GetItem","table":"AppTable","input":{"Key":{"pk":"ACCT#Ashok.Bhadra@Example.com","sk":"ACCOUNT"}},"outcome":{"kind":"not-found"}}
+  ],
+  "probes": [
+    {"ofCall":0,"operator":"lower","table":"AppTable","key":{"pk":"ACCT#ashok.bhadra@example.com","sk":"ACCOUNT"},"found":true,"item":{"pk":"ACCT#ashok.bhadra@example.com","sk":"ACCOUNT","userId":"u_7c1e4a9b2d5f8036"}}
+  ],
+  "sceneFacts": {},
+  "expectation": null,
+  "logs": []
+}

@@ -1,0 +1,50 @@
+{
+  "v": 1,
+  "app": "darwaza",
+  "release": "dev",
+  "tabId": "9f2b6c1d8e4a7035",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "trigger": {"kind":"request","t":6490,"method":"POST","route":"/api/app/signin","status":404,"ms":187,"spanId":"00f067aa0ba902b7","ref":"4bf92f3577b34da6a3ce929d0e0e4736"},
+  "steps": [
+    {"kind":"nav","t":310,"route":"/"},
+    {"kind":"click","t":2140,"target":{"role":"link","label":"Sign in","name":null,"testId":"landing-signin"}},
+    {"kind":"nav","t":2150,"route":"/signin"},
+    {
+      "kind": "input",
+      "t": 6020,
+      "target": {"role":"textbox","label":"Email","name":"email","testId":"signin-email"},
+      "fp": {
+        "v": 1,
+        "kind": "email",
+        "graphemes": 24,
+        "codePoints": 24,
+        "utf16": 24,
+        "utf8Bytes": 24,
+        "letters": 21,
+        "capitals": 3,
+        "digits": 0,
+        "casePattern": "Title",
+        "shape": "Xx+.Xx+@Xx+.x+",
+        "leadingSpaces": 0,
+        "trailingSpaces": 0,
+        "innerSpaces": 0,
+        "nbsp": 0,
+        "zeroWidth": 0,
+        "scripts": ["Latin"],
+        "mixedScript": false,
+        "normalization": "ascii",
+        "maxCodePoint": 118,
+        "codePointClass": "ascii",
+        "commas": 0,
+        "dots": 2
+      },
+      "secret": null,
+      "pasted": 0,
+      "edits": 1
+    },
+    {"kind":"click","t":6480,"target":{"role":"button","label":"Sign in","name":null,"testId":"signin-submit"}},
+    {"kind":"request","t":6490,"method":"POST","route":"/api/app/signin","status":404,"ms":187,"spanId":"00f067aa0ba902b7","ref":"4bf92f3577b34da6a3ce929d0e0e4736"},
+    {"kind":"flag","t":6690,"code":"NO_SUCH_ID"}
+  ],
+  "env": {"lang":"en-IN","tz":"Asia/Kolkata","viewport":{"w":1280,"h":720}}
+}
