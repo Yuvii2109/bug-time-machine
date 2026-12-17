@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
-import type { Capsule, ErrorSignature, RawCapture } from '@btm/shared';
-import { canonical, fakeCapsule, fingerprintsMatch, fingerprint, getAtPath, splitPrefix } from '../src/index.ts';
+import type { Capsule, RawCapture } from '@btm/shared';
+import { fingerprint, fingerprintsMatch } from '@btm/shared';
+import { canonical, fakeCapsule, getAtPath, splitPrefix } from '../src/index.ts';
 import { heroRaw } from './fixtures/hero-raw.ts';
 
 const KEY = new Uint8Array(32).fill(7);
@@ -17,7 +18,7 @@ const segArb = fc.stringMatching(/^[a-z]{3,8}$/u);
 const caseArb = fc.constantFrom('lower', 'upper', 'title');
 const casedSegmentArb = fc.tuple(segArb, caseArb).map(([segment, casing]) => {
   if (casing === 'upper') return segment.toUpperCase();
-  if (casing === 'title') return segment[0].toUpperCase() + segment.slice(1);
+  if (casing === 'title') return (segment[0] ?? '').toUpperCase() + segment.slice(1);
   return segment;
 });
 const localArb = fc.array(casedSegmentArb, { minLength: 1, maxLength: 2 }).map((parts) => parts.join('.'));
@@ -26,17 +27,20 @@ const domainArb = fc.tuple(
   fc.constantFrom('com', 'org'),
   fc.constantFrom('lower', 'title'),
 ).map(([name, suffix, casing]) => {
-  const casedName = casing === 'title' ? name[0].toUpperCase() + name.slice(1) : name;
-  return `${casedName}.${casing === 'title' ? suffix[0].toUpperCase() + suffix.slice(1) : suffix}`;
+  const casedName = casing === 'title' ? (name[0] ?? '').toUpperCase() + name.slice(1) : name;
+  return `${casedName}.${casing === 'title' ? (suffix[0] ?? '').toUpperCase() + suffix.slice(1) : suffix}`;
 });
 const emailArb = fc.tuple(localArb, domainArb).map(([local, domain]) => `${local}@${domain}`);
 
 function rawOf(email: string): RawCapture {
   const raw = heroRaw();
   raw.request.body = { email };
-  raw.dbTape[0].input.Key = { pk: `ACCT#${email}`, sk: 'ACCOUNT' };
-  raw.probes[0].key = { pk: `ACCT#${canonical(email)}`, sk: 'ACCOUNT' };
-  raw.probes[0].item = { pk: `ACCT#${canonical(email)}`, sk: 'ACCOUNT', userId: 'u_7c1e4a9b2d5f8036' };
+  const tape = raw.dbTape[0];
+  const probe = raw.probes[0];
+  if (tape === undefined || probe === undefined) throw new Error('fixture shape');
+  tape.input.Key = { pk: `ACCT#${email}`, sk: 'ACCOUNT' };
+  probe.key = { pk: `ACCT#${canonical(email)}`, sk: 'ACCOUNT' };
+  probe.item = { pk: `ACCT#${canonical(email)}`, sk: 'ACCOUNT', userId: 'u_7c1e4a9b2d5f8036' };
   return raw;
 }
 
