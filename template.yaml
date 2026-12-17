@@ -1,0 +1,445 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Bug Time Machine with Darwaza, the demo app (docs/CONTRACTS.md sections 5.2, 6.1 and 7.1 to 7.3)
+
+Metadata:
+  cfn-lint:
+    config:
+      ignore_checks:
+        - W8001
+
+Parameters:
+  GitSha:
+    Type: String
+    AllowedPattern: '^([0-9a-f]{40}|unknown)$'
+    Default: unknown
+  Mode:
+    Type: String
+    AllowedValues:
+      - event
+      - judging
+      - paused
+    Default: event
+  WithCdn:
+    Type: String
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Default: 'false'
+  BedrockModelId:
+    Type: String
+    Default: apac.amazon.nova-micro-v1:0
+  AlarmEmail1:
+    Type: String
+    Default: ''
+  AlarmEmail2:
+    Type: String
+    Default: ''
+  AlarmEmail3:
+    Type: String
+    Default: ''
+
+Conditions:
+  IsLive: !Equals [!Ref AWS::StackName, btm-live]
+  UseCdn: !Equals [!Ref WithCdn, 'true']
+
+Mappings:
+  Throttles:
+    event:
+      SignupRate: 0.5
+      SignupBurst: 3
+      SigninRate: 1
+      SigninBurst: 5
+      MeRate: 0.25
+      MeBurst: 2
+      GuestPassRate: 0.25
+      GuestPassBurst: 2
+      DuesPayRate: 0.25
+      DuesPayBurst: 2
+      PreapproveRate: 0.25
+      PreapproveBurst: 2
+      EpisodesRate: 1
+      EpisodesBurst: 5
+      TicketGetRate: 1
+      TicketGetBurst: 5
+      TicketDeleteRate: 0.25
+      TicketDeleteBurst: 2
+      AnalyzeRate: 0.5
+      AnalyzeBurst: 2
+      PlaygroundRate: 0.25
+      PlaygroundBurst: 2
+      ReportsRate: 0.25
+      ReportsBurst: 2
+    judging:
+      SignupRate: 0.2
+      SignupBurst: 2
+      SigninRate: 0.4
+      SigninBurst: 2
+      MeRate: 0.1
+      MeBurst: 2
+      GuestPassRate: 0.1
+      GuestPassBurst: 2
+      DuesPayRate: 0.05
+      DuesPayBurst: 2
+      PreapproveRate: 0.05
+      PreapproveBurst: 2
+      EpisodesRate: 0.3
+      EpisodesBurst: 2
+      TicketGetRate: 0.4
+      TicketGetBurst: 2
+      TicketDeleteRate: 0.1
+      TicketDeleteBurst: 2
+      AnalyzeRate: 0.1
+      AnalyzeBurst: 2
+      PlaygroundRate: 0.1
+      PlaygroundBurst: 2
+      ReportsRate: 0.1
+      ReportsBurst: 2
+    paused:
+      SignupRate: 0
+      SignupBurst: 0
+      SigninRate: 0
+      SigninBurst: 0
+      MeRate: 0
+      MeBurst: 0
+      GuestPassRate: 0
+      GuestPassBurst: 0
+      DuesPayRate: 0
+      DuesPayBurst: 0
+      PreapproveRate: 0
+      PreapproveBurst: 0
+      EpisodesRate: 0
+      EpisodesBurst: 0
+      TicketGetRate: 0
+      TicketGetBurst: 0
+      TicketDeleteRate: 0
+      TicketDeleteBurst: 0
+      AnalyzeRate: 0
+      AnalyzeBurst: 0
+      PlaygroundRate: 0
+      PlaygroundBurst: 0
+      ReportsRate: 0
+      ReportsBurst: 0
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures:
+      - arm64
+    MemorySize: 512
+    Environment:
+      Variables:
+        NODE_OPTIONS: --enable-source-maps
+        GIT_SHA: !Ref GitSha
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      RouteSettings:
+        'POST /api/app/signup':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, SignupRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, SignupBurst]
+        'POST /api/app/signin':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, SigninRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, SigninBurst]
+        'GET /api/app/me':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, MeRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, MeBurst]
+        'GET /api/app/guests/{id}/pass':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, GuestPassRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, GuestPassBurst]
+        'POST /api/app/dues/pay':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, DuesPayRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, DuesPayBurst]
+        'POST /api/app/guests/preapprove':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, PreapproveRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, PreapproveBurst]
+        'POST /api/btm/episodes':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, EpisodesRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, EpisodesBurst]
+        'GET /api/btm/tickets/{id}':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, TicketGetRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, TicketGetBurst]
+        'DELETE /api/btm/tickets/{id}':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, TicketDeleteRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, TicketDeleteBurst]
+        'POST /api/btm/tickets/{id}/analyze':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, AnalyzeRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, AnalyzeBurst]
+        'GET /api/btm/playground':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, PlaygroundRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, PlaygroundBurst]
+        'POST /api/btm/reports':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, ReportsRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, ReportsBurst]
+
+  # AppFn runs Darwaza's own handler (@darwaza/api/lambda) until Y-T05a points it at apps/darwaza-btm/src/handler.ts.
+  AppFn:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Minify: false
+        Sourcemap: true
+        Target: es2022
+        MainFields: module,main
+        EntryPoints:
+          - darwaza/apps/darwaza-api/src/lambda.ts
+    Properties:
+      CodeUri: ./
+      Handler: lambda.handler
+      Timeout: 10
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref AppFnLogGroup
+      Environment:
+        Variables:
+          BTM_TABLE: !Ref BtmTable
+          APP_TABLE: !Ref AppTable
+          BTM_REPLAY_ALLOWED: 'false'
+          AWS_ENDPOINT_URL_DYNAMODB: !Sub https://dynamodb.${AWS::Region}.amazonaws.com
+          SOCIETY_TZ: Asia/Kolkata
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt AppTable.Arn
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt BtmTable.Arn
+      Events:
+        Signup:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /api/app/signup
+        Signin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /api/app/signin
+        Me:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: GET
+            Path: /api/app/me
+        GuestPass:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: GET
+            Path: /api/app/guests/{id}/pass
+        DuesPay:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /api/app/dues/pay
+        Preapprove:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /api/app/guests/preapprove
+
+  BtmApiFn:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Minify: false
+        Sourcemap: true
+        Target: es2022
+        MainFields: module,main
+        EntryPoints:
+          - services/btm-api/src/handler.ts
+    Properties:
+      CodeUri: ./
+      Handler: handler.handler
+      Timeout: 10
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref BtmApiFnLogGroup
+      Environment:
+        Variables:
+          BTM_TABLE: !Ref BtmTable
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+                - dynamodb:Query
+              Resource: !GetAtt BtmTable.Arn
+      Events:
+        Episodes:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /api/btm/episodes
+        TicketGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: GET
+            Path: /api/btm/tickets/{id}
+        TicketDelete:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: DELETE
+            Path: /api/btm/tickets/{id}
+        Playground:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: GET
+            Path: /api/btm/playground
+        Reports:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /api/btm/reports
+
+  AnalyzeFn:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Minify: false
+        Sourcemap: true
+        Target: es2022
+        MainFields: module,main
+        EntryPoints:
+          - services/analyze/src/handler.ts
+    Properties:
+      CodeUri: ./
+      Handler: handler.handler
+      Timeout: 8
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref AnalyzeFnLogGroup
+      Environment:
+        Variables:
+          BTM_TABLE: !Ref BtmTable
+          BTM_REPLAY_ALLOWED: 'true'
+          SOCIETY_TZ: Asia/Kolkata
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt BtmTable.Arn
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}
+                - arn:aws:bedrock:*::foundation-model/amazon.nova-*
+      Events:
+        Analyze:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /api/btm/tickets/{id}/analyze
+
+  AppTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-app
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      TableClass: STANDARD
+      DeletionProtectionEnabled: false
+
+  BtmTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-btm
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      TableClass: STANDARD
+      DeletionProtectionEnabled: false
+
+  AppFnLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-AppFn
+      RetentionInDays: 1
+
+  BtmApiFnLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-BtmApiFn
+      RetentionInDays: 1
+
+  AnalyzeFnLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-AnalyzeFn
+      RetentionInDays: 1
+
+  # --- CDN (owner B) start ---
+  # --- CDN (owner B) end ---
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  AppTableName:
+    Value: !Ref AppTable
+  BtmTableName:
+    Value: !Ref BtmTable
+  # --- CDN (owner B) start ---
+  # --- CDN (owner B) end ---
