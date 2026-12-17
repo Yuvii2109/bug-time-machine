@@ -1,0 +1,92 @@
+{
+  "v": 1,
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "spanId": "00f067aa0ba902b7",
+  "field": "request.body.email",
+  "verdict": "reproduced",
+  "verdictText": "Reproduced with stand-ins.",
+  "createdAt": "2026-12-17T14:31:05.000Z",
+  "sha": {"capsule":"3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b","analyzer":"3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b","same":true},
+  "control": {"runs":3,"sameFailure":3,"signature":"NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14"},
+  "namesPerFlip": 8,
+  "totalReplays": 123,
+  "rows": [
+    {"flip":"as-reported","label":"As reported (3 capitals)","group":"as-reported","casing":null,"param":null,"runs":8,"failed":8,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"fails","note":"","properties":["capital"]},
+    {"flip":"lower","label":"All lowercase","group":"shape","casing":null,"param":null,"runs":8,"failed":0,"passed":8,"differentFailure":0,"inconclusive":0,"outcome":"passes","note":"fixes it","properties":[]},
+    {"flip":"upper","label":"ALL UPPERCASE","group":"shape","casing":null,"param":null,"runs":8,"failed":8,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"fails","note":"","properties":["capital"]},
+    {"flip":"first-capital-only","label":"Capital on first letter only","group":"shape","casing":null,"param":null,"runs":8,"failed":8,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"fails","note":"","properties":["capital"]},
+    {"flip":"domain-capitals-only","label":"Capital in domain only","group":"shape","casing":null,"param":null,"runs":8,"failed":8,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"fails","note":"","properties":["capital"]},
+    {"flip":"lower-trailing-space","label":"Lowercase + trailing space","group":"shape","casing":null,"param":null,"runs":8,"failed":8,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"fails","note":"also breaks it","properties":["edge-space"]},
+    {"flip":"lower-leading-space","label":"Lowercase + leading space","group":"shape","casing":null,"param":null,"runs":8,"failed":8,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"fails","note":"also breaks it","properties":["edge-space"]},
+    {"flip":"to-nfd","label":"Decomposed accents (NFD)","group":"shape","casing":null,"param":null,"runs":0,"failed":0,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"n/a","note":"no accents in this value","properties":[]},
+    {"flip":"shorter-local","label":"Shorter local part, recorded casing","group":"identity","casing":"recorded","param":null,"runs":8,"failed":8,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"fails","note":"no effect","properties":["capital","length"]},
+    {"flip":"shorter-local","label":"Shorter local part, lowercase","group":"identity","casing":"lower","param":null,"runs":8,"failed":0,"passed":8,"differentFailure":0,"inconclusive":0,"outcome":"passes","note":"no effect","properties":["length"]},
+    {"flip":"other-domain","label":"Other domain, recorded casing","group":"identity","casing":"recorded","param":null,"runs":8,"failed":8,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"fails","note":"no effect","properties":["capital","domain"]},
+    {"flip":"other-domain","label":"Other domain, lowercase","group":"identity","casing":"lower","param":null,"runs":8,"failed":0,"passed":8,"differentFailure":0,"inconclusive":0,"outcome":"passes","note":"no effect","properties":["domain"]},
+    {"flip":"plus-tag","label":"+tag, recorded casing","group":"identity","casing":"recorded","param":null,"runs":8,"failed":8,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"fails","note":"no effect","properties":["capital","plus-tag"]},
+    {"flip":"plus-tag","label":"+tag, lowercase","group":"identity","casing":"lower","param":null,"runs":8,"failed":0,"passed":8,"differentFailure":0,"inconclusive":0,"outcome":"passes","note":"no effect","properties":["plus-tag"]},
+    {"flip":"digits","label":"Digits, recorded casing","group":"identity","casing":"recorded","param":null,"runs":8,"failed":8,"passed":0,"differentFailure":0,"inconclusive":0,"outcome":"fails","note":"no effect","properties":["capital","digits"]},
+    {"flip":"digits","label":"Digits, lowercase","group":"identity","casing":"lower","param":null,"runs":8,"failed":0,"passed":8,"differentFailure":0,"inconclusive":0,"outcome":"passes","note":"no effect","properties":["digits"]}
+  ],
+  "rules": [
+    {"property":"capital","label":"capitals","presentRuns":64,"presentFails":64,"absentRuns":56,"absentPasses":40,"kind":"primary"},
+    {"property":"edge-space","label":"edge spaces","presentRuns":16,"presentFails":16,"absentRuns":104,"absentPasses":40,"kind":"also-fails"},
+    {"property":"nfd","label":"accent form","presentRuns":0,"presentFails":0,"absentRuns":120,"absentPasses":40,"kind":"not-tested"},
+    {"property":"length","label":"length","presentRuns":16,"presentFails":8,"absentRuns":104,"absentPasses":32,"kind":"no-effect"},
+    {"property":"domain","label":"domain","presentRuns":16,"presentFails":8,"absentRuns":104,"absentPasses":32,"kind":"no-effect"},
+    {"property":"plus-tag","label":"+tag","presentRuns":16,"presentFails":8,"absentRuns":104,"absentPasses":32,"kind":"no-effect"},
+    {"property":"digits","label":"digits","presentRuns":16,"presentFails":8,"absentRuns":104,"absentPasses":32,"kind":"no-effect"}
+  ],
+  "headline": [
+    "Every replay with a capital letter in the email failed (8 kinds of change × 8 names = 64/64).",
+    "Every replay with a space at either end failed (16/16).",
+    "Every all-lowercase replay with no edge spaces passed (40/40).",
+    "Length, domain, +tag and digits made no difference."
+  ],
+  "sentence": "Every replay with a capital letter in the email failed (8 kinds of change × 8 names = 64/64). Every replay with a space at either end failed (16/16). Every all-lowercase replay with no edge spaces passed (40/40). Length, domain, +tag and digits made no difference.",
+  "linkDiff": "sign-up stored the email in lowercase; sign-in looked it up with 3 capitals.",
+  "probeLine": "At crash time we checked 2 spellings: as typed (not found), lowercase (found).",
+  "notTested": [
+    "Decomposed accents (NFD): no accents in this value",
+    "Combinations of two changes, except lowercase plus a space at one end."
+  ],
+  "clock": null,
+  "honest": null,
+  "wording": {
+    "modelId": "apac.amazon.nova-micro-v1:0",
+    "input": {
+      "field": "email",
+      "verdict": "reproduced",
+      "rows": [
+        {"change":"As reported (3 capitals)","failed":8,"runs":8,"note":""},
+        {"change":"All lowercase","failed":0,"runs":8,"note":"fixes it"},
+        {"change":"ALL UPPERCASE","failed":8,"runs":8,"note":""},
+        {"change":"Capital on first letter only","failed":8,"runs":8,"note":""},
+        {"change":"Capital in domain only","failed":8,"runs":8,"note":""},
+        {"change":"Lowercase + trailing space","failed":8,"runs":8,"note":"also breaks it"},
+        {"change":"Lowercase + leading space","failed":8,"runs":8,"note":"also breaks it"},
+        {"change":"Shorter local part, recorded casing","failed":8,"runs":8,"note":"no effect"},
+        {"change":"Shorter local part, lowercase","failed":0,"runs":8,"note":"no effect"},
+        {"change":"Other domain, recorded casing","failed":8,"runs":8,"note":"no effect"},
+        {"change":"Other domain, lowercase","failed":0,"runs":8,"note":"no effect"},
+        {"change":"+tag, recorded casing","failed":8,"runs":8,"note":"no effect"},
+        {"change":"+tag, lowercase","failed":0,"runs":8,"note":"no effect"},
+        {"change":"Digits, recorded casing","failed":8,"runs":8,"note":"no effect"},
+        {"change":"Digits, lowercase","failed":0,"runs":8,"note":"no effect"}
+      ],
+      "headline": [
+        "Every replay with a capital letter in the email failed (8 kinds of change × 8 names = 64/64).",
+        "Every replay with a space at either end failed (16/16).",
+        "Every all-lowercase replay with no edge spaces passed (40/40).",
+        "Length, domain, +tag and digits made no difference."
+      ],
+      "linkDiff": "sign-up stored the email in lowercase; sign-in looked it up with 3 capitals."
+    },
+    "reply": "In every replay, sign-in failed when the email had a capital letter or a space at either end, and worked when it was all lowercase. Users whose browser fills in capitals can't sign in.",
+    "accepted": true,
+    "rejectedBecause": null,
+    "shown": "In every replay, sign-in failed when the email had a capital letter or a space at either end, and worked when it was all lowercase. Users whose browser fills in capitals can't sign in.",
+    "ms": 812
+  },
+  "ms": 412
+}
