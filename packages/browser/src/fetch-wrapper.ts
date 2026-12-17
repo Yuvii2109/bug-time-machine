@@ -40,6 +40,21 @@ export function requestStepOf(method: string, path: string, status: number, star
   };
 }
 
+/** The RequestInit members fetch reads. They are read with a normal property get, so inherited fields and getters are kept, as native fetch keeps them. */
+const INIT_KEYS = ['body', 'cache', 'credentials', 'duplex', 'integrity', 'keepalive', 'method', 'mode', 'priority', 'redirect', 'referrer', 'referrerPolicy', 'signal', 'window'] as const;
+
+/** Rule 4: the other fields of init, and the new headers. */
+function initWithHeaders(init: RequestInit | undefined, headers: Headers): RequestInit {
+  const source = (init ?? {}) as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...source };
+  for (const key of INIT_KEYS) {
+    const value = source[key];
+    if (value !== undefined) out[key] = value;
+  }
+  out.headers = headers;
+  return out;
+}
+
 const wrappedHosts = new WeakSet<FetchHost>();
 
 /** Rule 4: wraps host.fetch once per host. Only traced requests get a traceparent header and a step. */
@@ -57,37 +72,44 @@ export function installFetchWrapper(host: FetchHost, options: WrapOptions): void
     }
   };
 
-  host.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    if (input instanceof Request) return original(input, init);
-    const url = typeof input === 'string' ? input : input.href;
-    if (!shouldTrace(url, options.pageOrigin, options.endpoint)) return original(input, init);
+  host.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    // Only a string or a URL is ever traced; a Request (or any other value) goes to the original fetch as is.
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : null;
+    if (url === null || !shouldTrace(url, options.pageOrigin, options.endpoint)) return original(input, init);
 
     const traceId = newTraceId();
     const spanId = newSpanId();
-    const headers = new Headers(init?.headers);
-    headers.set(HEADER_TRACEPARENT, formatTraceparent(traceId, spanId));
     const method = init?.method ?? 'GET';
     const path = new URL(url, options.pageOrigin).pathname;
     const startT = options.now();
-    return original(input, { ...init, headers }).then(
-      (response) => {
-        const step = requestStepOf(method, path, response.status, startT, options.now(), spanId, response.headers.get(HEADER_REF));
-        if (response.status >= 400 && response.status <= 499) {
-          // Rule 10 (B12a): the page gets the response at once; a clone's body is read in the background for the flag code.
-          response.clone().text().then(
-            (text) => notify(step, traceId, flagCodeOf(response.status, text)),
-            () => notify(step, traceId, null),
-          );
-        } else {
-          notify(step, traceId, null);
-        }
-        return response;
-      },
-      (err: unknown) => {
-        notify(requestStepOf(method, path, 0, startT, options.now(), spanId, null), traceId, null);
-        throw err;
-      },
+    let response: Response;
+    try {
+      // Inside the try, so a header that native fetch rejects is a rejection with a status 0 step, never a throw at the call.
+      const headers = new Headers(init?.headers);
+      headers.set(HEADER_TRACEPARENT, formatTraceparent(traceId, spanId));
+      response = await original(input, initWithHeaders(init, headers));
+    } catch (err) {
+      notify(requestStepOf(method, path, 0, startT, options.now(), spanId, null), traceId, null);
+      throw err;
+    }
+    const step = requestStepOf(method, path, response.status, startT, options.now(), spanId, response.headers.get(HEADER_REF));
+    if (response.status < 400 || response.status > 499) {
+      notify(step, traceId, null);
+      return response;
+    }
+    // Rule 10 (B12a): the page gets the response at once; a clone's body is read in the background for the flag code.
+    // A clone or read that fails pushes no flag step, and the request step and the capture still run.
+    let bodyText: Promise<string>;
+    try {
+      bodyText = response.clone().text();
+    } catch {
+      bodyText = Promise.reject(new Error('body not readable'));
+    }
+    bodyText.then(
+      (text) => notify(step, traceId, flagCodeOf(response.status, text)),
+      () => notify(step, traceId, null),
     );
+    return response;
   };
 }
 

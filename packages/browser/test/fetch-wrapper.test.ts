@@ -149,3 +149,47 @@ test('FW14', async () => {
 test('TR4', () => assert.equal(shouldNotify(null, 0), true));
 test('TR5', () => assert.equal(shouldNotify(1000, 10999), false));
 test('TR6', () => assert.equal(shouldNotify(1000, 11000), true));
+
+test('FW15 a header that native fetch rejects makes the wrapped fetch reject (never throw) and records a status 0 step', async () => {
+  const { host, calls } = fakeHost(new Response('{}', { status: 200 }));
+  const O = makeOptions();
+  installFetchWrapper(host, O);
+  let threwAtCall = false;
+  let result: Promise<Response> | undefined;
+  try {
+    result = host.fetch('/api/app/signin', { method: 'POST', headers: { 'x-name': 'line\nbreak' } });
+  } catch {
+    threwAtCall = true;
+  }
+  assert.equal(threwAtCall, false);
+  await assert.rejects(result ?? Promise.resolve(), TypeError);
+  assert.equal(calls.length, 0);
+  assert.equal(O.seen.length, 1);
+  assert.deepEqual({ status: O.seen[0]?.step.status, ref: O.seen[0]?.step.ref }, { status: 0, ref: null });
+});
+
+test('FW16 init fields read through the prototype reach the original fetch', async () => {
+  const { host, calls } = fakeHost(new Response('{}', { status: 200 }));
+  installFetchWrapper(host, makeOptions());
+  const init = Object.create({ method: 'POST', body: '{}' }) as RequestInit;
+  await host.fetch('/api/app/signin', init);
+  assert.equal(calls[0]?.init?.method, 'POST');
+  assert.equal(calls[0]?.init?.body, '{}');
+  assert.match(headerOf(calls[0], 'traceparent') ?? '', TRACEPARENT_RE);
+});
+
+test('FW17 a missing input is passed through to the original fetch, not thrown at the call', async () => {
+  const { host, calls } = fakeHost(new Response('{}', { status: 200 }));
+  const O = makeOptions();
+  installFetchWrapper(host, O);
+  let threwAtCall = false;
+  try {
+    await host.fetch(undefined as unknown as string);
+  } catch {
+    threwAtCall = true;
+  }
+  assert.equal(threwAtCall, false);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.input, undefined);
+  assert.deepEqual(O.seen, []);
+});
