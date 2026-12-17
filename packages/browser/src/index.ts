@@ -155,6 +155,7 @@ export function init(options: InitOptions): BtmClient {
     },
   };
 
+  // B2, B3, B4, B12a: same-origin /api/ requests (never BTM's own endpoint) get traceparent, request step, autoFlag, and capture notify.
   installFetchWrapper(window, {
     pageOrigin: location.origin,
     endpoint: options.endpoint,
