@@ -3,63 +3,59 @@ import type { Deleted, Episode, EpisodeAccepted, Ref } from '@btm/shared';
 import { CLIENT_MESSAGES, errorFromBody } from './errors.ts';
 import type { SendResult } from './index.ts';
 
-function parseObject(raw: string): Record<string, unknown> | null {
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
+/** Rule 6 (B10): at most one send per EPISODE_MIN_INTERVAL_MS. */
 export function canSend(lastSentAt: number | null, now: number): boolean {
   return lastSentAt === null || now - lastSentAt >= EPISODE_MIN_INTERVAL_MS;
 }
 
+function isEpisodeAccepted(value: unknown): value is EpisodeAccepted {
+  return typeof value === 'object' && value !== null && (value as Record<string, unknown>).ok === true && isTraceId((value as Record<string, unknown>).ticket);
+}
+
+function isDeleted(value: unknown): value is Deleted {
+  return typeof value === 'object' && value !== null && typeof (value as Record<string, unknown>).deleted === 'number';
+}
+
+function httpFailure(status: number): SendResult {
+  return { ok: false, code: `HTTP_${status}`, message: CLIENT_MESSAGES.HTTP };
+}
+
+/** Rule 7 (B10): one POST of the episode as text/plain JSON with keepalive. */
 export async function postEpisode(endpoint: string, episode: Episode, fetchFn: typeof fetch): Promise<SendResult> {
-  let res: Response;
+  let response: Response;
+  let text: string;
   try {
-    res = await fetchFn(`${endpoint}/episodes`, {
+    response = await fetchFn(`${endpoint}/episodes`, {
       method: 'POST',
       headers: { 'content-type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify(episode),
       keepalive: true,
     });
+    text = await response.text();
   } catch {
     return { ok: false, code: 'NETWORK', message: CLIENT_MESSAGES.NETWORK };
   }
-
-  const text = await res.text();
-  if (res.status === 201) {
-    const obj = parseObject(text);
-    if (obj !== null && obj.ok === true && typeof obj.ticket === 'string' && isTraceId(obj.ticket)) {
-      const accepted: EpisodeAccepted = { ok: true, ticket: obj.ticket };
-      return accepted;
+  if (response.status === 201) {
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return httpFailure(response.status);
     }
-    return { ok: false, code: 'HTTP_201', message: CLIENT_MESSAGES.HTTP };
+    return isEpisodeAccepted(body) ? { ok: true, ticket: body.ticket } : httpFailure(response.status);
   }
-
-  const err = errorFromBody(res.status, text);
-  if ('code' in err) {
-    return { ok: false, code: err.code, message: err.message };
-  }
-  return { ok: false, code: `HTTP_${String(res.status)}`, message: CLIENT_MESSAGES.HTTP };
+  const error = errorFromBody(response.status, text);
+  return 'code' in error ? { ok: false, code: error.code, message: error.message } : httpFailure(response.status);
 }
 
+/** Rule 8 (B11): DELETE the ticket; the Deleted body on 200, else null. */
 export async function discardTicket(endpoint: string, ref: Ref, fetchFn: typeof fetch): Promise<Deleted | null> {
-  let res: Response;
   try {
-    res = await fetchFn(`${endpoint}/tickets/${ref}`, { method: 'DELETE' });
+    const response = await fetchFn(`${endpoint}/tickets/${ref}`, { method: 'DELETE' });
+    if (response.status !== 200) return null;
+    const body: unknown = JSON.parse(await response.text());
+    return isDeleted(body) ? { deleted: body.deleted } : null;
   } catch {
     return null;
   }
-
-  if (res.status !== 200) return null;
-  const obj = parseObject(await res.text());
-  if (obj !== null && typeof obj.deleted === 'number') {
-    return { deleted: obj.deleted };
-  }
-  return null;
 }

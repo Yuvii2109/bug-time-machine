@@ -3,13 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Episode, RequestStep, TraceId } from '@btm/shared';
-import {
-  installFetchWrapper,
-  requestStepOf,
-  routeTemplateOf,
-  shouldNotify,
-  shouldTrace,
-} from '../src/fetch-wrapper.ts';
+import { installFetchWrapper, requestStepOf, routeTemplateOf, shouldNotify, shouldTrace } from '../src/fetch-wrapper.ts';
 import type { FetchHost, WrapOptions } from '../src/fetch-wrapper.ts';
 
 const TRACEPARENT_RE = /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/;
@@ -113,6 +107,7 @@ test('FW11', async () => {
   const O = makeOptions();
   installFetchWrapper(host, O);
   await host.fetch('/api/btm/tickets/4bf92f3577b34da6a3ce929d0e0e4736');
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(calls.length, 1);
   assert.equal(headerOf(calls[0], 'traceparent'), null);
   assert.deepEqual(O.seen, []);
@@ -150,6 +145,10 @@ test('FW14', async () => {
   assert.equal(calls[0]?.init, undefined);
   assert.deepEqual(O.seen, []);
 });
+
+test('TR4', () => assert.equal(shouldNotify(null, 0), true));
+test('TR5', () => assert.equal(shouldNotify(1000, 10999), false));
+test('TR6', () => assert.equal(shouldNotify(1000, 11000), true));
 
 test('FW15 a header that native fetch rejects makes the wrapped fetch reject (never throw) and records a status 0 step', async () => {
   const { host, calls } = fakeHost(new Response('{}', { status: 200 }));
@@ -193,16 +192,4 @@ test('FW17 a missing input is passed through to the original fetch, not thrown a
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.input, undefined);
   assert.deepEqual(O.seen, []);
-});
-
-test('TR4', () => {
-  assert.equal(shouldNotify(null, 0), true);
-});
-
-test('TR5', () => {
-  assert.equal(shouldNotify(1000, 10999), false);
-});
-
-test('TR6', () => {
-  assert.equal(shouldNotify(1000, 11000), true);
 });

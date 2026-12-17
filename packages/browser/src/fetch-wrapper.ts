@@ -1,40 +1,11 @@
-import {
-  FLAG_CODE_RE,
-  HEADER_REF,
-  HEADER_TRACEPARENT,
-  TRIGGER_DEDUPE_MS,
-  formatTraceparent,
-  isTraceId,
-} from '@btm/shared';
+import { FLAG_CODE_RE, HEADER_REF, HEADER_TRACEPARENT, TRIGGER_DEDUPE_MS, formatTraceparent, isTraceId } from '@btm/shared';
 import type { RequestStep, SpanId, TraceId } from '@btm/shared';
 import { newSpanId, newTraceId } from './ids.ts';
 
 export interface FetchHost { fetch: typeof fetch }
-export interface WrapOptions {
-  pageOrigin: string;
-  endpoint: string;
-  now: () => number;
-  onRequest: (step: RequestStep, traceId: TraceId, flagCode: string | null) => void;
-}
+export interface WrapOptions { pageOrigin: string; endpoint: string; now: () => number; onRequest: (step: RequestStep, traceId: TraceId, flagCode: string | null) => void }
 
 const PLAIN_SEGMENT_RE = /^[a-z-]+$/;
-
-export function shouldNotify(lastNotifiedAt: number | null, now: number): boolean {
-  return lastNotifiedAt === null || now - lastNotifiedAt >= TRIGGER_DEDUPE_MS;
-}
-
-export function flagCodeOf(status: number, bodyText: string): string | null {
-  if (status < 400 || status > 499) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(bodyText) as unknown;
-  } catch {
-    return null;
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
-  const code = (parsed as Record<string, unknown>).code;
-  return typeof code === 'string' && FLAG_CODE_RE.test(code) ? code : null;
-}
 
 /** Rule 1: every non-empty segment that is not plain lowercase letters and dashes becomes ":param". */
 export function routeTemplateOf(path: string): string {
@@ -56,15 +27,7 @@ export function shouldTrace(url: string, pageOrigin: string, endpoint: string): 
 }
 
 /** Rule 3 (B3): keys in this order; ref only when the header is a valid trace id. */
-export function requestStepOf(
-  method: string,
-  path: string,
-  status: number,
-  startT: number,
-  endT: number,
-  spanId: SpanId,
-  refHeader: string | null,
-): RequestStep {
+export function requestStepOf(method: string, path: string, status: number, startT: number, endT: number, spanId: SpanId, refHeader: string | null): RequestStep {
   return {
     kind: 'request',
     t: startT,
@@ -78,22 +41,7 @@ export function requestStepOf(
 }
 
 /** The RequestInit members fetch reads. They are read with a normal property get, so inherited fields and getters are kept, as native fetch keeps them. */
-const INIT_KEYS = [
-  'body',
-  'cache',
-  'credentials',
-  'duplex',
-  'integrity',
-  'keepalive',
-  'method',
-  'mode',
-  'priority',
-  'redirect',
-  'referrer',
-  'referrerPolicy',
-  'signal',
-  'window',
-] as const;
+const INIT_KEYS = ['body', 'cache', 'credentials', 'duplex', 'integrity', 'keepalive', 'method', 'mode', 'priority', 'redirect', 'referrer', 'referrerPolicy', 'signal', 'window'] as const;
 
 /** Rule 4: the other fields of init, and the new headers. */
 function initWithHeaders(init: RequestInit | undefined, headers: Headers): RequestInit {
@@ -116,19 +64,9 @@ export function installFetchWrapper(host: FetchHost, options: WrapOptions): void
   // Bound once, so the browser's fetch is always called with window as `this`.
   const original = host.fetch.bind(host);
 
-  const record = (
-    method: string,
-    path: string,
-    status: number,
-    startT: number,
-    spanId: SpanId,
-    refHeader: string | null,
-    traceId: TraceId,
-    flagCode: string | null,
-  ): void => {
-    const endT = options.now();
+  const notify = (step: RequestStep, traceId: TraceId, flagCode: string | null): void => {
     try {
-      options.onRequest(requestStepOf(method, path, status, startT, endT, spanId, refHeader), traceId, flagCode);
+      options.onRequest(step, traceId, flagCode);
     } catch {
       // Recording is best effort: it never changes the page's fetch.
     }
@@ -151,23 +89,45 @@ export function installFetchWrapper(host: FetchHost, options: WrapOptions): void
       headers.set(HEADER_TRACEPARENT, formatTraceparent(traceId, spanId));
       response = await original(input, initWithHeaders(init, headers));
     } catch (err) {
-      record(method, path, 0, startT, spanId, null, traceId, null);
+      notify(requestStepOf(method, path, 0, startT, options.now(), spanId, null), traceId, null);
       throw err;
     }
-
-    if (response.status >= 400 && response.status <= 499) {
-      void response
-        .clone()
-        .text()
-        .then((text) => {
-          record(method, path, response.status, startT, spanId, response.headers.get(HEADER_REF), traceId, flagCodeOf(response.status, text));
-        })
-        .catch(() => {
-          record(method, path, response.status, startT, spanId, response.headers.get(HEADER_REF), traceId, null);
-        });
-    } else {
-      record(method, path, response.status, startT, spanId, response.headers.get(HEADER_REF), traceId, null);
+    const step = requestStepOf(method, path, response.status, startT, options.now(), spanId, response.headers.get(HEADER_REF));
+    if (response.status < 400 || response.status > 499) {
+      notify(step, traceId, null);
+      return response;
     }
+    // Rule 10 (B12a): the page gets the response at once; a clone's body is read in the background for the flag code.
+    // A clone or read that fails pushes no flag step, and the request step and the capture still run.
+    let bodyText: Promise<string>;
+    try {
+      bodyText = response.clone().text();
+    } catch {
+      bodyText = Promise.reject(new Error('body not readable'));
+    }
+    bodyText.then(
+      (text) => notify(step, traceId, flagCodeOf(response.status, text)),
+      () => notify(step, traceId, null),
+    );
     return response;
   };
+}
+
+/** Rule 6 (B4): at most one onCapture per TRIGGER_DEDUPE_MS. */
+export function shouldNotify(lastNotifiedAt: number | null, now: number): boolean {
+  return lastNotifiedAt === null || now - lastNotifiedAt >= TRIGGER_DEDUPE_MS;
+}
+
+/** Rule 10 (B12a): the body's code for a 4xx whose JSON object body has a code FLAG_CODE_RE accepts; else null. */
+export function flagCodeOf(status: number, bodyText: string): string | null {
+  if (status < 400 || status > 499) return null;
+  let body: unknown;
+  try {
+    body = JSON.parse(bodyText);
+  } catch {
+    return null;
+  }
+  if (typeof body !== 'object' || body === null) return null;
+  const code = (body as Record<string, unknown>).code;
+  return typeof code === 'string' && FLAG_CODE_RE.test(code) ? code : null;
 }
