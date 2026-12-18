@@ -1,4 +1,5 @@
 import type { Capsule, CauseRow, PropertyRule } from '@btm/shared';
+import { splitPrefix } from '@btm/replay';
 
 export const PROPERTY_PHRASES: Record<string, {
   label: string;
@@ -126,13 +127,57 @@ export function headline(
 }
 
 export function linkDiff(capsule: Capsule, field: string): string | null {
-  throw new Error('not implemented');
+  const standIn = capsule.standIns.find((candidate) =>
+    candidate.copies.some((copy) => copy.path === field),
+  );
+  if (standIn === undefined) return null;
+  const stored = standIn.copies.find((copy) => copy.role === 'stored');
+  const input = standIn.copies.find((copy) => copy.path === field);
+  if (stored === undefined || input === undefined) return null;
+
+  const storedRest = splitPrefix(stored.value).rest;
+  const inputRest = splitPrefix(input.value).rest;
+  if (storedRest === inputRest) return null;
+
+  const storedPrefix = splitPrefix(stored.value).prefix;
+  const storedBy = capsule.labels.storedBy[storedPrefix] ?? 'the database';
+  return `${storedBy} stored the ${field.split('.').at(-1) ?? field} ${casingOf(storedRest)}; `
+    + `${capsule.labels.route} looked it up ${casingOf(inputRest)}.`;
 }
 
 export function probeLine(capsule: Capsule): string | null {
-  throw new Error('not implemented');
+  if (capsule.probes.length === 0) return null;
+  const firstProbe = capsule.probes[0];
+  if (firstProbe === undefined) return null;
+  const firstCall = capsule.dbTape[firstProbe.ofCall];
+  const asTyped = firstCall?.outcome.kind === 'found' ? 'found' : 'not found';
+  const spellings = [`as typed (${asTyped})`];
+  for (const probe of capsule.probes) {
+    const label = {
+      lower: 'lowercase',
+      trim: 'trimmed',
+      nfc: 'NFC',
+      canonical: 'lowercase and trimmed',
+    }[probe.operator];
+    spellings.push(`${label} (${probe.found ? 'found' : 'not found'})`);
+  }
+  return `At crash time we checked ${1 + capsule.probes.length} spellings: ${spellings.join(', ')}.`;
 }
 
 export function notTested(rows: readonly CauseRow[], notRun: readonly string[]): string[] {
-  throw new Error('not implemented');
+  return [
+    ...rows
+      .filter((row) => row.outcome === 'n/a')
+      .map((row) => `${row.label}: ${row.note}`),
+    ...notRun,
+    'Combinations of two changes, except lowercase plus a space at one end.',
+  ];
+}
+
+function casingOf(value: string): string {
+  const capitals = [...value].filter((character) => /\p{Lu}/u.test(character)).length;
+  const hasLowercase = /\p{Ll}/u.test(value);
+  if (capitals === 0) return 'in lowercase';
+  if (!hasLowercase) return 'in uppercase';
+  return `with ${capitals} capital${capitals === 1 ? '' : 's'}`;
 }
