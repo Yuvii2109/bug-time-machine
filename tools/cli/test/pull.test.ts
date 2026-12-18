@@ -172,3 +172,16 @@ test('a connection that drops while the body is read exits 3 like a failed fetch
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('PU7', async (t) => {
+  const T = loadHeroTicket();
+  const tmp = mkdtempSync(join(tmpdir(), 'btm-cli-'));
+  try {
+    t.mock.method(console, 'log', () => undefined);
+    await pull(HERO, 'https://api.example.com', tmp, fake(200, JSON.stringify(T)));
+    const saved = JSON.parse(readFileSync(join(tmp, '.btm', `${HERO}.ticket.json`), 'utf8')) as Ticket;
+    assert.deepEqual(saved, T);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
