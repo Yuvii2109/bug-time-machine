@@ -36,7 +36,13 @@ const argv = process.argv.slice(2);
 loadEnvLocal(PREFIX);
 const stack = stackFrom(argv, PREFIX);
 accountGuard(PREFIX);
-const table = stackOutputs(stack)['AppTableName'];
+let outputs: Record<string, string>;
+try {
+  outputs = stackOutputs(stack);
+} catch {
+  fail(PREFIX, `cannot read the outputs of ${stack}`);
+}
+const table = outputs['AppTableName'];
 if (table === undefined) fail(PREFIX, `${stack} has no AppTableName output`);
 
 for (const item of SEED_ITEMS) {
