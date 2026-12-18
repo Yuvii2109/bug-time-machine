@@ -126,7 +126,7 @@ export function fakeCapsule(raw: RawCapture, options: FakeOptions): Capsule {
 
   const fingerprints: Capsule['fingerprints'] = {};
   for (const leaf of leaves) {
-    if (!leaf.path.startsWith('request.body.') || leaf.kind === undefined) {
+    if (!/^request\.body($|\.|\[)/u.test(leaf.path) || leaf.kind === undefined) {
       continue;
     }
     if (leaf.kind === 'email') {
