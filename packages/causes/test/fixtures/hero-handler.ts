@@ -10,7 +10,6 @@ async function signIn(email: string) {
   const table = activeFakeTable();
   if (table === null) throw new Error('hero-handler runs only inside a replay');
   const row = table.get('AppTable', { pk: 'ACCT#' + email, sk: 'ACCOUNT' });
-
   if (row === null) {
     throw new AppError('NO_SUCH_ID', 404);
   }

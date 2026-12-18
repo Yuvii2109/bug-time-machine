@@ -1,5 +1,6 @@
 import { CONTROL_RUNS, ENGINE_BUDGET_MS, NAMES_PER_FLIP, VERDICT_TEXT } from '@btm/shared';
 import { buildVariants } from './variants.ts';
+import { rowOutcome } from './properties.ts';
 import { EMAIL_SHAPE_FLIPS } from './flips/email-shape.ts';
 import { classify, runVariant } from './runner.ts';
 import { computeRules } from './rules.ts';
@@ -111,7 +112,9 @@ async function reportWithVariants(
 
     if (budgetExceeded || performance.now() - start > budget) {
       budgetExceeded = true;
-      if (!rows.has(key) && !notRun.includes(variant.label)) notRun.push(`${variant.label}: not run (time budget)`);
+      // One line per row that never ran (A-T04b rule 8.5), not one per skipped name.
+      const line = `${variant.label}: not run (time budget)`;
+      if (!rows.has(key) && !notRun.includes(line)) notRun.push(line);
       continue;
     }
 
@@ -230,13 +233,4 @@ function rowKey(variant: Variant): string {
 
 function naNoteOf(flip: Variant['flip']): string {
   return EMAIL_SHAPE_FLIPS.find((candidate) => candidate.id === flip)?.naNote ?? '';
-}
-
-function rowOutcome(row: CauseRow): CauseRow['outcome'] {
-  if (row.runs === 0) return 'n/a';
-  if (row.failed === row.runs) return 'fails';
-  if (row.passed === row.runs) return 'passes';
-  if (row.differentFailure === row.runs) return 'fails-differently';
-  if (row.inconclusive === row.runs) return 'inconclusive';
-  return 'mixed';
 }
