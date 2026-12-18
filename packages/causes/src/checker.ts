@@ -1,4 +1,5 @@
 import type { BedrockInput } from '@btm/shared';
+import { WORDING_MAX_CHARS } from '@btm/shared';
 
 const BANNED_WORDS = [
   'proven',
@@ -68,7 +69,7 @@ export function checkWording(
   if (reply === null || reply.trim() === '') {
     return { accepted: false, rejectedBecause: 'empty reply' };
   }
-  if ([...reply].length > 600) {
+  if ([...reply].length > WORDING_MAX_CHARS) {
     return { accepted: false, rejectedBecause: 'longer than 600 characters' };
   }
 
