@@ -423,18 +423,75 @@ Resources:
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-AppFn
       RetentionInDays: 1
+      DataProtectionPolicy:
+        Name: btm-data-protection
+        Description: Mask emails and names
+        Version: '2021-06-01'
+        Statement:
+          - Sid: audit
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Audit:
+                FindingsDestination: {}
+          - Sid: redact
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Deidentify:
+                MaskConfig: {}
 
   BtmApiFnLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-BtmApiFn
       RetentionInDays: 1
+      DataProtectionPolicy:
+        Name: btm-data-protection
+        Description: Mask emails and names
+        Version: '2021-06-01'
+        Statement:
+          - Sid: audit
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Audit:
+                FindingsDestination: {}
+          - Sid: redact
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Deidentify:
+                MaskConfig: {}
 
   AnalyzeFnLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-AnalyzeFn
       RetentionInDays: 1
+      DataProtectionPolicy:
+        Name: btm-data-protection
+        Description: Mask emails and names
+        Version: '2021-06-01'
+        Statement:
+          - Sid: audit
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Audit:
+                FindingsDestination: {}
+          - Sid: redact
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Deidentify:
+                MaskConfig: {}
 
   # --- CDN (owner B) start ---
   WebBucket:
