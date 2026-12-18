@@ -91,10 +91,20 @@ function analyzeTicket(state: MockState, fixtures: MockFixtures, id: string): Mo
   return reply(200, asJson(fixtures.report), { [HEADER_CACHE]: 'hit' });
 }
 
+function postReportRoute(body: string): MockReply {
+  const parsed = parseJson(body);
+  if (!isRecord(parsed)) return errorReply(400, 'BAD_JSON');
+  if (typeof parsed.traceId !== 'string' || !TRACE_ID_RE.test(parsed.traceId)) {
+    return errorReply(400, 'BAD_ID');
+  }
+  return reply(201, { ref: HERO_REF });
+}
+
 // Answers /api/btm/* only; /api/app/* is forwarded by server.ts and falls through to 404 here.
 export function mockAnswer(state: MockState, fixtures: MockFixtures, req: MockRequest, nowEpochMs: number): MockReply {
   const { method, path } = req;
   if (method === 'POST' && path === '/api/btm/episodes') return postEpisode(state, req.body);
+  if (method === 'POST' && path === '/api/btm/reports') return postReportRoute(req.body);
   const ticketId = TICKET_PATH_RE.exec(path)?.[1];
   if (ticketId !== undefined && method === 'GET') return getTicket(state, fixtures, ticketId);
   if (ticketId !== undefined && method === 'DELETE') return deleteTicket(state, ticketId);

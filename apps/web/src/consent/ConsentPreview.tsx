@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Capture } from '@btm/browser';
 import { stepText } from '@btm/shared';
-import type { Step, Ticket } from '@btm/shared';
+import type { Ref, Step, Ticket } from '@btm/shared';
 import { getTicket, messageOf } from '../api.ts';
 import { btm } from '../btm.ts';
 import { COPY } from '../copy.ts';
 import { consentDeleteText } from '../ticket/delete.ts';
 import { fingerprintLines, standInSummary } from '../ticket/view.ts';
 
+export interface ConsentTarget {
+  ref: Ref;
+  mode: 'capture' | 'report';
+}
+
 export interface ConsentPreviewProps {
-  capture: Capture;
+  capture: ConsentTarget;
   onClose: () => void;
 }
 
@@ -69,6 +73,7 @@ export function ConsentPreview({ capture, onClose }: ConsentPreviewProps) {
       <h2 id="consent-title" tabIndex={-1} ref={headingRef}>
         {COPY.consentTitle}
       </h2>
+      {capture.mode === 'report' && <p>{COPY.reportThanks}</p>}
       <p>
         {COPY.consentPlanStart}
         <strong>{COPY.consentPlanSend}</strong>

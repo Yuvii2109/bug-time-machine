@@ -67,4 +67,7 @@ export const COPY = {
   pinnedNoDelete: 'This ticket is pinned for the playground and cannot be deleted.',
   productTeamHeading: 'For the product team',
   modelPrefix: 'Model: ',
+  reportButton: 'Report a problem',
+  reporting: 'Reporting…',
+  reportThanks: 'Thanks for reporting a problem.',
 } as const;
