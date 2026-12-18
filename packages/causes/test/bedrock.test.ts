@@ -25,7 +25,7 @@ function fakeClient(
     middleware: Middleware,
     options: { step: 'initialize'; name: string; priority: 'high' },
   ) => void;
-  add(((next: unknown, context: { commandName?: string }) => async (args: { input: Record<string, unknown> }) => {
+  add(((next: unknown, context: { commandName?: string }) => (args: { input: Record<string, unknown> }) => {
     void next;
     recorded.input = args.input;
     recorded.commandName = context.commandName;
@@ -91,7 +91,7 @@ test('BW3', async () => {
     middleware: Middleware,
     options: { step: 'initialize'; name: string; priority: 'high' },
   ) => void;
-  add((() => async () => new Promise(() => {})) as unknown as Middleware, {
+  add((() => () => new Promise(() => {})) as unknown as Middleware, {
     step: 'initialize',
     name: 'fakeConverse',
     priority: 'high',
@@ -114,7 +114,7 @@ test('BW4', async () => {
     middleware: Middleware,
     options: { step: 'initialize'; name: string; priority: 'high' },
   ) => void;
-  const fake: Middleware = () => async () => Promise.reject(
+  const fake: Middleware = () => () => Promise.reject(
     Object.assign(new Error('denied'), { name: 'AccessDeniedException' }),
   );
   add(fake, {
