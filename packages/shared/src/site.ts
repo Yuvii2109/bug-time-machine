@@ -16,7 +16,7 @@ export function siteFromStack(stack: string | undefined, skipPrefixes?: readonly
       try {
         file = decodeURIComponent(file);
       } catch {
-        continue;
+        // CONTRACTS 4.1 rule 3: keep the text as it was
       }
     }
     file = file.replaceAll('\\', '/');
