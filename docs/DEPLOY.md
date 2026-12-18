@@ -165,3 +165,32 @@ sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json
 ```
 
 SAM uses Docker when Docker Desktop is running, otherwise Finch: quit Docker Desktop or set SAM's Finch preference. The repo must be under `~`. `replay.env.json` points DynamoDB at `127.0.0.1:9`, so a replay can never reach AWS. This works once AppFn runs BTM's wrapper (Y-T05a deployed on `main`); before that AppFn is Darwaza's plain handler, which ignores the replay block.
+
+## 11. Kill switch
+
+Stops a stack at once when costs or traffic run away (plan §13.3 item 7). On `btm-live` only Sachin or Yuvraj runs it. Run it from a clean tree, because it deploys through `scripts/deploy.ts`. Both the pause and the undo deploy what you have checked out, so run them from the stack's own source: for `btm-live` a clean, up-to-date `main` (section 9); for `btm-fixed` the checkout with `darwaza` at the `demo-fixed-2026-12-17` commit; for your own stack, the branch you last deployed.
+
+```sh
+npm run kill-switch -- --stack <stack>
+npm run kill-switch -- --stack <stack> --undo
+```
+
+- The first command sets every function's reserved concurrency to 0, then deploys the stack in `paused` mode (API throttles 0/0). Its last line is `Paused <stack>`.
+- While the stack is paused, every API call answers `429` with `{"message":"Too Many Requests"}`. That is the switch working, not a bug.
+- The second command deploys in `event` mode (add `--mode judging` for the judging stack), then removes the reserved concurrency. Its last line is `Unpaused <stack>`.
+- If the pause cannot be done or the undo deploy keeps failing on `btm-live`, Sachin deletes the stack (`docs/RECOVERY.md` section 3):
+  ```sh
+  sam delete --stack-name btm-live --profile btm --region ap-southeast-2
+  ```
+
+## 12. Canary
+
+Checks that no typed value was stored: it reads the last 24 hours of every log group of the stack (unmasked) and scans BtmTable.
+
+```sh
+npm run canary -- --stack <stack>
+```
+
+- Expected last line: `Canary: 0 hits` (exit code 0).
+- `Control: <n> lines in …-ControlFn (positive control, not counted)` appears on `btm-live` only. It shows the canary can read a masked address.
+- A `hit: <group or table> <needle> <count>` line means a typed value was stored. Stop recording and tell Yuvraj. The canary prints counts only, never the matching text.
