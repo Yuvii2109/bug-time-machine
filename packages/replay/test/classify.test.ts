@@ -54,6 +54,8 @@ test('getAtPath gives undefined for a path that does not parse', () => {
   assert.equal(getAtPath(root, 'a..b'), undefined);
   assert.equal(getAtPath(root, 'a b'), undefined);
   assert.equal(getAtPath(root, 'a["\\x"]'), undefined);
+  assert.equal(getAtPath(root, 'a.'), undefined);
+  assert.equal(getAtPath({ a: ['x'] }, 'a[0].'), undefined);
 });
 
 test('getAtPath reads own properties only', () => {
@@ -66,6 +68,7 @@ test('setAtPath replaces existing leaves only', () => {
   assert.deepEqual(setAtPath({ a: {} }, 'a.b', 'x'), { a: {} });
   assert.deepEqual(setAtPath({ items: [] as string[] }, 'items[2]', 'x'), { items: [] });
   assert.deepEqual(setAtPath({ a: 'y' }, 'a b', 'x'), { a: 'y' });
+  assert.deepEqual(setAtPath({ a: 'y' }, 'a.', 'x'), { a: 'y' });
   assert.deepEqual(setAtPath({ a: 'y' }, 'a', 'x'), { a: 'x' });
   assert.deepEqual(setAtPath({ items: ['y'] }, 'items.length', 'x'), { items: ['y'] });
 });
