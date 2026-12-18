@@ -3,7 +3,9 @@
 Re-run your users' bugs, with fake values that still break the same way. Built on AWS.
 
 Live: <WebUrl>
+
 Video:
+
 ![ci](https://github.com/Yuvii2109/bug-time-machine/actions/workflows/ci.yml/badge.svg)
 
 ## Judge this in 90 seconds
