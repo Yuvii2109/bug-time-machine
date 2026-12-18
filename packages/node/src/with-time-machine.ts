@@ -43,6 +43,7 @@ import type { InvocationContext, RawDbCall } from './context.ts';
 import { reduceEvent } from './headers.ts';
 import { writeLogLine } from './log.ts';
 import { runProbes } from './probes.ts';
+import { sceneFactsOf } from './scene-facts.ts';
 
 /** The same wrapper with its side effects passed in, so tests can use fakes. withTimeMachine = createWithTimeMachine(<real deps>). */
 export interface TimeMachineDeps {
@@ -175,7 +176,7 @@ function rawCaptureOf(ctx: InvocationContext, event: HttpApiEvent, body: JsonVal
     labels: { route: options.labels?.routes?.[event.routeKey] ?? 'this request', storedBy: { ...options.labels?.storedBy } },
     dbTape: ctx.dbCalls.map((call, i) => ({ i, op: call.op, table: call.table, input: call.input, outcome: call.outcome })),
     probes,
-    sceneFacts: {},
+    sceneFacts: sceneFactsOf(body, options, ctx.dbCalls, probes),
     expectation: null,
     logs: ctx.logs,
   };

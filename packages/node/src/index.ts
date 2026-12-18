@@ -8,3 +8,4 @@ export * from './with-time-machine.ts';
 export * from './counters.ts';
 export * from './capsule-writer.ts';
 export * from './probes.ts';
+export * from './scene-facts.ts';

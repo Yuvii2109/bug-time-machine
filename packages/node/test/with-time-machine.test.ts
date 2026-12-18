@@ -324,7 +324,9 @@ test('TM12 the recorded RawCapture holds the fields of rule 7.3', async (t) => {
     labels: { route: 'this request', storedBy: {} },
     dbTape: [],
     probes: [],
-    sceneFacts: {},
+    sceneFacts: {
+      'request.body.email': { domainIsPublicWebmail: false, domainIsReservedOrTest: true, matchedAppValueList: false, exactLookupHit: false, lowercaseLookupHit: false },
+    },
     expectation: null,
     logs: [],
   });

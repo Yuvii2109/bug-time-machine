@@ -1,8 +1,9 @@
 import type { WithTimeMachineOptions } from '@btm/shared';
+import { isDisposableDomain } from '@darwaza/api/disposable';
 
 export const btmOptions: WithTimeMachineOptions = {
   app: 'darwaza',
-  captureCodes: ['NO_SUCH_ID'],
+  captureCodes: ['NO_SUCH_ID', 'DISPOSABLE_EMAIL'],
   allowHeaders: ['x-darwaza-user'],
   tables: { AppTable: process.env.APP_TABLE ?? 'AppTable' },
   probes: [{ table: 'AppTable', keyAttribute: 'pk', attributes: ['pk', 'sk', 'userId'] }],
@@ -21,7 +22,7 @@ export const btmOptions: WithTimeMachineOptions = {
     slot: 'id',
     importedFrom: 'id',
   },
-  valueLists: [],
+  valueLists: [{ name: 'disposable-domains', field: 'email', part: 'domain', has: isDisposableDomain }],
   labels: {
     routes: {
       'POST /api/app/signup': 'sign-up',
