@@ -7,3 +7,4 @@ export * from './scrubber.ts';
 export * from './with-time-machine.ts';
 export * from './counters.ts';
 export * from './capsule-writer.ts';
+export * from './probes.ts';
