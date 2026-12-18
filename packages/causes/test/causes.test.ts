@@ -64,6 +64,10 @@ test('AN3', async () => {
   });
 });
 
+test('CE0', () => {
+  assert.equal(heroTestCapsule().signature, 'NO_SUCH_ID @ signIn, packages/causes/test/fixtures/hero-handler.ts:14');
+});
+
 test('CE1', async () => {
   const capsule = heroTestCapsule();
   const options = {

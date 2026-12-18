@@ -19,7 +19,7 @@ after(() => {
 });
 
 const target: ReplayTarget = { app: heroApp, btmOptions: HERO_OPTIONS };
-const SIG = 'NO_SUCH_ID @ unknown';
+const SIG = 'NO_SUCH_ID @ signIn, packages/replay/test/fixtures/hero-app.ts:14';
 const RECORDED = 'NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14' as ErrorSignature;
 
 function inputs(): { event: HttpApiEvent; block: ReplayBlock } {
@@ -82,6 +82,49 @@ test('RR5', async () => {
     if (saved === undefined) delete process.env.BTM_REPLAY_ALLOWED;
     else process.env.BTM_REPLAY_ALLOWED = saved;
   }
+});
+
+test('RR6', async () => {
+  const savedDate = Date;
+  const savedTz = process.env.TZ;
+  try {
+    delete process.env.TZ;
+    const first = inputs();
+    await runReplay(target, first.event, first.block);
+    assert.equal('TZ' in process.env, false);
+    assert.equal(Date === savedDate, true);
+    process.env.TZ = 'Asia/Kolkata';
+    const second = inputs();
+    await runReplay(target, second.event, second.block);
+    assert.equal(process.env.TZ, 'Asia/Kolkata');
+    assert.equal(Date === savedDate, true);
+  } finally {
+    globalThis.Date = savedDate;
+    if (savedTz === undefined) delete process.env.TZ;
+    else process.env.TZ = savedTz;
+  }
+});
+
+test('RR7', async () => {
+  const { event, block } = inputs();
+  const outcome = await runReplay({
+    app: async () => jsonResult(200, { now: Date.now(), tz: process.env.TZ ?? null }),
+    btmOptions: HERO_OPTIONS,
+  }, event, block);
+  assert.equal(outcome.kind, 'pass');
+  if (outcome.kind === 'pass') assert.deepEqual(JSON.parse(outcome.response.body), { now: 1797517800000, tz: ':UTC' });
+});
+
+test('RR8', async () => {
+  const savedLog = console.log;
+  const { event, block } = inputs();
+  const outcome = await runReplay({
+    app: async () => { console.log('noise'); throw new Error('x'); },
+    btmOptions: HERO_OPTIONS,
+  }, event, block);
+  assert.equal(outcome.kind, 'failure');
+  assert.equal(outcome.statusCode, 500);
+  assert.equal(console.log, savedLog);
 });
 
 test('L1', () => assert.equal(formatReplayLine({ kind: 'failure', signature: RECORDED, statusCode: 404, response: { statusCode: 404, body: '{}' }, assumptions: [], ms: 1 }, RECORDED), `Reproduced: same signature (${RECORDED})`));
