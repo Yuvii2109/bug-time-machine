@@ -11,4 +11,5 @@ export type { AnalyzeOptions } from './analyze.ts';
 export { computeRules } from './rules.ts';
 export { headline, linkDiff, notTested, probeLine, rowNote } from './sentences.ts';
 export { checkWording } from './checker.ts';
-export { BEDROCK_SYSTEM_PROMPT, bedrockInputOf } from './bedrock.ts';
+export { BEDROCK_SYSTEM_PROMPT, bedrockInputOf, wordWithBedrock } from './bedrock.ts';
+export type { WordingDeps } from './bedrock.ts';
