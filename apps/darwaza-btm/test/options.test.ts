@@ -3,9 +3,15 @@ import assert from 'node:assert/strict';
 import { btmOptions } from '../src/btm-options.ts';
 
 test('BO1', () => {
-  assert.deepEqual(btmOptions, {
+  const { captureCodes, valueLists, ...rest } = btmOptions;
+  assert.deepEqual(captureCodes, ['NO_SUCH_ID', 'DISPOSABLE_EMAIL']);
+  assert.equal(valueLists?.length, 1);
+  const rule = valueLists?.[0];
+  assert.deepEqual({ name: rule?.name, field: rule?.field, part: rule?.part }, { name: 'disposable-domains', field: 'email', part: 'domain' });
+  assert.equal(rule?.has('mailinator.com'), true);
+  assert.equal(rule?.has('example.com'), false);
+  assert.deepEqual(rest, {
     app: 'darwaza',
-    captureCodes: ['NO_SUCH_ID'],
     allowHeaders: ['x-darwaza-user'],
     tables: { AppTable: process.env.APP_TABLE ?? 'AppTable' },
     probes: [{ table: 'AppTable', keyAttribute: 'pk', attributes: ['pk', 'sk', 'userId'] }],
@@ -24,7 +30,6 @@ test('BO1', () => {
       slot: 'id',
       importedFrom: 'id',
     },
-    valueLists: [],
     labels: {
       routes: {
         'POST /api/app/signup': 'sign-up',
