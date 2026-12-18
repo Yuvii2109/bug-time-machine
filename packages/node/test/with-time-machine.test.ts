@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { AppError, HEADER_TRACEPARENT, TRACE_ID_RE, jsonResult } from '@btm/shared';
+import { fakeCapsule } from '@btm/replay';
+import { AppError, HEADER_TRACEPARENT, TRACE_ID_RE, fingerprint, jsonResult } from '@btm/shared';
 import type { AppHandler, BtmCrashLine, Capsule, HttpApiEvent, HttpResult, LambdaContextLike, RawCapture, ReplayBlock, WithTimeMachineOptions } from '@btm/shared';
 import { createWithTimeMachine } from '../src/with-time-machine.ts';
 import type { TimeMachineDeps } from '../src/with-time-machine.ts';
@@ -35,17 +35,13 @@ const REPLAY_BLOCK: ReplayBlock = {
 
 interface Recorded { raws: RawCapture[]; capsules: Capsule[] }
 
-function heroSample(): Capsule {
-  return JSON.parse(readFileSync(new URL('../../../fixtures/capsules/hero.sample.json', import.meta.url), 'utf8')) as Capsule;
-}
-
 function fakeDeps(reason: BtmCrashLine['reason']): { deps: TimeMachineDeps; recorded: Recorded } {
   const recorded: Recorded = { raws: [], capsules: [] };
   const deps: TimeMachineDeps = {
     runProbes: () => Promise.resolve([]),
-    fakeCapsule: (raw) => {
+    fakeCapsule: (raw, options) => {
       recorded.raws.push(raw);
-      return heroSample();
+      return fakeCapsule(raw, options);
     },
     writeCapsule: (capsule) => {
       recorded.capsules.push(capsule);
@@ -226,6 +222,25 @@ test('TM9 a throw from fakeCapsule gives x-btm-status not-stored and a write-fai
   assert.equal(lines[0], chunkOf({ tag: 'BTM_CRASH', ref: null, signature: line.signature, fingerprints: HERO_FINGERPRINTS, stored: false, reason: 'write-failed' }));
   assert.equal(lines.some((chunk) => chunk.includes('boom')), false);
   assert.deepEqual(recorded.capsules, []);
+});
+
+test('TM10 with the real fakeCapsule, Test and User reach neither the stored capsule nor the response nor the log line', async (t) => {
+  const lines = captureBtmLines(t);
+  const { deps, recorded } = fakeDeps('stored');
+  const res = await runWith(deps, throwsNoSuchId, appEvent('POST /api/app/signin', TEST_USER_BODY, { 'user-agent': 'test' }));
+  assert.equal(recorded.capsules.length, 1);
+  const capsule = recorded.capsules[0];
+  if (capsule === undefined) assert.fail('writeCapsule was not called');
+  const withoutFacts = JSON.stringify(capsule, (key: string, value: unknown) => (key === 'sceneFacts' ? undefined : value));
+  assert.equal(withoutFacts.includes('Test'), false);
+  assert.equal(withoutFacts.includes('User'), false);
+  assert.equal(JSON.stringify(capsule).toLowerCase().includes('test.user'), false);
+  assert.deepEqual(capsule.fingerprints['request.body.email'], fingerprint('Test.User@Example.com', 'email'));
+  for (const text of [JSON.stringify(res), ...lines]) {
+    assert.equal(text.includes('Test'), false);
+    assert.equal(text.includes('User'), false);
+    assert.equal(text.toLowerCase().includes('test.user'), false);
+  }
 });
 
 test('TM11 with BTM_REPLAY_ALLOWED=true a __btm event replays in process and writes one BTM_REPLAY line, no capture', async (t) => {
