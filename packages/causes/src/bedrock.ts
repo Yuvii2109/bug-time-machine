@@ -1,4 +1,5 @@
-import type { BedrockInput, CauseReport } from '@btm/shared';
+import type { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';
+import type { BedrockInput, BedrockWording, CauseReport } from '@btm/shared';
 
 export const BEDROCK_SYSTEM_PROMPT = 'You rewrite test results for a product team. Write at most 2 short plain sentences. Use only facts in the JSON you are given. Do not add numbers. Never use the words proven, proof, whenever, guarantee or anonymous. Say "in every replay" instead of "always". No markdown.';
 
@@ -18,4 +19,14 @@ export function bedrockInputOf(report: CauseReport): BedrockInput {
     headline: report.headline,
     linkDiff: report.linkDiff,
   };
+}
+
+export interface WordingDeps {
+  client: BedrockRuntimeClient;
+  modelId: string;
+  timeoutMs?: number;
+}
+
+export function wordWithBedrock(report: CauseReport, deps: WordingDeps): Promise<BedrockWording> {
+  throw new Error('not implemented');
 }
