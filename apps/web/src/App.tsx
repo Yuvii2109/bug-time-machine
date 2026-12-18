@@ -4,6 +4,7 @@ import { App as DarwazaApp } from '@darwaza/web/app';
 import { btm } from './btm.ts';
 import { ConsentPreview } from './consent/ConsentPreview.tsx';
 import { COPY } from './copy.ts';
+import { Playground } from './playground/Playground.tsx';
 import { matchWebRoute } from './routes.ts';
 import { TicketPage } from './ticket/TicketPage.tsx';
 
@@ -32,13 +33,17 @@ export function App() {
     const id = match?.params.id ?? '';
     page = <TicketPage key={id} id={id} />;
   } else if (screen === 'Playground') {
-    page = (
-      <main>
-        <p>{COPY.notBuilt}</p>
-      </main>
-    );
+    page = <Playground />;
   } else {
-    page = <DarwazaApp />;
+    page = (
+      <DarwazaApp
+        landingExtra={
+          <a href="#/playground" data-testid="landing-playground" aria-label={COPY.landingPlayground}>
+            {COPY.landingPlayground}
+          </a>
+        }
+      />
+    );
   }
 
   return (

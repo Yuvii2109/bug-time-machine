@@ -100,6 +100,19 @@ export function mockAnswer(state: MockState, fixtures: MockFixtures, req: MockRe
   if (ticketId !== undefined && method === 'DELETE') return deleteTicket(state, ticketId);
   const analyzeId = ANALYZE_PATH_RE.exec(path)?.[1];
   if (analyzeId !== undefined && method === 'POST') return analyzeTicket(state, fixtures, analyzeId);
+  if (method === 'GET' && path === '/api/btm/playground') {
+    return reply(200, {
+      v: 1,
+      cards: [
+        {
+          bug: 1,
+          title: "#1 Capital letters in the email: 'No account'",
+          ticketId: HERO_REF,
+          tryIt: 'Sign up as test.user@example.com, then sign in as Test.User@Example.com.',
+        },
+      ],
+    });
+  }
   return errorReply(404, 'NOT_FOUND');
 }
 
