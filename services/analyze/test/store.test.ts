@@ -1,16 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import type { Capsule, CauseReport } from '@btm/shared';
+import type { CauseReport } from '@btm/shared';
 import { analysisItemOf, traceQueryInput } from '../src/store.ts';
 
 const ref = '4bf92f3577b34da6a3ce929d0e0e4736';
-
-function readCapsule(): Capsule {
-  return JSON.parse(
-    readFileSync(import.meta.dirname + '/../../../fixtures/capsules/hero.sample.json', 'utf8'),
-  ) as Capsule;
-}
 
 function readReport(): CauseReport {
   return JSON.parse(
