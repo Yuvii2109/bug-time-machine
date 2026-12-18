@@ -1,6 +1,7 @@
 import type { Capsule, FlipGroup, FlipId, PropertyId } from '@btm/shared';
 import { describeShort, NAMES_PER_FLIP } from '@btm/shared';
-import { getAtPath, refake, setAtPath } from '@btm/replay';
+import { getAtPath, rebuildCopies, refake, setAtPath } from '@btm/replay';
+import { EMAIL_IDENTITY_FLIPS } from './flips/email-identity.ts';
 import { EMAIL_SHAPE_FLIPS } from './flips/email-shape.ts';
 import { propertiesOf } from './properties.ts';
 
@@ -85,6 +86,49 @@ export function buildVariants(capsule: Capsule, field: string): Variant[] {
         capsule: variantCapsule,
         properties: propertiesOf(changed),
       });
+    }
+  }
+
+  const originalStandIn = capsule.standIns.find((standIn) =>
+    standIn.copies.some((copy) => copy.path === field),
+  );
+  if (originalStandIn === undefined) return variants;
+
+  for (const flip of EMAIL_IDENTITY_FLIPS) {
+    if (flip.apply(originalStandIn.canonical) === null) continue;
+
+    for (const casing of ['recorded', 'lower'] as const) {
+      for (let name = 1; name <= NAMES_PER_FLIP; name += 1) {
+        const base = refake(capsule, name);
+        const standIn = base.standIns.find((candidate) => candidate.id === originalStandIn.id);
+        if (standIn === undefined) continue;
+        const changed = flip.apply(standIn.canonical);
+        if (changed === null) throw new Error(`identity flip n/a for name ${name}`);
+
+        let variantCapsule = rebuildCopies(base, standIn.id, changed);
+        if (casing === 'lower') {
+          const input = getAtPath(variantCapsule, field);
+          if (typeof input !== 'string') continue;
+          const lowered = input.toLowerCase();
+          variantCapsule = setAtPath(variantCapsule, field, lowered);
+          const updatedStandIn = variantCapsule.standIns.find((candidate) => candidate.id === standIn.id);
+          const inputCopy = updatedStandIn?.copies.find((copy) => copy.path === field);
+          if (inputCopy !== undefined) inputCopy.value = lowered;
+        }
+
+        const value = getAtPath(variantCapsule, field);
+        variants.push({
+          flip: flip.id,
+          group: 'identity',
+          label: `${flip.label}, ${casing === 'lower' ? 'lowercase' : 'recorded casing'}`,
+          casing,
+          param: null,
+          name,
+          applicable: true,
+          capsule: variantCapsule,
+          properties: typeof value === 'string' ? [...propertiesOf(value), flip.property] : [flip.property],
+        });
+      }
     }
   }
   return variants;
