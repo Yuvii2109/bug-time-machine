@@ -2,6 +2,8 @@ export { runVariant, classify } from './runner.ts';
 export { propertiesOf, rowOutcome } from './properties.ts';
 export { EMAIL_SHAPE_FLIPS } from './flips/email-shape.ts';
 export type { ShapeFlip } from './flips/email-shape.ts';
+export { EMAIL_IDENTITY_FLIPS } from './flips/email-identity.ts';
+export type { IdentityFlip } from './flips/email-identity.ts';
 export { buildVariants } from './variants.ts';
 export type { Variant } from './variants.ts';
 export { analyze, pickField } from './analyze.ts';

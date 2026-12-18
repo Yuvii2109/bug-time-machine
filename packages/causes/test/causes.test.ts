@@ -44,8 +44,8 @@ test('AN3', async () => {
     budgetMs: 60_000,
   };
   const report = await analyze(capsule, heroTarget, options);
-  assert.equal(report.rows.length, 8);
-  assert.equal(report.totalReplays, 59);
+  assert.equal(report.rows.length, 16);
+  assert.equal(report.totalReplays, 123);
   assert.equal(report.createdAt, '2026-12-17T14:31:05.000Z');
   assert.deepEqual(report.rows[7], {
     flip: 'to-nfd',
@@ -112,7 +112,7 @@ test('CE10', async () => {
   assert.equal(report.verdict, 'needs-real-value');
 });
 
-test('TH1', async () => {
+test('CE2', async () => {
   const capsule = heroTestCapsule();
   const report = await analyze(capsule, heroTarget, {
     analyzerSha: capsule.gitSha,
@@ -120,55 +120,45 @@ test('TH1', async () => {
     budgetMs: 60_000,
   });
   const H = readH();
-  assert.deepEqual(report.rows.slice(0, 8), H.rows.slice(0, 8));
-});
-
-test('TH2', async () => {
-  const capsule = heroTestCapsule();
-  const report = await analyze(capsule, heroTarget, {
-    analyzerSha: capsule.gitSha,
-    nowIso: () => '2026-12-17T14:31:05.000Z',
-    budgetMs: 60_000,
-  });
-  assert.deepEqual(report.headline, [
-    'Every replay with a capital letter in the email failed (4 kinds of change × 8 names = 32/32).',
-    'Every replay with a space at either end failed (16/16).',
-    'Every all-lowercase replay with no edge spaces passed (8/8).',
-  ]);
-});
-
-test('TH3', async () => {
-  const capsule = heroTestCapsule();
-  const report = await analyze(capsule, heroTarget, {
-    analyzerSha: capsule.gitSha,
-    nowIso: () => '2026-12-17T14:31:05.000Z',
-    budgetMs: 60_000,
-  });
   assert.deepEqual(
-    report.rules.map((rule) => [rule.property, rule.kind]),
-    [
-      ['capital', 'primary'],
-      ['edge-space', 'also-fails'],
-      ['nfd', 'not-tested'],
-      ['length', 'not-tested'],
-      ['domain', 'not-tested'],
-      ['plus-tag', 'not-tested'],
-      ['digits', 'not-tested'],
-    ],
+    report.rows.map((row) => ({
+      flip: row.flip,
+      casing: row.casing,
+      failed: row.failed,
+      runs: row.runs,
+      note: row.note,
+    })),
+    H.rows.map((row) => ({
+      flip: row.flip,
+      casing: row.casing,
+      failed: row.failed,
+      runs: row.runs,
+      note: row.note,
+    })),
   );
 });
 
-test('TH4', async () => {
+test('CE3', async () => {
   const capsule = heroTestCapsule();
   const report = await analyze(capsule, heroTarget, {
     analyzerSha: capsule.gitSha,
     nowIso: () => '2026-12-17T14:31:05.000Z',
     budgetMs: 60_000,
   });
-  assert.equal(report.totalReplays, 59);
+  assert.deepEqual(report.rules, readH().rules);
 });
 
-test('TH5', async () => {
+test('CE4', async () => {
+  const capsule = heroTestCapsule();
+  const report = await analyze(capsule, heroTarget, {
+    analyzerSha: capsule.gitSha,
+    nowIso: () => '2026-12-17T14:31:05.000Z',
+    budgetMs: 60_000,
+  });
+  assert.deepEqual(report.headline, readH().headline);
+});
+
+test('CE5', async () => {
   const capsule = heroTestCapsule();
   const report = await analyze(capsule, heroTarget, {
     analyzerSha: capsule.gitSha,
@@ -176,11 +166,36 @@ test('TH5', async () => {
     budgetMs: 60_000,
   });
   assert.equal(report.linkDiff, 'sign-up stored the email in lowercase; sign-in looked it up with 3 capitals.');
+});
+
+test('CE6', async () => {
+  const capsule = heroTestCapsule();
+  const report = await analyze(capsule, heroTarget, {
+    analyzerSha: capsule.gitSha,
+    nowIso: () => '2026-12-17T14:31:05.000Z',
+    budgetMs: 60_000,
+  });
   assert.equal(report.probeLine, 'At crash time we checked 2 spellings: as typed (not found), lowercase (found).');
-  assert.deepEqual(report.notTested, [
-    'Decomposed accents (NFD): no accents in this value',
-    'Combinations of two changes, except lowercase plus a space at one end.',
-  ]);
+});
+
+test('CE7', async () => {
+  const capsule = heroTestCapsule();
+  const report = await analyze(capsule, heroTarget, {
+    analyzerSha: capsule.gitSha,
+    nowIso: () => '2026-12-17T14:31:05.000Z',
+    budgetMs: 60_000,
+  });
+  assert.deepEqual(report.notTested, readH().notTested);
+});
+
+test('CE8', async () => {
+  const capsule = heroTestCapsule();
+  const report = await analyze(capsule, heroTarget, {
+    analyzerSha: capsule.gitSha,
+    nowIso: () => '2026-12-17T14:31:05.000Z',
+    budgetMs: 60_000,
+  });
+  assert.equal(report.totalReplays, 123);
 });
 
 test('when the time budget trips, each row that never ran is listed once in notTested', async () => {

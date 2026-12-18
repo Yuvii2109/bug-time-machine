@@ -41,7 +41,7 @@ test('BO1', () => {
       },
       storedBy: { 'ACCT#': 'sign-up', 'USER#': 'sign-up', 'PASS#': 'pre-approve guest' },
     },
-    keepRecent: [],
+    keepRecent: ['POST /api/app/dues/pay', 'POST /api/app/guests/preapprove'],
     expectations: {},
   });
 });
