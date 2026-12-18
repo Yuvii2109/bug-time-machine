@@ -1,4 +1,4 @@
-import type { CauseReport, Capsule, Episode, HttpApiEvent, Item, RouteKey, SpanId, TraceId } from '@btm/shared';
+import type { CauseReport, Capsule, Episode, HttpApiEvent, Item, PlaygroundCard, RouteKey, SpanId, TraceId } from '@btm/shared';
 import type { BtmStore } from '../../src/store.ts';
 
 export function ev(routeKey: RouteKey, body?: string, id?: string): HttpApiEvent {
@@ -17,14 +17,34 @@ export function ev(routeKey: RouteKey, body?: string, id?: string): HttpApiEvent
   };
 }
 
-export interface FakeStoreAnswers { queryTrace?: Item[]; takeSlot?: boolean; deleteTrace?: number; isPinned?: boolean }
+export interface FakeStoreAnswers {
+  queryTrace?: Item[];
+  takeSlot?: boolean;
+  deleteTrace?: number;
+  isPinned?: boolean;
+  listPins?: PlaygroundCard[];
+}
 export interface FakeStore extends BtmStore {
-  calls: { queryTrace: unknown[][]; putEpisode: unknown[][]; deleteTrace: unknown[][]; isPinned: unknown[][]; takeSlot: unknown[][] };
+  calls: {
+    queryTrace: unknown[][];
+    putEpisode: unknown[][];
+    deleteTrace: unknown[][];
+    isPinned: unknown[][];
+    listPins: unknown[][];
+    takeSlot: unknown[][];
+  };
 }
 
 /** A BtmStore whose methods record their arguments and return the given answers. */
 export function fakeStore(over: FakeStoreAnswers = {}): FakeStore {
-  const calls: FakeStore['calls'] = { queryTrace: [], putEpisode: [], deleteTrace: [], isPinned: [], takeSlot: [] };
+  const calls: FakeStore['calls'] = {
+    queryTrace: [],
+    putEpisode: [],
+    deleteTrace: [],
+    isPinned: [],
+    listPins: [],
+    takeSlot: [],
+  };
   return {
     calls,
     queryTrace: (...args) => {
@@ -42,6 +62,10 @@ export function fakeStore(over: FakeStoreAnswers = {}): FakeStore {
     isPinned: (...args) => {
       calls.isPinned.push(args);
       return Promise.resolve(over.isPinned ?? false);
+    },
+    listPins: (...args) => {
+      calls.listPins.push(args);
+      return Promise.resolve(over.listPins ?? []);
     },
     takeSlot: (...args) => {
       calls.takeSlot.push(args);
