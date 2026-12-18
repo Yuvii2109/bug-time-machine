@@ -428,3 +428,16 @@ test('PD7 with the daily cap reached the response is unchanged, with no header a
   assert.deepEqual(btmHeaders(res), []);
   assert.deepEqual(lines, []);
 });
+
+test('an expectation that changes its argument changes neither the response nor the capsule', async (t) => {
+  captureBtmLines(t);
+  const { deps, recorded } = fakeDeps('stored');
+  const holds = (ctx: ExpectationContext): boolean => {
+    ctx.response.headers = { 'x-btm-ref': 'changed' };
+    if (typeof ctx.body === 'object' && ctx.body !== null && !Array.isArray(ctx.body)) ctx.body.amount = 'changed';
+    return true;
+  };
+  const res = await runPending(deps, { ...OPTSP, expectations: { 'POST /api/app/dues/pay': { ...PAY_RULE, holds } } });
+  assert.deepEqual(res, jsonResult(201, { ok: true }));
+  assert.deepEqual(recorded.raws[0]?.request.body, { head: 'corpus', amount: '1,00,000' });
+});
