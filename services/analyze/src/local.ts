@@ -9,15 +9,19 @@ if (args === null) {
   console.error('causes: usage: npm run causes -- <capsule.json> [--json]');
   process.exitCode = 2;
 } else {
-  let capsule: Capsule | null = null;
+  let capsule: Capsule | undefined;
   try {
-    capsule = JSON.parse(readFileSync(args.file, 'utf8')) as Capsule;
+    const parsed: unknown = JSON.parse(readFileSync(args.file, 'utf8'));
+    // A file whose JSON is not an object (null, an array, a number) is no capsule: the same answer as a bad file.
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) capsule = parsed as Capsule;
   } catch {
-    console.error(`causes: cannot read ${args.file}`);
-    process.exitCode = 2;
+    // Handled below with the non-object case.
   }
 
-  if (capsule !== null) {
+  if (capsule === undefined) {
+    console.error(`causes: cannot read ${args.file}`);
+    process.exitCode = 2;
+  } else {
     process.env.BTM_REPLAY_ALLOWED = 'true';
     process.env.AWS_ENDPOINT_URL_DYNAMODB = 'http://127.0.0.1:9';
     process.env.AWS_REGION = 'ap-southeast-2';
@@ -36,5 +40,6 @@ if (args === null) {
     } else {
       process.stdout.write(`${formatCausesTable(report).join('\n')}\n`);
     }
+    process.exitCode = 0;
   }
 }
