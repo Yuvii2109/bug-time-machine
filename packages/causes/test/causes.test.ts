@@ -1,11 +1,18 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { jsonResult } from '@btm/shared';
-import type { ReplayTarget } from '@btm/shared';
+import type { CauseReport, ReplayTarget } from '@btm/shared';
 import { analyze, pickField } from '../src/index.ts';
 import { HERO_OPTIONS, heroTarget, heroTestCapsule } from './fixtures/hero-handler.ts';
 
 let previousReplayAllowed: string | undefined;
+
+function readH(): CauseReport {
+  return JSON.parse(
+    readFileSync(import.meta.dirname + '/../../../fixtures/reports/hero.sample.json', 'utf8'),
+  ) as CauseReport;
+}
 
 before(() => {
   previousReplayAllowed = process.env.BTM_REPLAY_ALLOWED;
@@ -103,4 +110,75 @@ test('CE10', async () => {
   };
   const report = await analyze(capsule, target, options);
   assert.equal(report.verdict, 'needs-real-value');
+});
+
+test('TH1', async () => {
+  const capsule = heroTestCapsule();
+  const report = await analyze(capsule, heroTarget, {
+    analyzerSha: capsule.gitSha,
+    nowIso: () => '2026-12-17T14:31:05.000Z',
+    budgetMs: 60_000,
+  });
+  const H = readH();
+  assert.deepEqual(report.rows.slice(0, 8), H.rows.slice(0, 8));
+});
+
+test('TH2', async () => {
+  const capsule = heroTestCapsule();
+  const report = await analyze(capsule, heroTarget, {
+    analyzerSha: capsule.gitSha,
+    nowIso: () => '2026-12-17T14:31:05.000Z',
+    budgetMs: 60_000,
+  });
+  assert.deepEqual(report.headline, [
+    'Every replay with a capital letter in the email failed (4 kinds of change × 8 names = 32/32).',
+    'Every replay with a space at either end failed (16/16).',
+    'Every all-lowercase replay with no edge spaces passed (8/8).',
+  ]);
+});
+
+test('TH3', async () => {
+  const capsule = heroTestCapsule();
+  const report = await analyze(capsule, heroTarget, {
+    analyzerSha: capsule.gitSha,
+    nowIso: () => '2026-12-17T14:31:05.000Z',
+    budgetMs: 60_000,
+  });
+  assert.deepEqual(
+    report.rules.map((rule) => [rule.property, rule.kind]),
+    [
+      ['capital', 'primary'],
+      ['edge-space', 'also-fails'],
+      ['nfd', 'not-tested'],
+      ['length', 'not-tested'],
+      ['domain', 'not-tested'],
+      ['plus-tag', 'not-tested'],
+      ['digits', 'not-tested'],
+    ],
+  );
+});
+
+test('TH4', async () => {
+  const capsule = heroTestCapsule();
+  const report = await analyze(capsule, heroTarget, {
+    analyzerSha: capsule.gitSha,
+    nowIso: () => '2026-12-17T14:31:05.000Z',
+    budgetMs: 60_000,
+  });
+  assert.equal(report.totalReplays, 59);
+});
+
+test('TH5', async () => {
+  const capsule = heroTestCapsule();
+  const report = await analyze(capsule, heroTarget, {
+    analyzerSha: capsule.gitSha,
+    nowIso: () => '2026-12-17T14:31:05.000Z',
+    budgetMs: 60_000,
+  });
+  assert.equal(report.linkDiff, 'sign-up stored the email in lowercase; sign-in looked it up with 3 capitals.');
+  assert.equal(report.probeLine, 'At crash time we checked 2 spellings: as typed (not found), lowercase (found).');
+  assert.deepEqual(report.notTested, [
+    'Decomposed accents (NFD): no accents in this value',
+    'Combinations of two changes, except lowercase plus a space at one end.',
+  ]);
 });
