@@ -219,18 +219,27 @@ function writesOf(calls: readonly RawDbCall[]): ExpectationContext['writes'] {
     const item = call.input.Item;
     if (call.op !== 'PutItem' || call.outcome.kind !== 'written') continue;
     if (typeof item !== 'object' || item === null || Array.isArray(item)) continue;
-    writes.push({ table: call.table, item: item satisfies Item });
+    writes.push({ table: call.table, item: structuredClone(item) satisfies Item });
   }
   return writes;
 }
 
-/** The route's expectation, evaluated in memory, or null when the route has none. A throwing holds propagates (step 9). */
+/**
+ * The route's expectation, evaluated in memory, or null when the route has none. A throwing holds propagates (step 9).
+ * The rule gets copies, as in replay: a rule that changes its argument cannot change the response or the capsule.
+ */
 function expectationOf(ctx: InvocationContext, routeKey: string, body: JsonValue | null, result: HttpResult): ExpectationRecord | null {
   const rules = ctx.options.expectations;
   if (rules === undefined || !Object.hasOwn(rules, routeKey)) return null;
   const rule = rules[routeKey];
   if (rule === undefined) return null;
-  const held = rule.holds({ body, response: result, writes: writesOf(ctx.dbCalls), timeEpoch: ctx.timeEpoch, env: { SOCIETY_TZ: process.env.SOCIETY_TZ } });
+  const held = rule.holds({
+    body: structuredClone(body),
+    response: structuredClone(result),
+    writes: writesOf(ctx.dbCalls),
+    timeEpoch: ctx.timeEpoch,
+    env: { SOCIETY_TZ: process.env.SOCIETY_TZ },
+  });
   return { id: rule.id, text: rule.text, held };
 }
 
