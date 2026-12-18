@@ -94,7 +94,13 @@ for (const group of groups.filter((name) => !name.endsWith(CONTROL_SUFFIX))) {
 }
 
 // 5. BtmTable, without the PLAYGROUND cards (their fixed tryIt texts hold needles on purpose)
-const table = stackOutputs(stack)['BtmTableName'];
+let outputs: Record<string, string>;
+try {
+  outputs = stackOutputs(stack);
+} catch {
+  fail(PREFIX, `cannot read the outputs of ${stack}`);
+}
+const table = outputs['BtmTableName'];
 if (table === undefined) fail(PREFIX, `${stack} has no BtmTableName output`);
 let items: Record<string, AttributeValue>[];
 try {
