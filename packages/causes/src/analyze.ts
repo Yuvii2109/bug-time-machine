@@ -1,0 +1,229 @@
+import { CONTROL_RUNS, ENGINE_BUDGET_MS, NAMES_PER_FLIP, VERDICT_TEXT } from '@btm/shared';
+import { buildVariants } from './variants.ts';
+import { EMAIL_SHAPE_FLIPS } from './flips/email-shape.ts';
+import { classify, runVariant } from './runner.ts';
+import type {
+  Capsule,
+  CauseRow,
+  CauseReport,
+  ReplayOutcome,
+  ReplayTarget,
+  Verdict,
+} from '@btm/shared';
+import type { Variant } from './variants.ts';
+
+export interface AnalyzeOptions {
+  analyzerSha: string;
+  nowIso: () => string;
+  budgetMs?: number;
+  zone?: string;
+}
+
+export async function analyze(
+  capsule: Capsule,
+  target: ReplayTarget,
+  options: AnalyzeOptions,
+): Promise<CauseReport> {
+  const start = performance.now();
+  const field = pickField(capsule);
+  const controls: ReplayOutcome[] = [];
+  for (let index = 0; index < CONTROL_RUNS; index += 1) {
+    controls.push(await runVariant(target, capsule));
+  }
+
+  const classified = controls.map((outcome) => classify(outcome, capsule.signature));
+  const sameFailure = classified.filter((outcome) => outcome === 'same-failure').length;
+  const verdict = verdictOf(capsule, options.analyzerSha, controls, sameFailure);
+  const control = { runs: CONTROL_RUNS, sameFailure, signature: capsule.signature };
+  if (verdict === 'reproduced' || verdict === 'needs-real-value') {
+    return reportWithVariants(capsule, target, options, start, field, control, verdict);
+  }
+  const createdAt = options.nowIso();
+
+  return {
+    v: 1,
+    traceId: capsule.traceId,
+    spanId: capsule.spanId,
+    field,
+    verdict,
+    verdictText: VERDICT_TEXT[verdict],
+    createdAt,
+    sha: {
+      capsule: capsule.gitSha,
+      analyzer: options.analyzerSha,
+      same: capsule.gitSha === options.analyzerSha,
+    },
+    control,
+    namesPerFlip: NAMES_PER_FLIP,
+    totalReplays: CONTROL_RUNS,
+    rows: [],
+    rules: [],
+    headline: [],
+    sentence: '',
+    linkDiff: null,
+    probeLine: null,
+    notTested: [],
+    clock: null,
+    honest: null,
+    wording: null,
+    ms: Math.round(performance.now() - start),
+  };
+}
+
+async function reportWithVariants(
+  capsule: Capsule,
+  target: ReplayTarget,
+  options: AnalyzeOptions,
+  start: number,
+  field: string,
+  control: CauseReport['control'],
+  verdict: Verdict,
+): Promise<CauseReport> {
+  const budget = options.budgetMs ?? ENGINE_BUDGET_MS;
+  const variants = buildVariants(capsule, field);
+  const rows = new Map<string, CauseRow>();
+  const notRun: string[] = [];
+  let executed = 0;
+  let budgetExceeded = false;
+
+  for (const variant of variants) {
+    const key = rowKey(variant);
+    if (!variant.applicable) {
+      rows.set(key, {
+        flip: variant.flip,
+        label: variant.label,
+        group: variant.group,
+        casing: variant.casing,
+        param: variant.param,
+        runs: 0,
+        failed: 0,
+        passed: 0,
+        differentFailure: 0,
+        inconclusive: 0,
+        outcome: 'n/a',
+        note: naNoteOf(variant.flip),
+        properties: variant.properties,
+      });
+      continue;
+    }
+
+    if (budgetExceeded || performance.now() - start > budget) {
+      budgetExceeded = true;
+      if (!rows.has(key) && !notRun.includes(variant.label)) notRun.push(`${variant.label}: not run (time budget)`);
+      continue;
+    }
+
+    let outcome: ReplayOutcome;
+    try {
+      outcome = await runVariant(target, variant.capsule);
+    } catch {
+      outcome = { kind: 'unsupported', op: 'replay', ms: 0 };
+    }
+    executed += 1;
+    const row = rows.get(key) ?? {
+      flip: variant.flip,
+      label: variant.label,
+      group: variant.group,
+      casing: variant.casing,
+      param: variant.param,
+      runs: 0,
+      failed: 0,
+      passed: 0,
+      differentFailure: 0,
+      inconclusive: 0,
+      outcome: 'mixed',
+      note: '',
+      properties: variant.properties,
+    };
+    row.runs += 1;
+    const classification = classify(outcome, capsule.signature);
+    if (classification === 'same-failure') row.failed += 1;
+    else if (classification === 'pass') row.passed += 1;
+    else if (classification === 'different-failure') row.differentFailure += 1;
+    else row.inconclusive += 1;
+    row.outcome = rowOutcome(row);
+    rows.set(key, row);
+  }
+
+  const createdAt = options.nowIso();
+  const orderedRows = [...rows.values()];
+  return {
+    v: 1,
+    traceId: capsule.traceId,
+    spanId: capsule.spanId,
+    field,
+    verdict,
+    verdictText: VERDICT_TEXT[verdict],
+    createdAt,
+    sha: {
+      capsule: capsule.gitSha,
+      analyzer: options.analyzerSha,
+      same: capsule.gitSha === options.analyzerSha,
+    },
+    control,
+    namesPerFlip: NAMES_PER_FLIP,
+    totalReplays: CONTROL_RUNS + executed,
+    rows: orderedRows,
+    rules: [],
+    headline: [],
+    sentence: '',
+    linkDiff: null,
+    probeLine: null,
+    notTested: notRun,
+    clock: null,
+    honest: null,
+    wording: null,
+    ms: Math.round(performance.now() - start),
+  };
+}
+
+export function pickField(capsule: Capsule): string {
+  for (const standIn of capsule.standIns) {
+    if (standIn.kind !== 'email') continue;
+    const input = standIn.copies.find((copy) => copy.role === 'input');
+    if (input !== undefined) return input.path;
+  }
+  return '';
+}
+
+function verdictOf(
+  capsule: Capsule,
+  analyzerSha: string,
+  controls: readonly ReplayOutcome[],
+  sameFailure: number,
+): Verdict {
+  if (sameFailure === CONTROL_RUNS) return 'reproduced';
+  if (capsule.gitSha !== analyzerSha) return 'code-changed';
+  if (controls.some((outcome) => outcome.kind === 'unsupported')) return 'unsupported-db-op';
+  if (controls.some((outcome) => outcome.kind === 'unknown-key')) return 'inconclusive-unknown-key';
+  if (controls.some((outcome, index) => index > 0 && !sameOutcome(outcome, controls[0]))) return 'flaky';
+  return 'needs-real-value';
+}
+
+function sameOutcome(left: ReplayOutcome, right: ReplayOutcome | undefined): boolean {
+  if (right === undefined || left.kind !== right.kind) return false;
+  if (left.kind === 'failure' && right.kind === 'failure') {
+    return left.signature === right.signature && left.statusCode === right.statusCode;
+  }
+  if (left.kind === 'pass' && right.kind === 'pass') {
+    return left.statusCode === right.statusCode;
+  }
+  return true;
+}
+
+function rowKey(variant: Variant): string {
+  return `${variant.flip}\u0000${variant.casing ?? ''}\u0000${variant.param ?? ''}`;
+}
+
+function naNoteOf(flip: Variant['flip']): string {
+  return EMAIL_SHAPE_FLIPS.find((candidate) => candidate.id === flip)?.naNote ?? '';
+}
+
+function rowOutcome(row: CauseRow): CauseRow['outcome'] {
+  if (row.runs === 0) return 'n/a';
+  if (row.failed === row.runs) return 'fails';
+  if (row.passed === row.runs) return 'passes';
+  if (row.differentFailure === row.runs) return 'fails-differently';
+  if (row.inconclusive === row.runs) return 'inconclusive';
+  return 'mixed';
+}
