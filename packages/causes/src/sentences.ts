@@ -32,7 +32,30 @@ export function rowNote(
   rules: readonly PropertyRule[],
   rows: readonly CauseRow[],
 ): string {
-  throw new Error('not implemented');
+  if (row.outcome === 'n/a') return row.note;
+
+  const asReported = rows.find((candidate) => candidate.group === 'as-reported');
+  if (row.group === 'shape' && row.outcome === 'passes' && asReported?.outcome === 'fails') {
+    return 'fixes it';
+  }
+
+  const hasAlsoFails = row.properties.some((property) =>
+    rules.some((rule) => rule.property === property && rule.kind === 'also-fails'),
+  );
+  const hasPrimary = row.properties.some((property) =>
+    rules.some((rule) => rule.property === property && rule.kind === 'primary'),
+  );
+  if (row.outcome === 'fails' && hasAlsoFails && !hasPrimary) return 'also breaks it';
+
+  if (
+    row.group === 'identity'
+    && row.properties.some((property) =>
+      rules.some((rule) => rule.property === property && rule.kind === 'no-effect'),
+    )
+  ) {
+    return 'no effect';
+  }
+  return '';
 }
 
 export function headline(
@@ -41,7 +64,65 @@ export function headline(
   fieldWord: string,
   namesPerFlip: number,
 ): string[] {
-  throw new Error('not implemented');
+  const headlineRules = rules.filter(
+    (rule) => rule.kind === 'primary' || rule.kind === 'also-fails',
+  );
+  const lines: string[] = [];
+
+  if (headlineRules.length === 0) {
+    lines.push('No single change we tried explains every failure.');
+  } else {
+    for (const [index, rule] of headlineRules.entries()) {
+      const phrase = PROPERTY_PHRASES[rule.property]?.present;
+      if (phrase === undefined) continue;
+      const present = phrase.replace('<field>', fieldWord);
+      if (index === 0) {
+        const k = rows.filter(
+          (row) => row.properties.includes(rule.property) && row.failed + row.passed > 0,
+        ).length;
+        lines.push(
+          `Every replay with ${present} failed (${k} kinds of change × ${namesPerFlip} names = ${rule.presentFails}/${rule.presentFails}).`,
+        );
+      } else {
+        lines.push(`Every replay with ${present} failed (${rule.presentFails}/${rule.presentFails}).`);
+      }
+    }
+
+    const headlineProperties = new Set(headlineRules.map((rule) => rule.property));
+    const passRows = rows.filter(
+      (row) => row.failed + row.passed > 0
+        && row.properties.every((property) => !headlineProperties.has(property)),
+    );
+    const passRuns = passRows.reduce((total, row) => total + row.failed + row.passed, 0);
+    if (passRuns > 0 && passRows.every((row) => row.failed === 0)) {
+      const adjectives = headlineRules
+        .map((rule) => PROPERTY_PHRASES[rule.property]?.adjective ?? '')
+        .filter((value) => value !== '')
+        .join(' ');
+      const withPhrases = headlineRules
+        .map((rule) => PROPERTY_PHRASES[rule.property]?.withPhrase ?? '')
+        .filter((value) => value !== '')
+        .join(' and ');
+      const adjectivePart = adjectives === '' ? '' : `${adjectives} `;
+      const withPart = withPhrases === '' ? '' : ` ${withPhrases}`;
+      lines.push(`Every ${adjectivePart}replay${withPart} passed (${passRuns}/${passRuns}).`);
+    }
+  }
+
+  const noEffect = rules
+    .filter((rule) => rule.kind === 'no-effect')
+    .map((rule) => rule.label);
+  if (noEffect.length > 0) {
+    const labels = noEffect.length === 1
+      ? noEffect[0]
+      : noEffect.length === 2
+        ? `${noEffect[0]} and ${noEffect[1]}`
+        : `${noEffect.slice(0, -1).join(', ')} and ${noEffect[noEffect.length - 1]}`;
+    if (labels !== undefined && labels.length > 0) {
+      lines.push(`${labels[0]?.toUpperCase() ?? ''}${labels.slice(1)} made no difference.`);
+    }
+  }
+  return lines;
 }
 
 export function linkDiff(capsule: Capsule, field: string): string | null {
