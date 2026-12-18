@@ -67,6 +67,7 @@ test('setAtPath replaces existing leaves only', () => {
   assert.deepEqual(setAtPath({ items: [] as string[] }, 'items[2]', 'x'), { items: [] });
   assert.deepEqual(setAtPath({ a: 'y' }, 'a b', 'x'), { a: 'y' });
   assert.deepEqual(setAtPath({ a: 'y' }, 'a', 'x'), { a: 'x' });
+  assert.deepEqual(setAtPath({ items: ['y'] }, 'items.length', 'x'), { items: ['y'] });
 });
 
 test('setAtPath never writes through an inherited member', () => {
