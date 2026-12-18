@@ -5,7 +5,8 @@ import { analyzeTicket, deleteTicket, getTicket, messageOf } from '../api.ts';
 import { COPY } from '../copy.ts';
 import { CausesTable } from './CausesTable.tsx';
 import { BedrockChip } from './BedrockChip.tsx';
-import { controlLine, labelled, replaysLine, shaNote, showWording } from './causes.ts';
+import { HonestCard } from './HonestCard.tsx';
+import { controlLine, labelled, replaysLine, shaNote, showHonest, showWording } from './causes.ts';
 import { afterDelete } from './delete.ts';
 import {
   capturedAtText,
@@ -271,6 +272,7 @@ export function TicketPage({ id }: TicketPageProps) {
                   {sha7(analysis.sha.capsule)}
                 </p>
                 {shaNoteText !== null && <p>{shaNoteText}</p>}
+                {showHonest(analysis) && analysis.honest !== null && <HonestCard card={analysis.honest} />}
                 {analysis.rows.length > 0 && <CausesTable rows={analysis.rows} namesPerFlip={analysis.namesPerFlip} />}
                 {analysis.headline.length > 0 && (
                   <ul data-testid="causes-headline">

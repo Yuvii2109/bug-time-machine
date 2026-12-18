@@ -3,17 +3,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { BedrockWording, CauseReport } from '@btm/shared';
+import type { BedrockWording, CauseReport, HonestCard } from '@btm/shared';
 import {
   bedrockChipText,
   bedrockInputText,
   causeRowsForDisplay,
   controlLine,
+  factLines,
   failedHeader,
   failedText,
   labelled,
   replaysLine,
   shaNote,
+  showHonest,
   showWording,
 } from '../src/ticket/causes.ts';
 import type { CauseDisplayRow } from '../src/ticket/causes.ts';
@@ -211,4 +213,39 @@ test('BC4', () => {
     '  "verdict": "reproduced",',
   ]);
   assert.equal(bedrockInputText({ ...R, wording: null }), null);
+});
+
+const H: HonestCard = {
+  title: 'Not reproduced with stand-ins (0/8). No flip changes anything.',
+  lines: [
+    'A value-based rule is likely. Checking it needs the real email domain, which we never stored.',
+    'Kept: length, capitals, dots, script. Not kept: the actual domain.',
+  ],
+  facts: [
+    { label: 'public webmail', value: 'no' },
+    { label: 'reserved/test domain', value: 'no' },
+    { label: 'matched a value list the app registered', value: 'yes' },
+  ],
+  kept: ['length', 'capitals', 'dots', 'script'],
+  notKept: ['the actual domain'],
+  nextStep: 'Next step: check value-based rules on this path (blocklists, allowlists).',
+};
+
+test('HC1', () => {
+  assert.deepEqual(factLines(H), [
+    'public webmail: no',
+    'reserved/test domain: no',
+    'matched a value list the app registered: yes',
+  ]);
+});
+
+test('HC2', () => {
+  assert.deepEqual(factLines({ ...H, facts: [] }), []);
+});
+
+test('HC3', () => {
+  const R = loadSampleReport();
+  assert.equal(showHonest(R), false);
+  assert.equal(showHonest({ ...R, verdict: 'needs-real-value', honest: H }), true);
+  assert.equal(showHonest({ ...R, verdict: 'needs-real-value', honest: null }), false);
 });
