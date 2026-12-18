@@ -71,3 +71,11 @@ test('X14', () => {
 test('X15', () => {
   assert.equal(flipOf('other-domain').apply('ashok@mail.test'), 'ashok@post.test');
 });
+
+test('shorter-local is n/a when dropping the last segment would leave an empty local part', () => {
+  // Not in the card (rule 2 only names the unchanged case): `@example.com` is no email, so the flip does not apply.
+  for (const email of ['.ashok@example.com', '_ashok@example.com', '-ashok@example.com']) {
+    assert.equal(flipOf('shorter-local').apply(email), null, email);
+  }
+});
+

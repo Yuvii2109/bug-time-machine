@@ -12,6 +12,8 @@ export type { MiddlewareArgs, MiddlewareNext } from './replay-middleware.ts';
 export { eventFromCapsule, replayBlockOf } from './event.ts';
 export { formatReplayLine, runReplay } from './run-replay.ts';
 export type { RunReplayOptions } from './run-replay.ts';
+export { freezeClock } from './clock.ts';
+export { silenceLogs } from './silence.ts';
 export { getAtPath, setAtPath } from './fake/paths.ts';
 export { classifyLeaf, leafRoleOf } from './fake/classify.ts';
 export type { LeafRole } from './fake/classify.ts';
