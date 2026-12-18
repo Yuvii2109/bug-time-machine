@@ -151,3 +151,24 @@ test('PU6', async (t) => {
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('a connection that drops while the body is read exits 3 like a failed fetch', async (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), 'btm-cli-'));
+  try {
+    const errs: string[] = [];
+    t.mock.method(console, 'error', (...args: unknown[]) => {
+      errs.push(args.map(String).join(' '));
+    });
+    const dropping: typeof fetch = () => Promise.resolve(new Response(new ReadableStream({
+      start(controller) {
+        controller.error(new TypeError('terminated'));
+      },
+    }), { status: 200 }));
+    const code = await pull(HERO, 'https://api.example.com', tmp, dropping);
+    assert.equal(code, 3);
+    assert.deepEqual(errs, [`pull: could not reach ${URL1} (TypeError)`]);
+    assert.equal(existsSync(join(tmp, 'events')), false);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
