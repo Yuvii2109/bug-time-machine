@@ -128,8 +128,8 @@ test('BV7', () => {
     .filter((variant) => variant.flip === 'shorter-local')
     .map((variant) => variant.label);
   assert.deepEqual(labels, [
-    ...Array<string>(NAMES_PER_FLIP).fill('Shorter local part, recorded casing'),
-    ...Array<string>(NAMES_PER_FLIP).fill('Shorter local part, lowercase'),
+    ...Array<string>(8).fill('Shorter local part, recorded casing'),
+    ...Array<string>(8).fill('Shorter local part, lowercase'),
   ]);
 });
 
