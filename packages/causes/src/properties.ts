@@ -3,7 +3,8 @@ import type { CauseRow, PropertyId } from '@btm/shared';
 export function propertiesOf(value: string): PropertyId[] {
   const properties: PropertyId[] = [];
   if (/\p{Lu}/u.test(value)) properties.push('capital');
-  if (/^\s|\s$/u.test(value)) properties.push('edge-space');
+  // A-T04a rule 3: a space is /\s/u but not U+FEFF, as in fingerprint (a byte order mark counts as zero-width).
+  if (/^[^\S\uFEFF]|[^\S\uFEFF]$/u.test(value)) properties.push('edge-space');
 
   if (value.normalize('NFC') !== value) properties.push('nfd');
 

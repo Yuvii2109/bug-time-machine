@@ -182,3 +182,28 @@ test('TH5', async () => {
     'Combinations of two changes, except lowercase plus a space at one end.',
   ]);
 });
+
+test('when the time budget trips, each row that never ran is listed once in notTested', async () => {
+  const report = await analyze(heroTestCapsule(), heroTarget, {
+    analyzerSha: 'test',
+    nowIso: () => '2026-12-17T14:31:00.000Z',
+    budgetMs: 0,
+  });
+  assert.equal(report.verdict, 'reproduced');
+  assert.equal(report.totalReplays, 3);
+  const lines = report.notTested.filter((line) => line.endsWith(': not run (time budget)'));
+  assert.equal(new Set(lines).size, lines.length);
+  // Only the first 7 are pinned: later cards (A-T08 identity rows) append rows after the shape rows.
+  assert.deepEqual(
+    lines.slice(0, 7),
+    [
+      'As reported (3 capitals): not run (time budget)',
+      'All lowercase: not run (time budget)',
+      'ALL UPPERCASE: not run (time budget)',
+      'Capital on first letter only: not run (time budget)',
+      'Capital in domain only: not run (time budget)',
+      'Lowercase + trailing space: not run (time budget)',
+      'Lowercase + leading space: not run (time budget)',
+    ],
+  );
+});
