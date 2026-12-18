@@ -19,21 +19,23 @@ export function emailStandIn(canonicalEmail: string, seed: Uint8Array): string {
   const at = canonicalEmail.lastIndexOf('@');
   const local = at < 0 ? canonicalEmail : canonicalEmail.slice(0, at);
   const domain = at < 0 ? '' : canonicalEmail.slice(at + 1);
+  const localPoints = Array.from(local);
   let localOutput = '';
   let runIndex = 0;
   let digitIndex = 0;
   let index = 0;
 
-  while (index < local.length) {
-    const character = local[index] ?? '';
+  while (index < localPoints.length) {
+    const character = localPoints[index] ?? '';
     if (/\p{L}/u.test(character)) {
       const start = index;
-      while (index < local.length && /\p{L}/u.test(local[index] ?? '')) {
+      while (index < localPoints.length && /\p{L}/u.test(localPoints[index] ?? '')) {
         index += 1;
       }
-      const run = local.slice(start, index);
-      if (run.length >= 3 && run.length <= 8) {
-        const entries = NAME_PARTS.filter((part) => part.length === run.length);
+      const runPoints = localPoints.slice(start, index);
+      const run = runPoints.join('');
+      if (runPoints.length >= 3 && runPoints.length <= 8) {
+        const entries = NAME_PARTS.filter((part) => part.length === runPoints.length);
         const seedIndex = (seed[2 * runIndex] ?? 0) * 256 + (seed[2 * runIndex + 1] ?? 0);
         let pickedIndex = entries.length === 0 ? 0 : seedIndex % entries.length;
         if (entries[pickedIndex] === run && entries.length > 0) {
@@ -41,7 +43,7 @@ export function emailStandIn(canonicalEmail: string, seed: Uint8Array): string {
         }
         localOutput += entries[pickedIndex] ?? run;
       } else {
-        for (let characterIndex = 0; characterIndex < run.length; characterIndex += 1) {
+        for (let characterIndex = 0; characterIndex < runPoints.length; characterIndex += 1) {
           const byte = seed[(2 * runIndex + characterIndex) % 32] ?? 0;
           localOutput += 'abcdefghijklmnopqrstuvwxyz'[byte % 26] ?? 'a';
         }
@@ -101,9 +103,12 @@ export function fakeCapsule(raw: RawCapture, options: FakeOptions): Capsule {
   }
 
   const standIns: StandIn[] = [];
+  const sourceEmails = new Set(
+    orderedGroups.filter((group) => group.kind === 'email').map((group) => group.canonical),
+  );
   let transformed = structuredClone(raw);
   for (const group of orderedGroups) {
-    const standIn = makeStandIn(group, options.key, standIns);
+    const standIn = makeStandIn(group, options.key, standIns, sourceEmails);
     standIns.push(standIn);
     for (const leaf of group.leaves) {
       const copy: StandInCopy = {
@@ -191,12 +196,21 @@ function walk(value: unknown, path: string, fieldName: string, leaves: Leaf[]): 
   }
   if (typeof value === 'object' && value !== null) {
     for (const [key, item] of Object.entries(value)) {
-      walk(item, `${path}.${key}`, key, leaves);
+      walk(item, `${path}${pathSegment(key)}`, key, leaves);
     }
   }
 }
 
-function makeStandIn(group: Group, key: Uint8Array, existing: StandIn[]): StandIn {
+function pathSegment(key: string): string {
+  return /^[A-Za-z_$][A-Za-z0-9_$]*$/u.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`;
+}
+
+function makeStandIn(
+  group: Group,
+  key: Uint8Array,
+  existing: StandIn[],
+  sourceEmails: Set<string>,
+): StandIn {
   if (group.kind !== 'email') {
     return {
       id: group.id,
@@ -216,6 +230,7 @@ function makeStandIn(group: Group, key: Uint8Array, existing: StandIn[]): StandI
     const candidateDomain = candidate.slice(candidate.lastIndexOf('@') + 1);
     const claimed = candidate === group.canonical
       || candidateDomain === originalDomain
+      || sourceEmails.has(candidate)
       || existing.some((standIn) => standIn.canonical === candidate);
     if (!claimed) {
       return {

@@ -5,6 +5,7 @@ import fc from 'fast-check';
 import type { Capsule, RawCapture } from '@btm/shared';
 import { fingerprint, fingerprintsMatch } from '@btm/shared';
 import { canonical, fakeCapsule, getAtPath, splitPrefix } from '../src/index.ts';
+import { emailStandIn } from '../src/fake/fake-capsule.ts';
 import { heroRaw } from './fixtures/hero-raw.ts';
 
 const KEY = new Uint8Array(32).fill(7);
@@ -155,4 +156,37 @@ test('FK11', { concurrency: false }, () => {
     assert.equal(local.split('.').includes('kiran'), false);
     assert.equal(local.split('.').includes('rao'), false);
   }), { numRuns: 100 });
+});
+
+test('emailStandIn replaces supplementary-plane letter runs by code point', () => {
+  const standIn = emailStandIn('𐐀𐐁𐐂@example.com', KEY);
+  assert.equal(standIn.includes('𐐀'), false);
+  assert.equal(standIn.includes('𐐁'), false);
+  assert.equal(standIn.includes('𐐂'), false);
+  assert.match(standIn, /^[a-z]+@[a-z.]+$/u);
+});
+
+test('fakeCapsule escapes object keys in copy paths', () => {
+  const raw = heroRaw();
+  const key = 'email["x"].part';
+  raw.request.body = { [key]: 'alice@example.com' };
+  raw.dbTape = [];
+  raw.probes = [];
+  const capsule = fakeCapsule(raw, { key: KEY });
+  const copy = capsule.standIns[0]?.copies[0];
+  const expectedPath = 'request.body["email[\\"x\\"].part"]';
+  assert.equal(copy?.path, expectedPath);
+  assert.equal(getAtPath(capsule, expectedPath), copy?.value);
+  const body = capsule.request.body as Record<string, unknown>;
+  assert.equal(body[key], copy?.value);
+});
+
+test('fakeCapsule rejects stand-ins matching any source email', () => {
+  const raw = rawOf2('alpha@example.com', 'vikas@example.org');
+  const capsule = fakeCapsule(raw, { key: KEY });
+  const sourceEmails = new Set(['alpha@example.com', 'vikas@example.org']);
+  assert.equal(
+    capsule.standIns.some((standIn) => sourceEmails.has(standIn.canonical)),
+    false,
+  );
 });
