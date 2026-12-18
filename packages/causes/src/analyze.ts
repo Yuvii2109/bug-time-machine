@@ -2,6 +2,8 @@ import { CONTROL_RUNS, ENGINE_BUDGET_MS, NAMES_PER_FLIP, VERDICT_TEXT } from '@b
 import { buildVariants } from './variants.ts';
 import { EMAIL_SHAPE_FLIPS } from './flips/email-shape.ts';
 import { classify, runVariant } from './runner.ts';
+import { computeRules } from './rules.ts';
+import { headline, linkDiff, notTested, probeLine, rowNote } from './sentences.ts';
 import type {
   Capsule,
   CauseRow,
@@ -60,8 +62,8 @@ export async function analyze(
     rules: [],
     headline: [],
     sentence: '',
-    linkDiff: null,
-    probeLine: null,
+    linkDiff: linkDiff(capsule, field),
+    probeLine: probeLine(capsule),
     notTested: [],
     clock: null,
     honest: null,
@@ -147,6 +149,17 @@ async function reportWithVariants(
 
   const createdAt = options.nowIso();
   const orderedRows = [...rows.values()];
+  const rules = computeRules(orderedRows);
+  const notedRows = orderedRows.map((row) => ({
+    ...row,
+    note: rowNote(row, rules, orderedRows),
+  }));
+  const headlineLines = headline(
+    rules,
+    notedRows,
+    field.split('.').at(-1) ?? field,
+    NAMES_PER_FLIP,
+  );
   return {
     v: 1,
     traceId: capsule.traceId,
@@ -163,13 +176,13 @@ async function reportWithVariants(
     control,
     namesPerFlip: NAMES_PER_FLIP,
     totalReplays: CONTROL_RUNS + executed,
-    rows: orderedRows,
-    rules: [],
-    headline: [],
-    sentence: '',
-    linkDiff: null,
-    probeLine: null,
-    notTested: notRun,
+    rows: notedRows,
+    rules,
+    headline: headlineLines,
+    sentence: headlineLines.join(' '),
+    linkDiff: linkDiff(capsule, field),
+    probeLine: probeLine(capsule),
+    notTested: notTested(notedRows, notRun),
     clock: null,
     honest: null,
     wording: null,
