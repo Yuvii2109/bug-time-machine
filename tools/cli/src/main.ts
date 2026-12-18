@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TRACE_ID_RE } from '@btm/shared';
 import { apiUrl } from './api-url.ts';
+import { replayInBrowser } from './browser/run.ts';
 import { pull } from './pull.ts';
 
 function readEnvLocal(repoRoot: string): string | null {
@@ -42,6 +43,11 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
 
   if (cmd === 'replay') {
+    if (argv[1] === '--browser') {
+      const ref = argv[2] ?? '';
+      const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+      return replayInBrowser(ref, repoRoot);
+    }
     console.error('replay: not built yet');
     return 2;
   }
