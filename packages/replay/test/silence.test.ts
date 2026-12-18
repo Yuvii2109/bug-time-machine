@@ -2,6 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { silenceLogs } from '../src/index.ts';
 
+function readProperty<T extends object, K extends keyof T>(object: T, key: K): T[K] {
+  return Reflect.get(object, key);
+}
+
 test('SL1', () => {
   const saved = console.log;
   const restore = silenceLogs();
@@ -10,30 +14,36 @@ test('SL1', () => {
 });
 
 test('SL2', () => {
-  const savedOut = process.stdout.write;
-  const savedErr = process.stderr.write;
+  const originalOut = readProperty(process.stdout, 'write');
+  const originalErr = readProperty(process.stderr, 'write');
   const restore = silenceLogs();
   try {
-    assert.notEqual(process.stdout.write, savedOut);
-    assert.notEqual(process.stderr.write, savedErr);
+    assert.notEqual(readProperty(process.stdout, 'write'), originalOut);
+    assert.notEqual(readProperty(process.stderr, 'write'), originalErr);
   } finally { restore(); }
-  assert.equal(process.stdout.write, savedOut);
-  assert.equal(process.stderr.write, savedErr);
+  assert.equal(readProperty(process.stdout, 'write'), originalOut);
+  assert.equal(readProperty(process.stderr, 'write'), originalErr);
 });
 
 test('SL3', () => {
-  const saved = [console.info, console.warn, console.error, console.debug, console.trace];
+  const saved = {
+    info: readProperty(console, 'info'),
+    warn: readProperty(console, 'warn'),
+    error: readProperty(console, 'error'),
+    debug: readProperty(console, 'debug'),
+    trace: readProperty(console, 'trace'),
+  };
   const restore = silenceLogs();
   try {
-    assert.notEqual(console.info, saved[0]);
-    assert.notEqual(console.warn, saved[1]);
-    assert.notEqual(console.error, saved[2]);
-    assert.notEqual(console.debug, saved[3]);
-    assert.notEqual(console.trace, saved[4]);
+    assert.notEqual(readProperty(console, 'info'), saved.info);
+    assert.notEqual(readProperty(console, 'warn'), saved.warn);
+    assert.notEqual(readProperty(console, 'error'), saved.error);
+    assert.notEqual(readProperty(console, 'debug'), saved.debug);
+    assert.notEqual(readProperty(console, 'trace'), saved.trace);
   } finally { restore(); }
-  assert.equal(console.info, saved[0]);
-  assert.equal(console.warn, saved[1]);
-  assert.equal(console.error, saved[2]);
-  assert.equal(console.debug, saved[3]);
-  assert.equal(console.trace, saved[4]);
+  assert.equal(readProperty(console, 'info'), saved.info);
+  assert.equal(readProperty(console, 'warn'), saved.warn);
+  assert.equal(readProperty(console, 'error'), saved.error);
+  assert.equal(readProperty(console, 'debug'), saved.debug);
+  assert.equal(readProperty(console, 'trace'), saved.trace);
 });
