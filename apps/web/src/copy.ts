@@ -64,6 +64,7 @@ export const COPY = {
   deleteButton: 'Delete',
   deleteNow: 'Delete now',
   deleting: 'Deleting…',
+  fileIssue: 'File GitHub issue',
   pinnedNoDelete: 'This ticket is pinned for the playground and cannot be deleted.',
   productTeamHeading: 'For the product team',
   modelPrefix: 'Model: ',

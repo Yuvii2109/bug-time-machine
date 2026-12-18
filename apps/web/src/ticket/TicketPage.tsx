@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ERROR_MESSAGES, isTraceId, stepText } from '@btm/shared';
+import { ERROR_MESSAGES, isTraceId, permalink, stepText } from '@btm/shared';
 import type { CauseReport, Ticket } from '@btm/shared';
 import { analyzeTicket, deleteTicket, getTicket, messageOf } from '../api.ts';
 import { COPY } from '../copy.ts';
+import { issueUrl } from '../issue-url.ts';
 import { CausesTable } from './CausesTable.tsx';
 import { BedrockChip } from './BedrockChip.tsx';
 import { controlLine, labelled, replaysLine, shaNote, showWording } from './causes.ts';
@@ -97,6 +98,9 @@ export function TicketPage({ id }: TicketPageProps) {
   const otherNote = otherCapsulesNote(ticket.otherCapsules);
   const cmds = replayCommands(id);
   const analysis = analysisOverride ?? ticket.analysis;
+  const pageUrl = `${window.location.origin}${window.location.pathname}`;
+  const issueHref = issueUrl(analysis !== ticket.analysis ? { ...ticket, analysis } : ticket, pageUrl);
+  const failurePermalink = permalink(capsule.site, capsule.gitSha);
 
   async function handleAnalyze(): Promise<void> {
     setAnalyzing(true);
@@ -167,7 +171,16 @@ export function TicketPage({ id }: TicketPageProps) {
         onClick={handleDelete}
       >
         {deleting ? COPY.deleting : COPY.deleteNow}
-      </button>
+      </button>{' '}
+      <a
+        href={issueHref}
+        data-testid="ticket-issue"
+        aria-label={COPY.fileIssue}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {COPY.fileIssue}
+      </a>
       {deleteStatus !== null && <p role="status">{deleteStatus}</p>}
       {deleteError !== null && <p role="alert">{deleteError}</p>}
 
@@ -179,7 +192,13 @@ export function TicketPage({ id }: TicketPageProps) {
         {COPY.wherePrefix}
         {whereItFailed(capsule)}
         {COPY.commitWord}
-        {sha7(capsule.gitSha)}
+        {failurePermalink !== null ? (
+          <a href={failurePermalink} target="_blank" rel="noopener noreferrer">
+            {sha7(capsule.gitSha)} ↗
+          </a>
+        ) : (
+          sha7(capsule.gitSha)
+        )}
       </p>
       <p>
         {COPY.requestPrefix}
@@ -263,12 +282,19 @@ export function TicketPage({ id }: TicketPageProps) {
             const shaNoteText = shaNote(analysis);
             const linkDiffText = labelled(COPY.linkDiff, analysis.linkDiff);
             const probeLineText = labelled(COPY.shadowProbe, analysis.probeLine);
+            const causesPermalink = permalink(capsule.site, analysis.sha.capsule);
             return (
               <>
                 <p>
                   <strong>{analysis.verdictText}</strong> {controlLine(analysis)}
                   {COPY.commitPrefix}
-                  {sha7(analysis.sha.capsule)}
+                  {causesPermalink !== null ? (
+                    <a href={causesPermalink} target="_blank" rel="noopener noreferrer">
+                      {sha7(analysis.sha.capsule)} ↗
+                    </a>
+                  ) : (
+                    sha7(analysis.sha.capsule)
+                  )}
                 </p>
                 {shaNoteText !== null && <p>{shaNoteText}</p>}
                 {analysis.rows.length > 0 && <CausesTable rows={analysis.rows} namesPerFlip={analysis.namesPerFlip} />}
