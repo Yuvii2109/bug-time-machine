@@ -157,215 +157,260 @@ export function TicketPage({ id }: TicketPageProps) {
   }
 
   return (
-    <main data-btm-ignore="">
-      <h1>{COPY.ticketTitle}</h1>
-      <p>
-        <code>{id}</code>
-      </p>
-      <p className="banner">{COPY.demoNote}</p>
-      <button
-        type="button"
-        data-testid="ticket-delete"
-        aria-label={COPY.deleteNow}
-        disabled={deleting}
-        onClick={handleDelete}
-      >
-        {deleting ? COPY.deleting : COPY.deleteNow}
-      </button>{' '}
-      <a
-        href={issueHref}
-        data-testid="ticket-issue"
-        aria-label={COPY.fileIssue}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        {COPY.fileIssue}
-      </a>
-      {deleteStatus !== null && <p role="status">{deleteStatus}</p>}
-      {deleteError !== null && <p role="alert">{deleteError}</p>}
+    <main className="btm-page" data-btm-ignore="">
+      <header className="btm-ticket-header">
+        <div className="btm-ticket-header-top">
+          <div>
+            <div className="btm-kicker">Developer inspector</div>
+            <h1 className="btm-ticket-title">{COPY.ticketTitle}</h1>
+            <code className="btm-trace-id">{id}</code>
+          </div>
+          <div className="btm-actions">
+            <a
+              href={issueHref}
+              className="btm-btn btm-btn-primary"
+              data-testid="ticket-issue"
+              aria-label={COPY.fileIssue}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {COPY.fileIssue}
+            </a>
+            <button
+              type="button"
+              className="btm-btn btm-btn-danger"
+              data-testid="ticket-delete"
+              aria-label={COPY.deleteNow}
+              disabled={deleting}
+              onClick={handleDelete}
+            >
+              {deleting ? COPY.deleting : COPY.deleteNow}
+            </button>
+          </div>
+        </div>
+        <p className="banner">{COPY.demoNote}</p>
+        {deleteStatus !== null && <p className="btm-status" role="status">{deleteStatus}</p>}
+        {deleteError !== null && <p className="btm-alert" role="alert">{deleteError}</p>}
+      </header>
 
-      <h2>{COPY.failureHeading}</h2>
-      <p>
-        <code>{capsule.signature}</code>
-      </p>
-      <p>
-        {COPY.wherePrefix}
-        {whereItFailed(capsule)}
-        {COPY.commitWord}
-        {failurePermalink !== null ? (
-          <a href={failurePermalink} target="_blank" rel="noopener noreferrer">
-            {sha7(capsule.gitSha)} ↗
-          </a>
-        ) : (
-          sha7(capsule.gitSha)
-        )}
-      </p>
-      <p>
-        {COPY.requestPrefix}
-        {requestLine(capsule)}
-      </p>
-      <p>{capturedAtText(capsule.createdAt)}</p>
-      {otherNote !== null && <p>{otherNote}</p>}
-      {ticket.reported && <p>{COPY.reportedNote}</p>}
-
-      <h2>{COPY.ticketSteps}</h2>
-      {ticket.episode === null ? (
-        <p>{COPY.noStepsSent}</p>
-      ) : (
-        <ol>
-          {ticket.episode.steps.map((step, i) => (
-            <li key={i}>{stepText(step)}</li>
-          ))}
-        </ol>
-      )}
-
-      <h2>{COPY.ticketFingerprints}</h2>
-      {fps.length === 0 ? (
-        <p>{COPY.noFingerprints}</p>
-      ) : (
-        <ul>
-          {fps.map((f) => (
-            <li key={f.path}>
-              <code>{f.path}</code>: {f.text}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2>{COPY.ticketStandIns}</h2>
-      {rows.length === 0 ? (
-        <p>{COPY.noStandIns}</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>{COPY.colWhere}</th>
-              <th>{COPY.colRole}</th>
-              <th>{COPY.colValue}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={i}>
-                <td>
-                  <code>{r.where}</code>
-                </td>
-                <td>{r.role}</td>
-                <td>
-                  <code>{r.value}</code>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      <h2>{COPY.causesHeading}</h2>
-      {analysis === null ? (
-        <>
-          <p>{COPY.notAnalysed}</p>
-          <button
-            type="button"
-            data-testid="ticket-analyze"
-            aria-label={COPY.findCauses}
-            disabled={analyzing}
-            onClick={handleAnalyze}
-          >
-            {COPY.findCauses}
-          </button>
-          {analyzing && <p role="status">{COPY.analysing}</p>}
-          {analyzeError !== null && <p role="alert">{analyzeError}</p>}
-        </>
-      ) : (
-        <>
-          {(() => {
-            const shaNoteText = shaNote(analysis);
-            const linkDiffText = labelled(COPY.linkDiff, analysis.linkDiff);
-            const probeLineText = labelled(COPY.shadowProbe, analysis.probeLine);
-            const causesPermalink = permalink(capsule.site, analysis.sha.capsule);
-            return (
+      <div className="btm-layout">
+        <div className="btm-col">
+          <section className="btm-card btm-card-accent">
+            <h2>{COPY.causesHeading}</h2>
+            {analysis === null ? (
               <>
-                <p>
-                  <strong>{analysis.verdictText}</strong> {controlLine(analysis)}
-                  {COPY.commitPrefix}
-                  {causesPermalink !== null ? (
-                    <a href={causesPermalink} target="_blank" rel="noopener noreferrer">
-                      {sha7(analysis.sha.capsule)} ↗
-                    </a>
-                  ) : (
-                    sha7(analysis.sha.capsule)
-                  )}
-                </p>
-                {shaNoteText !== null && <p>{shaNoteText}</p>}
-                {analysis.rows.length > 0 && <CausesTable rows={analysis.rows} namesPerFlip={analysis.namesPerFlip} />}
-                {analysis.headline.length > 0 && (
-                  <ul data-testid="causes-headline">
-                    {analysis.headline.map((sentence, i) => (
-                      <li key={i}>{sentence}</li>
-                    ))}
-                  </ul>
-                )}
-                {linkDiffText !== null && <p>{linkDiffText}</p>}
-                {probeLineText !== null && <p>{probeLineText}</p>}
-                {analysis.notTested.length > 0 && (
-                  <>
-                    <p>{COPY.notTested}</p>
-                    <ul>
-                      {analysis.notTested.map((line, i) => (
-                        <li key={i}>{line}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                <p>{replaysLine(analysis)}</p>
-                {showWording(analysis) && analysis.wording !== null && (
-                  <>
-                    <h3>{COPY.productTeamHeading}</h3>
-                    <blockquote>{analysis.wording.shown}</blockquote>
-                    <BedrockChip report={analysis} />
-                  </>
-                )}
+                <p className="btm-muted">{COPY.notAnalysed}</p>
+                <div style={{ marginTop: '0.75rem' }}>
+                  <button
+                    type="button"
+                    className="btm-btn btm-btn-primary"
+                    data-testid="ticket-analyze"
+                    aria-label={COPY.findCauses}
+                    disabled={analyzing}
+                    onClick={handleAnalyze}
+                  >
+                    {COPY.findCauses}
+                  </button>
+                </div>
+                {analyzing && <p className="btm-status" role="status">{COPY.analysing}</p>}
+                {analyzeError !== null && <p className="btm-alert" role="alert">{analyzeError}</p>}
               </>
-            );
-          })()}
-        </>
-      )}
+            ) : (
+              (() => {
+                const shaNoteText = shaNote(analysis);
+                const linkDiffText = labelled(COPY.linkDiff, analysis.linkDiff);
+                const probeLineText = labelled(COPY.shadowProbe, analysis.probeLine);
+                const causesPermalink = permalink(capsule.site, analysis.sha.capsule);
+                return (
+                  <>
+                    <p className="btm-verdict">
+                      <strong>{analysis.verdictText}</strong> {controlLine(analysis)}
+                      {COPY.commitPrefix}
+                      {causesPermalink !== null ? (
+                        <a className="btm-link" href={causesPermalink} target="_blank" rel="noopener noreferrer">
+                          {sha7(analysis.sha.capsule)} ↗
+                        </a>
+                      ) : (
+                        sha7(analysis.sha.capsule)
+                      )}
+                    </p>
+                    {shaNoteText !== null && <p className="btm-muted">{shaNoteText}</p>}
+                    {analysis.rows.length > 0 && <CausesTable rows={analysis.rows} namesPerFlip={analysis.namesPerFlip} />}
+                    {analysis.headline.length > 0 && (
+                      <ul className="btm-list" data-testid="causes-headline">
+                        {analysis.headline.map((sentence, i) => (
+                          <li key={i}>{sentence}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {linkDiffText !== null && <p className="btm-kv">{linkDiffText}</p>}
+                    {probeLineText !== null && <p className="btm-kv">{probeLineText}</p>}
+                    {analysis.notTested.length > 0 && (
+                      <>
+                        <p className="btm-muted" style={{ marginTop: '0.75rem' }}>{COPY.notTested}</p>
+                        <ul className="btm-list">
+                          {analysis.notTested.map((line, i) => (
+                            <li key={i}>{line}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    <p className="btm-muted" style={{ marginTop: '0.6rem' }}>{replaysLine(analysis)}</p>
+                    {showWording(analysis) && analysis.wording !== null && (
+                      <>
+                        <h3>{COPY.productTeamHeading}</h3>
+                        <blockquote className="btm-blockquote">{analysis.wording.shown}</blockquote>
+                        <BedrockChip report={analysis} />
+                      </>
+                    )}
+                  </>
+                );
+              })()
+            )}
+          </section>
 
-      <h2>{COPY.tapeHeading}</h2>
-      {capsule.dbTape.length === 0 ? (
-        <p>{COPY.noTape}</p>
-      ) : (
-        <ol>
-          {capsule.dbTape.map((entry) => (
-            <li key={entry.i}>
-              <code>{tapeLine(entry)}</code>
-            </li>
-          ))}
-        </ol>
-      )}
+          <section className="btm-card">
+            <h2>{COPY.ticketSteps}</h2>
+            {ticket.episode === null ? (
+              <p className="btm-muted">{COPY.noStepsSent}</p>
+            ) : (
+              <ol className="btm-timeline">
+                {ticket.episode.steps.map((step, i) => (
+                  <li key={i}>{stepText(step)}</li>
+                ))}
+              </ol>
+            )}
+          </section>
 
-      <h2>{COPY.probesHeading}</h2>
-      <p>{COPY.probesIntro}</p>
-      {capsule.probes.length === 0 ? (
-        <p>{COPY.noProbes}</p>
-      ) : (
-        <ul>
-          {capsule.probes.map((probe, i) => (
-            <li key={i}>
-              <code>{probeText(probe)}</code>
-            </li>
-          ))}
-        </ul>
-      )}
+          <section className="btm-card">
+            <h2>{COPY.devHeading}</h2>
+            <div className="btm-code-block">
+              <div className="btm-code-bar">
+                <span>Local replay</span>
+                <button
+                  type="button"
+                  className="btm-btn btm-btn-ghost"
+                  style={{ minHeight: '28px', padding: '0.15rem 0.5rem', fontSize: '0.75rem' }}
+                  data-testid="ticket-copy-replay"
+                  aria-label={COPY.copyCommands}
+                  onClick={handleCopy}
+                >
+                  {COPY.copyCommands}
+                </button>
+              </div>
+              <pre className="btm-pre">
+                <code>{cmds.join('\n')}</code>
+              </pre>
+            </div>
+            {copyStatus !== null && <span className="btm-muted" role="status">{copyStatus}</span>}
+          </section>
+        </div>
 
-      <h2>{COPY.devHeading}</h2>
-      <pre>
-        <code>{cmds.join('\n')}</code>
-      </pre>
-      <button type="button" data-testid="ticket-copy-replay" aria-label={COPY.copyCommands} onClick={handleCopy}>
-        {COPY.copyCommands}
-      </button>
-      {copyStatus !== null && <span role="status">{copyStatus}</span>}
+        <aside className="btm-col">
+          <section className="btm-card">
+            <h2>{COPY.failureHeading}</h2>
+            <code className="btm-signature">{capsule.signature}</code>
+            <p className="btm-kv">
+              {COPY.wherePrefix}
+              {whereItFailed(capsule)}
+              {COPY.commitWord}
+              {failurePermalink !== null ? (
+                <a className="btm-link" href={failurePermalink} target="_blank" rel="noopener noreferrer">
+                  {sha7(capsule.gitSha)} ↗
+                </a>
+              ) : (
+                sha7(capsule.gitSha)
+              )}
+            </p>
+            <p className="btm-kv">
+              {COPY.requestPrefix}
+              <code>{requestLine(capsule)}</code>
+            </p>
+            <p className="btm-muted" style={{ marginTop: '0.5rem' }}>{capturedAtText(capsule.createdAt)}</p>
+            {otherNote !== null && <p className="btm-muted">{otherNote}</p>}
+            {ticket.reported && <p className="btm-status">{COPY.reportedNote}</p>}
+          </section>
+
+          <section className="btm-card">
+            <h2>{COPY.ticketFingerprints}</h2>
+            {fps.length === 0 ? (
+              <p className="btm-muted">{COPY.noFingerprints}</p>
+            ) : (
+              <ul className="btm-code-list">
+                {fps.map((f) => (
+                  <li key={f.path}>
+                    <div><code>{f.path}</code></div>
+                    <div className="btm-muted">{f.text}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="btm-card">
+            <h2>{COPY.ticketStandIns}</h2>
+            {rows.length === 0 ? (
+              <p className="btm-muted">{COPY.noStandIns}</p>
+            ) : (
+              <div className="btm-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{COPY.colWhere}</th>
+                      <th>{COPY.colRole}</th>
+                      <th>{COPY.colValue}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r, i) => (
+                      <tr key={i}>
+                        <td>
+                          <code>{r.where}</code>
+                        </td>
+                        <td>{r.role}</td>
+                        <td>
+                          <code>{r.value}</code>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="btm-card">
+            <h2>{COPY.tapeHeading}</h2>
+            {capsule.dbTape.length === 0 ? (
+              <p className="btm-muted">{COPY.noTape}</p>
+            ) : (
+              <ol className="btm-code-list">
+                {capsule.dbTape.map((entry) => (
+                  <li key={entry.i}>
+                    <code>{tapeLine(entry)}</code>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <section className="btm-card">
+            <h2>{COPY.probesHeading}</h2>
+            <p className="btm-muted" style={{ marginBottom: '0.5rem' }}>{COPY.probesIntro}</p>
+            {capsule.probes.length === 0 ? (
+              <p className="btm-muted">{COPY.noProbes}</p>
+            ) : (
+              <ul className="btm-code-list">
+                {capsule.probes.map((probe, i) => (
+                  <li key={i}>
+                    <code>{probeText(probe)}</code>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
+      </div>
     </main>
   );
 }

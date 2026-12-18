@@ -33,16 +33,46 @@ export function App() {
     page = <TicketPage key={id} id={id} />;
   } else if (screen === 'Playground') {
     page = (
-      <main>
-        <p>{COPY.notBuilt}</p>
+      <main className="btm-page" data-btm-ignore="">
+        <section className="btm-card">
+          <div className="btm-kicker">Planned · B-T21a / B-T21b</div>
+          <h2>Playground</h2>
+          <p className="btm-muted">{COPY.notBuilt}</p>
+        </section>
       </main>
     );
   } else {
-    page = <DarwazaApp />;
+    page = (
+      <div className="btm-host-app">
+        <DarwazaApp />
+      </div>
+    );
   }
 
   return (
     <>
+      <header className="btm-topbar" data-btm-ignore="">
+        <div className="btm-topbar-inner">
+          <a href="#/" className="btm-brand">
+            <span className="btm-brand-mark">B</span>
+            <span>Bug Time Machine</span>
+          </a>
+          <nav className="btm-nav" aria-label="Bug Time Machine navigation">
+            <a href="#/" className={`btm-nav-link${screen === undefined ? ' is-active' : ''}`}>
+              Darwaza
+            </a>
+            <a
+              href="#/ticket/4bf92f3577b34da6a3ce929d0e0e4736"
+              className={`btm-nav-link${screen === 'TicketPage' ? ' is-active' : ''}`}
+            >
+              Sample Ticket
+            </a>
+            <a href="#/playground" className={`btm-nav-link${screen === 'Playground' ? ' is-active' : ''}`}>
+              Playground
+            </a>
+          </nav>
+        </div>
+      </header>
       {page}
       {capture !== null && <ConsentPreview key={capture.ref} capture={capture} onClose={() => setCapture(null)} />}
     </>
