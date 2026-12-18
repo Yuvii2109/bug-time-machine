@@ -18,11 +18,19 @@ Video:
 
 ## The problem
 
-<!-- B-T23 (Samarth): problem and comparison -->
+A developer on hotfix duty gets a support ticket with nothing but a phone screenshot: "No account with this email." He types the user's email into sign-in and it works, so the ticket closes as "cannot reproduce", while the user is still locked out. To debug it, he had to look at the user's real email and phone number, which he never needed. The user signed up on a phone in lowercase; the laptop's autofill typed the same address with capitals, and sign-in looks the email up exactly as typed. The clue, the capitals, is the one thing nobody records.
+
+| Tool | Records | What it misses for this bug |
+|---|---|---|
+| Sentry Session Replay, LogRocket, Jam and OpenReplay | Browser sessions with masked text | Sentry Session Replay masks all text by default, so the capitals are gone. Their AI suggests causes from telemetry and code. As far as their docs say, none of them re-runs the failing input with controlled changes, and a recording of the screen cannot be re-run against the server. |
+| Keploy | API and database calls, replayed as mocks | Its `[REDACTED]` masking would erase this clue. |
+| Replay.io | Deterministic browser runtime recordings | It records raw values. |
 
 ## Architecture
 
-<!-- B-T23 (Samarth): diagram; A-T25a (Sachin): service table -->
+One SAM template deploys everything; CloudFront serves the page and `/api/*` from one origin.
+
+<!-- B-T23 (Samarth): docs/architecture.drawio + docs/architecture.png; A-T25a (Sachin): service table -->
 
 ## Privacy design
 
@@ -44,6 +52,8 @@ Darwaza (the demo app) was built Dec 9–16 by Yuvraj with Claude Code in its ow
 
 ## Replay on your laptop
 
+Clone with: `git clone --recurse-submodules https://github.com/Yuvii2109/bug-time-machine.git`
+
 ```bash
 npm run btm -- pull <ref>
 npm run btm -- replay <ref>
@@ -52,7 +62,15 @@ sam build --build-in-source && sam local invoke AppFn -e events/<ref>.json --env
 
 ## Add it to your app
 
-<!-- B-T23 (Samarth): the three install lines -->
+```ts
+init({ endpoint: '/api/btm', app: 'darwaza' });
+export const handler = withTimeMachine(app, { captureCodes: ['NO_SUCH_ID'] });
+const logger = new Logger({ logFormatter: new BtmFormatter() });
+```
+
+- Browser (same origin): call `init` once at startup with `endpoint: '/api/btm'` and `app: 'darwaza'`.
+- Lambda: wrap your handler with `withTimeMachine(app, { captureCodes: ['NO_SUCH_ID'] })`. This is the short form; real calls also pass `app` and `tables` and attach BTM's DynamoDB recorder to the app's DynamoDB client, as `apps/darwaza-btm/src/handler.ts` does for Darwaza.
+- Logs: pass `new BtmFormatter()` as the Powertools `Logger`'s `logFormatter` option.
 
 ## Honesty / Known limits
 
