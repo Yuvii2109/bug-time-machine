@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { formatReplayLine, runReplay } from '@btm/replay';
+import { fakeCapsule, formatReplayLine, runReplay } from '@btm/replay';
 import {
   AppError,
   CAPSULE_MAX_BYTES,
@@ -37,10 +37,12 @@ import type {
   ValueKind,
   WithTimeMachineOptions,
 } from '@btm/shared';
+import { writeCapsule } from './capsule-writer.ts';
 import { runInContext } from './context.ts';
 import type { InvocationContext, RawDbCall } from './context.ts';
 import { reduceEvent } from './headers.ts';
 import { writeLogLine } from './log.ts';
+import { runProbes } from './probes.ts';
 
 /** The same wrapper with its side effects passed in, so tests can use fakes. withTimeMachine = createWithTimeMachine(<real deps>). */
 export interface TimeMachineDeps {
@@ -283,18 +285,16 @@ export function createWithTimeMachine(deps: TimeMachineDeps): (app: AppHandler, 
   };
 }
 
-/** Thursday deps (CONTRACTS 4.2 "Real deps by task"): Y-T06b replaces the three stubs with the real functions. */
-const thursdayDeps: TimeMachineDeps = {
-  runProbes: () => Promise.resolve([]),
-  fakeCapsule: () => {
-    throw new Error('not wired');
-  },
-  writeCapsule: () => Promise.resolve('write-failed'),
+/** The real deps (CONTRACTS 4.2, Y-T06b). runProbes uses its default client, BTM's own, never the app's. */
+const realDeps: TimeMachineDeps = {
+  runProbes: (calls, options) => runProbes(calls, options),
+  fakeCapsule,
+  writeCapsule,
   randomKey: () => randomBytes(32),
   nowEpochMs: () => Date.now(),
 };
 
-const wrap = createWithTimeMachine(thursdayDeps);
+const wrap = createWithTimeMachine(realDeps);
 
 export function withTimeMachine(app: AppHandler, options: WithTimeMachineOptions): LambdaHandler {
   return wrap(app, options);
