@@ -1,9 +1,12 @@
+import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';
 import { takeDailySlot, safeHandler } from '@btm/node';
-import { analyze } from '@btm/causes';
+import { analyze, wordWithBedrock } from '@btm/causes';
 import { app, btmOptions } from '@btm/darwaza-btm';
 import type { LambdaHandler } from '@btm/shared';
 import { createAnalyzeHandler } from './route.ts';
 import { loadTraceItems, putAnalysis } from './store.ts';
+
+const bedrockClient = new BedrockRuntimeClient({ maxAttempts: 1 });
 
 const deps = {
   loadTraceItems,
@@ -14,7 +17,11 @@ const deps = {
       analyzerSha: process.env.GIT_SHA ?? 'unknown',
       nowIso: () => new Date().toISOString(),
     }),
-  word: null,
+  word: (report: Parameters<typeof wordWithBedrock>[0]) =>
+    wordWithBedrock(report, {
+      client: bedrockClient,
+      modelId: process.env.BEDROCK_MODEL_ID ?? '',
+    }),
   nowEpochMs: () => Date.now(),
 };
 

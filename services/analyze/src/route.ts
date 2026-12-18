@@ -1,8 +1,8 @@
-import type { AppHandler, BedrockWording, Capsule, CauseReport, Item } from '@btm/shared';
-import { AppError, isTraceId, ticketFromItems } from '@btm/shared';
+import type { AppHandler, BedrockWording, Capsule, CauseReport, Item, TraceId } from '@btm/shared';
+import { AppError, HEADER_CACHE, isTraceId, ticketFromItems } from '@btm/shared';
 
 export interface AnalyzeDeps {
-  loadTraceItems: (traceId: string) => Promise<Item[]>;
+  loadTraceItems: (traceId: TraceId) => Promise<Item[]>;
   putAnalysis: (report: CauseReport, expiresAt: number, nowEpochMs: number) => Promise<void>;
   takeDailySlot: (kind: 'analyses', nowEpochMs: number) => Promise<boolean>;
   runAnalysis: (capsule: Capsule) => Promise<CauseReport>;
@@ -46,7 +46,7 @@ function resultOf(report: CauseReport, cache: 'hit' | 'miss') {
     statusCode: 200,
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'x-btm-cache': cache,
+      [HEADER_CACHE]: cache,
     },
     body: JSON.stringify(report),
   };

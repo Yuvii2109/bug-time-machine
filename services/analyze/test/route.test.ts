@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import type { CauseReport, Capsule, HttpApiEvent, Item } from '@btm/shared';
+import type { BedrockWording, CauseReport, Capsule, HttpApiEvent, Item } from '@btm/shared';
 import { capItemOf, safeHandler } from '@btm/node';
 import { createAnalyzeHandler, type AnalyzeDeps } from '../src/route.ts';
 import { analysisItemOf } from '../src/store.ts';
@@ -21,17 +21,17 @@ function readReport(): CauseReport {
   ) as CauseReport;
 }
 
-function eventOf(id: string, routeKey = 'POST /api/btm/tickets/{id}/analyze'): HttpApiEvent {
+function eventOf(id: string): HttpApiEvent {
   return {
     version: '2.0',
-    routeKey,
+    routeKey: 'POST /api/btm/tickets/{id}/analyze',
     rawPath: `/api/btm/tickets/${id}/analyze`,
     rawQueryString: '',
     headers: {},
     pathParameters: { id },
     isBase64Encoded: false,
     requestContext: {
-      routeKey,
+      routeKey: 'POST /api/btm/tickets/{id}/analyze',
       requestId: 'test-1',
       timeEpoch: now,
       http: { method: 'POST', path: `/api/btm/tickets/${id}/analyze` },
@@ -150,7 +150,7 @@ test('AZ5', async () => {
 
 test('AZ6', async () => {
   await assert.rejects(
-    createAnalyzeHandler(deps([], true, readReport()))(eventOf(ref, 'GET /api/btm/playground')),
+    createAnalyzeHandler(deps([], true, readReport()))({ ...eventOf(ref), routeKey: 'GET /api/btm/playground' }),
     (error: unknown) =>
       typeof error === 'object'
       && error !== null
@@ -171,4 +171,52 @@ test('AZ7', async () => {
     headers: { 'content-type': 'application/json; charset=utf-8' },
     body: '{"message":"Something went wrong"}',
   });
+});
+
+test('AZ8', async () => {
+  const capsule = readCapsule();
+  const H = readReport();
+  assert.ok(H.wording !== null);
+  const W: BedrockWording = H.wording;
+  const putCalls: Array<[CauseReport, number, number]> = [];
+  let wordCalls = 0;
+  const wordingDeps = deps(
+    [capItemOf(capsule)],
+    true,
+    { ...H, wording: null },
+    [],
+    [],
+    [],
+    putCalls,
+  );
+  wordingDeps.word = () => {
+    wordCalls += 1;
+    return Promise.resolve(W);
+  };
+  const response = await createAnalyzeHandler(wordingDeps)(eventOf(ref));
+  const body = JSON.parse(response.body) as { wording: BedrockWording | null };
+  assert.equal(wordCalls, 1);
+  assert.deepEqual(body.wording, W);
+  assert.equal(putCalls[0]?.[0].wording, W);
+});
+
+test('AZ9', async () => {
+  const capsule = readCapsule();
+  const H = readReport();
+  assert.ok(H.wording !== null);
+  const W: BedrockWording = H.wording;
+  let wordCalls = 0;
+  const wordingDeps = deps(
+    [capItemOf(capsule)],
+    true,
+    { ...H, verdict: 'needs-real-value', wording: null },
+  );
+  wordingDeps.word = () => {
+    wordCalls += 1;
+    return Promise.resolve(W);
+  };
+  const response = await createAnalyzeHandler(wordingDeps)(eventOf(ref));
+  const body = JSON.parse(response.body) as { wording: BedrockWording | null };
+  assert.equal(wordCalls, 0);
+  assert.equal(body.wording, null);
 });
