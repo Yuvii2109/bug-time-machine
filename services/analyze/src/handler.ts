@@ -1,5 +1,9 @@
-import { AppError, appErrorResult } from '@btm/shared';
-import type { LambdaHandler } from '@btm/shared';
+import { safeHandler } from '@btm/node';
+import { AppError } from '@btm/shared';
+import type { AppHandler, LambdaHandler } from '@btm/shared';
 
-/** Placeholder until A-T06: every request gets 404 NOT_FOUND. It never throws. */
-export const handler: LambdaHandler = () => Promise.resolve(appErrorResult(new AppError('NOT_FOUND', 404)));
+const inner: AppHandler = async () => {
+  throw new AppError('NOT_FOUND', 404);
+};
+
+export const handler: LambdaHandler = safeHandler('AnalyzeFn', inner);
