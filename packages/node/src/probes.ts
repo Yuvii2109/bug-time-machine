@@ -1,6 +1,7 @@
 import { GetCommand } from '@aws-sdk/lib-dynamodb';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { KEY_PREFIX_RE, PROBES_MAX } from '@btm/shared';
+import { canonical, splitPrefix } from '@btm/replay';
+import { PROBES_MAX } from '@btm/shared';
 import type { Item, JsonValue, ProbeOperator, ProbeRule, ShadowProbe, WithTimeMachineOptions } from '@btm/shared';
 import { btmDocumentClient } from './capsule-writer.ts';
 import type { RawDbCall } from './context.ts';
@@ -10,7 +11,7 @@ const OPERATORS: readonly (readonly [ProbeOperator, (rest: string) => string])[]
   ['lower', (rest) => rest.toLowerCase()],
   ['trim', (rest) => rest.trim()],
   ['nfc', (rest) => rest.normalize('NFC')],
-  ['canonical', (rest) => rest.normalize('NFC').trim().toLowerCase()],
+  ['canonical', canonical],
 ];
 
 interface Candidate {
@@ -32,8 +33,7 @@ function candidatesOf(call: RawDbCall, rule: ProbeRule): Candidate[] {
   if (!isItem(key)) return [];
   const original = key[rule.keyAttribute];
   if (typeof original !== 'string') return [];
-  const prefix = KEY_PREFIX_RE.exec(original)?.[0] ?? '';
-  const rest = original.slice(prefix.length);
+  const { prefix, rest } = splitPrefix(original);
   const seen = new Set([original]);
   const candidates: Candidate[] = [];
   for (const [operator, respell] of OPERATORS) {
