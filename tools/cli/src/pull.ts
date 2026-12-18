@@ -24,15 +24,16 @@ export async function pull(
 ): Promise<number> {
   const url = `${api}/api/btm/tickets/${ref}`;
   let res: Response;
+  let text: string;
   try {
     res = await fetchFn(url);
+    text = await res.text();
   } catch (err: unknown) {
     const name = err instanceof Error ? err.name : 'Error';
     console.error(`pull: could not reach ${url} (${name})`);
     return 3;
   }
 
-  const text = await res.text();
   if (res.status !== 200) {
     console.error(`pull: GET ${url} returned ${String(res.status)} ${errorCodeOf(res.status, text)}`);
     return 3;
