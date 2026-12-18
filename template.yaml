@@ -178,9 +178,8 @@ Resources:
   # own npm step (with --build-in-source that is `npm update --omit=dev --no-package-lock`, which would delete
   # esbuild, typescript and eslint from the root node_modules). esbuild still finds every package by walking up
   # to the root node_modules, and SAM finds esbuild through `npm root`, which is the BTM root from these folders.
-  # AppFn runs Darwaza's own handler (@darwaza/api/lambda) until Y-T05a sets CodeUri apps/darwaza-btm/src and
-  # EntryPoints [handler.ts]. Until then its CodeUri is apps/ (BTM side; from Darwaza's src folder `npm root`
-  # is Darwaza's own empty node_modules, so SAM could not find esbuild) and its entry is reached with ../
+  # AppFn runs Darwaza's app wrapped by withTimeMachine (apps/darwaza-btm/src/handler.ts, Y-T05a), never Darwaza's
+  # own src folder: from there `npm root` is Darwaza's own empty node_modules, so SAM could not find esbuild.
   AppFn:
     Type: AWS::Serverless::Function
     Metadata:
@@ -194,10 +193,10 @@ Resources:
         Target: es2022
         MainFields: module,main
         EntryPoints:
-          - ../darwaza/apps/darwaza-api/src/lambda.ts
+          - handler.ts
     Properties:
-      CodeUri: apps
-      Handler: lambda.handler
+      CodeUri: apps/darwaza-btm/src
+      Handler: handler.handler
       Timeout: 10
       LoggingConfig:
         LogFormat: JSON
