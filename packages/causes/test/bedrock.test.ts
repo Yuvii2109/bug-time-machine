@@ -6,8 +6,6 @@ import type { ConverseCommandOutput } from '@aws-sdk/client-bedrock-runtime';
 import type { CauseReport, BedrockWording } from '@btm/shared';
 import { BEDROCK_SYSTEM_PROMPT, wordWithBedrock } from '../src/bedrock.ts';
 
-const REPLY = 'In every replay, sign-in failed when the email had a capital letter or a space at either end, and worked when it was all lowercase. Users whose browser fills in capitals can\'t sign in.';
-
 function readH(): CauseReport {
   return JSON.parse(
     readFileSync(import.meta.dirname + '/../../../fixtures/reports/hero.sample.json', 'utf8'),
@@ -15,7 +13,7 @@ function readH(): CauseReport {
 }
 
 function fakeClient(
-  output: ConverseCommandOutput['output'],
+  output: ConverseCommandOutput,
   recorded: { input: Record<string, unknown> | null; commandName: string | undefined },
 ): BedrockRuntimeClient {
   const client = new BedrockRuntimeClient({
@@ -27,9 +25,9 @@ function fakeClient(
     middleware: Middleware,
     options: { step: 'initialize'; name: string; priority: 'high' },
   ) => void;
-  add(((next, context) => async (args) => {
+  add(((next: unknown, context: { commandName?: string }) => async (args: { input: Record<string, unknown> }) => {
     void next;
-    recorded.input = args.input as Record<string, unknown>;
+    recorded.input = args.input;
     recorded.commandName = context.commandName;
     return Promise.resolve({ output, response: {} });
   }) as unknown as Middleware, {
@@ -40,9 +38,10 @@ function fakeClient(
   return client;
 }
 
-function outputOf(reply: string): ConverseCommandOutput['output'] {
+function outputOf(reply: string): ConverseCommandOutput {
   return {
-    message: { role: 'assistant', content: [{ text: reply }] },
+    $metadata: {},
+    output: { message: { role: 'assistant', content: [{ text: reply }] } },
     stopReason: 'end_turn',
     usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
     metrics: { latencyMs: 1 },
@@ -92,7 +91,7 @@ test('BW3', async () => {
     middleware: Middleware,
     options: { step: 'initialize'; name: string; priority: 'high' },
   ) => void;
-  add((() => new Promise(() => {})) as unknown as Middleware, {
+  add((() => async () => new Promise(() => {})) as unknown as Middleware, {
     step: 'initialize',
     name: 'fakeConverse',
     priority: 'high',
@@ -115,7 +114,10 @@ test('BW4', async () => {
     middleware: Middleware,
     options: { step: 'initialize'; name: string; priority: 'high' },
   ) => void;
-  add((() => Promise.reject(Object.assign(new Error('denied'), { name: 'AccessDeniedException' }))) as unknown as Middleware, {
+  const fake: Middleware = () => async () => Promise.reject(
+    Object.assign(new Error('denied'), { name: 'AccessDeniedException' }),
+  );
+  add(fake, {
     step: 'initialize',
     name: 'fakeConverse',
     priority: 'high',
