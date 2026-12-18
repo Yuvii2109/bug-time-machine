@@ -3,7 +3,7 @@ import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeCapsule } from '@btm/replay';
 import { AppError, HEADER_TRACEPARENT, TRACE_ID_RE, fingerprint, jsonResult } from '@btm/shared';
-import type { AppHandler, BtmCrashLine, Capsule, HttpApiEvent, HttpResult, LambdaContextLike, RawCapture, ReplayBlock, WithTimeMachineOptions } from '@btm/shared';
+import type { AppHandler, BtmCrashLine, Capsule, ExpectationContext, HttpApiEvent, HttpResult, LambdaContextLike, RawCapture, ReplayBlock, WithTimeMachineOptions } from '@btm/shared';
 import { createWithTimeMachine } from '../src/with-time-machine.ts';
 import type { TimeMachineDeps } from '../src/with-time-machine.ts';
 import { HERO_TRACEPARENT, appEvent } from './fixtures/events.ts';
@@ -345,4 +345,99 @@ test('TM14 an AppError-shaped error not made by @btm/shared is a capture code: 4
   assert.equal(line.reason, 'stored');
   assert.match(line.signature, /^NO_SUCH_ID @ /);
   assert.deepEqual(recorded.raws.map((raw) => raw.trigger), [{ kind: 'capture-code', code: 'NO_SUCH_ID' }]);
+});
+
+const OPTSP: WithTimeMachineOptions = { ...OPTS, keepRecent: ['POST /api/app/dues/pay'] };
+const PAY_RULE = { id: 'stored-amount-equals-screen', text: 'The stored amount equals the amount on screen' };
+const paysOk: AppHandler = () => Promise.resolve(jsonResult(201, { ok: true }));
+
+/** The PD rows: the dues/pay request of a keepRecent route, answered 201 by the app. */
+function runPending(deps: TimeMachineDeps, options: WithTimeMachineOptions = OPTSP): Promise<HttpResult> {
+  return createWithTimeMachine(deps)(paysOk, options)(appEvent('POST /api/app/dues/pay', '{"head":"corpus","amount":"1,00,000"}'), LAMBDA_CONTEXT);
+}
+
+test('PD3 a keepRecent route under 500 stores one pending capsule and returns the app result unchanged, with no line', async (t) => {
+  const lines = captureBtmLines(t);
+  const { deps, recorded } = fakeDeps('stored');
+  const res = await runPending(deps);
+  assert.deepEqual(res, jsonResult(201, { ok: true }));
+  assert.deepEqual(btmHeaders(res), []);
+  const raw = recorded.raws[0];
+  if (raw === undefined) assert.fail('fakeCapsule was not called');
+  assert.deepEqual(raw.trigger, { kind: 'pending' });
+  assert.equal(raw.status, 'pending');
+  assert.equal(raw.expiresAt, 1797604200);
+  assert.equal(raw.hiddenAfter, 1797518700);
+  assert.deepEqual(raw.response, { statusCode: 201, code: null });
+  assert.equal(raw.signature, 'HTTP_201 @ unknown');
+  assert.equal(raw.site, null);
+  assert.equal(raw.expectation, null);
+  assert.deepEqual(lines, []);
+  assert.equal(recorded.capsules.length, 1);
+});
+
+test('PD4 an expectation that does not hold is recorded, and the signature names it', async (t) => {
+  captureBtmLines(t);
+  const { deps, recorded } = fakeDeps('stored');
+  await runPending(deps, { ...OPTSP, expectations: { 'POST /api/app/dues/pay': { ...PAY_RULE, holds: () => false } } });
+  const raw = recorded.raws[0];
+  if (raw === undefined) assert.fail('fakeCapsule was not called');
+  assert.deepEqual(raw.expectation, { ...PAY_RULE, held: false });
+  assert.equal(raw.signature, 'EXPECTATION_FAILED/stored-amount-equals-screen @ unknown');
+});
+
+test('PD5 the expectation gets the body, the response, the writes, the instant and SOCIETY_TZ', async (t) => {
+  captureBtmLines(t);
+  const { deps, recorded } = fakeDeps('stored');
+  const seen: ExpectationContext[] = [];
+  const holds = (ctx: ExpectationContext): boolean => {
+    seen.push(ctx);
+    return true;
+  };
+  await runPending(deps, { ...OPTSP, expectations: { 'POST /api/app/dues/pay': { ...PAY_RULE, holds } } });
+  const ctx = seen[0];
+  if (ctx === undefined) assert.fail('holds was not called');
+  assert.deepEqual(ctx.body, { head: 'corpus', amount: '1,00,000' });
+  assert.deepEqual(ctx.response, jsonResult(201, { ok: true }));
+  assert.deepEqual(ctx.writes, []);
+  assert.equal(ctx.timeEpoch, 1797517800000);
+  assert.equal(Object.hasOwn(ctx.env, 'SOCIETY_TZ'), true);
+  assert.equal(recorded.raws[0]?.signature, 'HTTP_201 @ unknown');
+});
+
+test('PD6 an expectation that throws writes no capsule and one BTM_ERROR line, and the response is the app result', async (t) => {
+  const lines = captureBtmLines(t);
+  const { deps, recorded } = fakeDeps('stored');
+  const holds = (): boolean => {
+    throw new Error('x');
+  };
+  const res = await runPending(deps, { ...OPTSP, expectations: { 'POST /api/app/dues/pay': { ...PAY_RULE, holds } } });
+  assert.deepEqual(res, jsonResult(201, { ok: true }));
+  assert.deepEqual(recorded.capsules, []);
+  assert.equal(lines.length, 1);
+  const line = JSON.parse(lines[0] ?? '{}') as { tag?: unknown; fn?: unknown };
+  assert.equal(line.tag, 'BTM_ERROR');
+  assert.equal(line.fn, 'AppFn');
+});
+
+test('PD7 with the daily cap reached the response is unchanged, with no header and no line', async (t) => {
+  const lines = captureBtmLines(t);
+  const { deps } = fakeDeps('daily-cap');
+  const res = await runPending(deps);
+  assert.deepEqual(res, jsonResult(201, { ok: true }));
+  assert.deepEqual(btmHeaders(res), []);
+  assert.deepEqual(lines, []);
+});
+
+test('an expectation that changes its argument changes neither the response nor the capsule', async (t) => {
+  captureBtmLines(t);
+  const { deps, recorded } = fakeDeps('stored');
+  const holds = (ctx: ExpectationContext): boolean => {
+    ctx.response.headers = { 'x-btm-ref': 'changed' };
+    if (typeof ctx.body === 'object' && ctx.body !== null && !Array.isArray(ctx.body)) ctx.body.amount = 'changed';
+    return true;
+  };
+  const res = await runPending(deps, { ...OPTSP, expectations: { 'POST /api/app/dues/pay': { ...PAY_RULE, holds } } });
+  assert.deepEqual(res, jsonResult(201, { ok: true }));
+  assert.deepEqual(recorded.raws[0]?.request.body, { head: 'corpus', amount: '1,00,000' });
 });
