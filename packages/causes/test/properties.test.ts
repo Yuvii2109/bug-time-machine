@@ -45,3 +45,13 @@ test('RO5', () => {
 test('RO6', () => {
   assert.equal(rowOutcome({ runs: 8, failed: 4, passed: 4 }), 'mixed');
 });
+
+test('a byte order mark (U+FEFF) at either end is not an edge space', () => {
+  assert.deepEqual(propertiesOf('\u{FEFF}ashok@example.com'), []);
+  assert.deepEqual(propertiesOf('ashok@example.com\u{FEFF}'), []);
+});
+
+test('a no-break space (U+00A0) at either end is an edge space', () => {
+  assert.deepEqual(propertiesOf('\u{00A0}ashok@example.com'), ['edge-space']);
+  assert.deepEqual(propertiesOf('ashok@example.com\u{00A0}'), ['edge-space']);
+});

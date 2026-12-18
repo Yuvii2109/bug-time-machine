@@ -1,8 +1,9 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { HttpResult } from '@btm/shared';
 import { classify, runVariant } from '../src/index.ts';
-import { heroTarget, heroTestCapsule } from './fixtures/hero-handler.ts';
+import { HERO_TEST_SIGNATURE, heroTarget, heroTestCapsule } from './fixtures/hero-handler.ts';
 
 const T = heroTarget;
 const C = heroTestCapsule();
@@ -58,4 +59,11 @@ test('OC6', async () => {
   if (outcome.kind !== 'failure') return;
   assert.equal(outcome.signature, C.signature);
   assert.equal(outcome.statusCode, 404);
+});
+
+test('the hero fixture throws NO_SUCH_ID on line 14, the line HERO_TEST_SIGNATURE names', () => {
+  const lines = readFileSync(import.meta.dirname + '/fixtures/hero-handler.ts', 'utf8').split('\n');
+  const throwLine = lines.findIndex((line) => line.includes("throw new AppError('NO_SUCH_ID', 404);")) + 1;
+  assert.equal(throwLine, 14);
+  assert.ok(HERO_TEST_SIGNATURE.endsWith(`hero-handler.ts:${throwLine}`));
 });
