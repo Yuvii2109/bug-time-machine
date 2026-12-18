@@ -10,3 +10,5 @@ export { analyze, pickField } from './analyze.ts';
 export type { AnalyzeOptions } from './analyze.ts';
 export { computeRules } from './rules.ts';
 export { headline, linkDiff, notTested, probeLine, rowNote } from './sentences.ts';
+export { checkWording } from './checker.ts';
+export { BEDROCK_SYSTEM_PROMPT, bedrockInputOf } from './bedrock.ts';
