@@ -2,12 +2,6 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Bug Time Machine with Darwaza, the demo app (docs/CONTRACTS.md sections 5.2, 6.1 and 7.1 to 7.3)
 
-Metadata:
-  cfn-lint:
-    config:
-      ignore_checks:
-        - W8001
-
 Parameters:
   GitSha:
     Type: String
@@ -42,6 +36,9 @@ Parameters:
 Conditions:
   IsLive: !Equals [!Ref AWS::StackName, btm-live]
   UseCdn: !Equals [!Ref WithCdn, 'true']
+  HasAlarmEmail1: !And [!Condition IsLive, !Not [!Equals [!Ref AlarmEmail1, '']]]
+  HasAlarmEmail2: !And [!Condition IsLive, !Not [!Equals [!Ref AlarmEmail2, '']]]
+  HasAlarmEmail3: !And [!Condition IsLive, !Not [!Equals [!Ref AlarmEmail3, '']]]
 
 Mappings:
   Throttles:
@@ -376,6 +373,29 @@ Resources:
             Method: POST
             Path: /api/btm/tickets/{id}/analyze
 
+  ControlFn:
+    Type: AWS::Serverless::Function
+    Condition: IsLive
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Minify: false
+        Sourcemap: true
+        Target: es2022
+        MainFields: module,main
+        EntryPoints:
+          - control.ts
+    Properties:
+      CodeUri: services/control/src
+      Handler: control.handler
+      Timeout: 10
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref ControlFnLogGroup
+
   AppTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -423,18 +443,235 @@ Resources:
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-AppFn
       RetentionInDays: 1
+      DataProtectionPolicy:
+        Name: btm-data-protection
+        Description: Mask emails and names
+        Version: '2021-06-01'
+        Statement:
+          - Sid: audit
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Audit:
+                FindingsDestination: {}
+          - Sid: redact
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Deidentify:
+                MaskConfig: {}
 
   BtmApiFnLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-BtmApiFn
       RetentionInDays: 1
+      DataProtectionPolicy:
+        Name: btm-data-protection
+        Description: Mask emails and names
+        Version: '2021-06-01'
+        Statement:
+          - Sid: audit
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Audit:
+                FindingsDestination: {}
+          - Sid: redact
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Deidentify:
+                MaskConfig: {}
 
   AnalyzeFnLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-AnalyzeFn
       RetentionInDays: 1
+      DataProtectionPolicy:
+        Name: btm-data-protection
+        Description: Mask emails and names
+        Version: '2021-06-01'
+        Statement:
+          - Sid: audit
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Audit:
+                FindingsDestination: {}
+          - Sid: redact
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Deidentify:
+                MaskConfig: {}
+
+  ControlFnLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: IsLive
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-ControlFn
+      RetentionInDays: 1
+      DataProtectionPolicy:
+        Name: btm-data-protection
+        Description: Mask emails and names
+        Version: '2021-06-01'
+        Statement:
+          - Sid: audit
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Audit:
+                FindingsDestination: {}
+          - Sid: redact
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Deidentify:
+                MaskConfig: {}
+
+  BtmCrashMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Condition: IsLive
+    Properties:
+      LogGroupName: !Ref AppFnLogGroup
+      FilterPattern: '"BTM_CRASH"'
+      MetricTransformations:
+        - MetricNamespace: BTM
+          MetricName: BtmCrash
+          MetricValue: '1'
+
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Condition: IsLive
+
+  AlarmSubscription1:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail1
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Ref AlarmEmail1
+
+  AlarmSubscription2:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail2
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Ref AlarmEmail2
+
+  AlarmSubscription3:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail3
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Ref AlarmEmail3
+
+  FindingsAppFnAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsLive
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-findings-AppFn
+      Namespace: AWS/Logs
+      MetricName: LogEventsWithFindings
+      Dimensions:
+        - Name: LogGroupName
+          Value: !Ref AppFnLogGroup
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopic
+
+  FindingsBtmApiFnAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsLive
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-findings-BtmApiFn
+      Namespace: AWS/Logs
+      MetricName: LogEventsWithFindings
+      Dimensions:
+        - Name: LogGroupName
+          Value: !Ref BtmApiFnLogGroup
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopic
+
+  FindingsAnalyzeFnAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsLive
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-findings-AnalyzeFn
+      Namespace: AWS/Logs
+      MetricName: LogEventsWithFindings
+      Dimensions:
+        - Name: LogGroupName
+          Value: !Ref AnalyzeFnLogGroup
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopic
+
+  RequestsHourAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsLive
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-requests-hour
+      Namespace: AWS/ApiGateway
+      MetricName: Count
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref HttpApi
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 5000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopic
+
+  RequestsDayAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsLive
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-requests-day
+      Namespace: AWS/ApiGateway
+      MetricName: Count
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref HttpApi
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 1
+      Threshold: 50000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopic
 
   # --- CDN (owner B) start ---
   WebBucket:
@@ -535,6 +772,9 @@ Outputs:
     Value: !Ref AppTable
   BtmTableName:
     Value: !Ref BtmTable
+  ControlFnName:
+    Condition: IsLive
+    Value: !Ref ControlFn
   # --- CDN (owner B) start ---
   WebBucketName:
     Condition: UseCdn
