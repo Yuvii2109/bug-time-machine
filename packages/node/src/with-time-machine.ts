@@ -24,9 +24,12 @@ import type {
   BtmReplayLine,
   Capsule,
   ErrorSignature,
+  ExpectationContext,
+  ExpectationRecord,
   FieldKind,
   HttpApiEvent,
   HttpResult,
+  Item,
   JsonValue,
   LambdaHandler,
   RawCapture,
@@ -42,6 +45,7 @@ import { runInContext } from './context.ts';
 import type { InvocationContext, RawDbCall } from './context.ts';
 import { reduceEvent } from './headers.ts';
 import { writeLogLine } from './log.ts';
+import { isKeepRecent, pendingTimes } from './pending.ts';
 import { runProbes } from './probes.ts';
 import { sceneFactsOf } from './scene-facts.ts';
 
@@ -208,6 +212,46 @@ async function capture(deps: TimeMachineDeps, ctx: InvocationContext, event: Htt
   return reason;
 }
 
+/** ExpectationContext.writes: every PutItem that was written, as its logical table and its item. */
+function writesOf(calls: readonly RawDbCall[]): ExpectationContext['writes'] {
+  const writes: ExpectationContext['writes'] = [];
+  for (const call of calls) {
+    const item = call.input.Item;
+    if (call.op !== 'PutItem' || call.outcome.kind !== 'written') continue;
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) continue;
+    writes.push({ table: call.table, item: item satisfies Item });
+  }
+  return writes;
+}
+
+/** The route's expectation, evaluated in memory, or null when the route has none. A throwing holds propagates (step 9). */
+function expectationOf(ctx: InvocationContext, routeKey: string, body: JsonValue | null, result: HttpResult): ExpectationRecord | null {
+  const rules = ctx.options.expectations;
+  if (rules === undefined || !Object.hasOwn(rules, routeKey)) return null;
+  const rule = rules[routeKey];
+  if (rule === undefined) return null;
+  const held = rule.holds({ body, response: result, writes: writesOf(ctx.dbCalls), timeEpoch: ctx.timeEpoch, env: { SOCIETY_TZ: process.env.SOCIETY_TZ } });
+  return { id: rule.id, text: rule.text, held };
+}
+
+/**
+ * CONTRACTS 4.2 step 5, the `< 500` keepRecent row (Y-T13): one hidden pending capsule. The response is the
+ * app's result whatever the writer returns, and no BTM_CRASH line is written (internal choice: the request
+ * succeeded). A throw here (holds, probes or faking) reaches step 9: one BTM_ERROR line, no capsule.
+ */
+async function keepPending(deps: TimeMachineDeps, ctx: InvocationContext, event: HttpApiEvent, result: HttpResult): Promise<void> {
+  const body = bodyOf(event);
+  const expectation = expectationOf(ctx, event.routeKey, body, result);
+  const code = expectation?.held === false ? `EXPECTATION_FAILED/${expectation.id}` : `HTTP_${result.statusCode}`;
+  const facts: CaptureFacts = { trigger: { kind: 'pending' }, response: { statusCode: result.statusCode, code: null }, signature: formatSignature(code, null), site: null };
+  const probes = await deps.runProbes(ctx.dbCalls, ctx.options);
+  // Overriding keys keeps their 3.5 position.
+  const raw: RawCapture = { ...rawCaptureOf(ctx, event, body, facts, probes), status: 'pending', ...pendingTimes(ctx.timeEpoch), expectation };
+  // The key is an argument only: no variable holds it after this call (4.2 Do NOT).
+  const capsule = deps.fakeCapsule(raw, { key: deps.randomKey(), valueKinds: ctx.options.valueKinds });
+  await deps.writeCapsule(capsule, deps.nowEpochMs());
+}
+
 /** Step 9's log line. Best effort: it never throws. */
 function logOwnError(err: unknown): void {
   try {
@@ -275,7 +319,10 @@ export function createWithTimeMachine(deps: TimeMachineDeps): (app: AppHandler, 
       };
       outcome = await runInContext(ctx, () => runApp(app, reduced));
       const trigger = triggerOf(outcome, options.captureCodes);
-      if (trigger === null) return respond(outcome);
+      if (trigger === null) {
+        if (outcome.kind === 'result' && isKeepRecent(reduced.routeKey, options)) await keepPending(deps, ctx, reduced, outcome.result);
+        return respond(outcome);
+      }
       const reason = await capture(deps, ctx, reduced, trigger);
       return captureResponse(trigger, reason === 'stored' ? ctx.traceId : null, captureHeadersOf(reason, ctx.traceId));
     } catch (err) {
