@@ -5,14 +5,14 @@ import { handler } from '../src/handler.ts';
 
 const E: HttpApiEvent = {
   version: '2.0',
-  routeKey: 'POST /api/btm/tickets/{id}/analyze',
+  routeKey: 'GET /api/btm/playground',
   rawPath: '/api/btm/tickets/4bf92f3577b34da6a3ce929d0e0e4736/analyze',
   rawQueryString: '',
   headers: {},
   pathParameters: { id: '4bf92f3577b34da6a3ce929d0e0e4736' },
   isBase64Encoded: false,
   requestContext: {
-    routeKey: 'POST /api/btm/tickets/{id}/analyze',
+    routeKey: 'GET /api/btm/playground',
     requestId: 'test-1',
     timeEpoch: 1797517900000,
     http: {
