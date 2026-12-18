@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import type { Capsule, RawCapture } from '@btm/shared';
 import { fingerprint, fingerprintsMatch } from '@btm/shared';
-import { canonical, fakeCapsule, getAtPath, splitPrefix } from '../src/index.ts';
+import { canonical, fakeCapsule, getAtPath, refake, splitPrefix } from '../src/index.ts';
 import { emailStandIn } from '../src/fake/fake-capsule.ts';
 import { heroRaw } from './fixtures/hero-raw.ts';
 
@@ -188,5 +188,29 @@ test('fakeCapsule rejects stand-ins matching any source email', () => {
   assert.equal(
     capsule.standIns.some((standIn) => sourceEmails.has(standIn.canonical)),
     false,
+  );
+});
+
+test('FK7', () => {
+  const raw = heroRaw();
+  const capsule = fakeCapsule(raw, { key: KEY });
+  const result = refake(capsule, 3);
+  const repeated = refake(capsule, 3);
+  assert.deepEqual(result, repeated);
+  assert.notEqual(result.standIns[0]?.canonical, capsule.standIns[0]?.canonical);
+  for (const standIn of result.standIns) {
+    for (const copy of standIn.copies) {
+      assert.equal(getAtPath(result, copy.path), copy.value);
+    }
+  }
+  const inputCopy = result.standIns[0]?.copies.find((copy) => copy.path === 'request.body.email');
+  assert.notEqual(inputCopy, undefined);
+  if (inputCopy === undefined) return;
+  const rawEmail = (raw.request.body as Record<string, unknown>).email;
+  assert.equal(typeof rawEmail, 'string');
+  if (typeof rawEmail !== 'string') return;
+  assert.equal(
+    fingerprintsMatch(fingerprint(inputCopy.value, 'email'), fingerprint(rawEmail, 'email')),
+    true,
   );
 });

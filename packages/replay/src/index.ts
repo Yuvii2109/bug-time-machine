@@ -20,3 +20,4 @@ export { NAME_PARTS } from './fake/names.ts';
 export { standInDomain } from './fake/domains.ts';
 export { fakeCapsule } from './fake/fake-capsule.ts';
 export type { FakeOptions } from './fake/fake-capsule.ts';
+export { refake, rebuildCopies } from './fake/refake.ts';
