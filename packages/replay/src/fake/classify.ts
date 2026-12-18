@@ -26,7 +26,7 @@ export function classifyLeaf(fieldName: string, value: string, valueKinds?: Reco
   if (SECRET_FIELD_RE.test(fieldName)) {
     return 'secret';
   }
-  const declaredKind = valueKinds?.[fieldName];
+  const declaredKind = valueKinds !== undefined && Object.hasOwn(valueKinds, fieldName) ? valueKinds[fieldName] : undefined;
   if (declaredKind !== undefined) {
     return declaredKind;
   }

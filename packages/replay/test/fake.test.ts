@@ -23,14 +23,15 @@ const casedSegmentArb = fc.tuple(segArb, caseArb).map(([segment, casing]) => {
   return segment;
 });
 const localArb = fc.array(casedSegmentArb, { minLength: 1, maxLength: 2 }).map((parts) => parts.join('.'));
+const domainCaseArb = fc.constantFrom('lower', 'title');
+const titleIf = (segment: string, casing: string): string =>
+  casing === 'title' ? (segment[0] ?? '').toUpperCase() + segment.slice(1) : segment;
 const domainArb = fc.tuple(
   fc.stringMatching(/^[a-z]{5,10}$/u),
+  domainCaseArb,
   fc.constantFrom('com', 'org'),
-  fc.constantFrom('lower', 'title'),
-).map(([name, suffix, casing]) => {
-  const casedName = casing === 'title' ? (name[0] ?? '').toUpperCase() + name.slice(1) : name;
-  return `${casedName}.${casing === 'title' ? (suffix[0] ?? '').toUpperCase() + suffix.slice(1) : suffix}`;
-});
+  domainCaseArb,
+).map(([name, nameCasing, suffix, suffixCasing]) => `${titleIf(name, nameCasing)}.${titleIf(suffix, suffixCasing)}`);
 const emailArb = fc.tuple(localArb, domainArb).map(([local, domain]) => `${local}@${domain}`);
 
 function rawOf(email: string): RawCapture {
@@ -72,7 +73,7 @@ test('FK2', { concurrency: false }, () => {
 });
 
 test('FK3', { concurrency: false }, () => {
-  const pairArb = fc.tuple(emailArb, fc.boolean()).map(([email, upper]) => [email, upper ? email.toUpperCase() : email] as const);
+  const pairArb = fc.tuple(emailArb, emailArb, fc.boolean()).map(([a, other, upper]) => [a, upper ? a.toUpperCase() : other] as const);
   fc.assert(fc.property(pairArb, ([a, b]) => {
     const capsule = fakeCapsule(rawOf2(a, b), { key: KEY });
     const first = capsule.standIns.find((standIn) => standIn.copies.some((copy) => copy.path === 'request.body.email'));
@@ -213,4 +214,18 @@ test('FK7', () => {
     fingerprintsMatch(fingerprint(inputCopy.value, 'email'), fingerprint(rawEmail, 'email')),
     true,
   );
+});
+
+test('fakeCapsule fingerprints body leaves under brackets and array bodies', () => {
+  const bracketRaw = heroRaw();
+  bracketRaw.request.body = { 'e-mail': 'alice@example.com' };
+  bracketRaw.dbTape = [];
+  bracketRaw.probes = [];
+  assert.deepEqual(Object.keys(fakeCapsule(bracketRaw, { key: KEY }).fingerprints), ['request.body["e-mail"]']);
+
+  const arrayRaw = heroRaw();
+  arrayRaw.request.body = [{ email: 'alice@example.com' }];
+  arrayRaw.dbTape = [];
+  arrayRaw.probes = [];
+  assert.deepEqual(Object.keys(fakeCapsule(arrayRaw, { key: KEY }).fingerprints), ['request.body[0].email']);
 });
