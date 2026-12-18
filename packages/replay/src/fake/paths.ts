@@ -88,6 +88,9 @@ function parsePath(path: string): string[] | null {
       }
     }
     if (path[index] === '.') {
+      if (index + 1 === path.length) {
+        return null;
+      }
       index += 1;
       continue;
     }
