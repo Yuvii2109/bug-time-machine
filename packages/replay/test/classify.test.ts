@@ -42,3 +42,35 @@ test('PA2', () => {
 });
 test('PA3', () => assert.equal(getAtPath(readS(), 'request.body.missing'), undefined));
 test('PA4', () => assert.equal(getAtPath({ item: { 'first name': 'Kiran' } }, 'item["first name"]'), 'Kiran'));
+
+test('classifyLeaf ignores inherited valueKinds keys', () => {
+  const kinds = { email: 'email' } as const;
+  assert.equal(classifyLeaf('constructor', 'kiran.rao@example.com', kinds), 'email');
+  assert.equal(classifyLeaf('toString', 'plain words', kinds), 'text');
+});
+
+test('getAtPath gives undefined for a path that does not parse', () => {
+  const root = { a: { b: 'x' } };
+  assert.equal(getAtPath(root, 'a..b'), undefined);
+  assert.equal(getAtPath(root, 'a b'), undefined);
+  assert.equal(getAtPath(root, 'a["\\x"]'), undefined);
+});
+
+test('getAtPath reads own properties only', () => {
+  assert.equal(getAtPath({ a: {} }, 'a.constructor'), undefined);
+  assert.equal(getAtPath({ a: ['x'] }, 'a.length'), undefined);
+  assert.equal(getAtPath({ a: ['x'] }, 'a[0]'), 'x');
+});
+
+test('setAtPath replaces existing leaves only', () => {
+  assert.deepEqual(setAtPath({ a: {} }, 'a.b', 'x'), { a: {} });
+  assert.deepEqual(setAtPath({ items: [] as string[] }, 'items[2]', 'x'), { items: [] });
+  assert.deepEqual(setAtPath({ a: 'y' }, 'a b', 'x'), { a: 'y' });
+  assert.deepEqual(setAtPath({ a: 'y' }, 'a', 'x'), { a: 'x' });
+});
+
+test('setAtPath never writes through an inherited member', () => {
+  setAtPath({}, '__proto__.polluted', 'x');
+  setAtPath({ a: {} }, 'a.constructor.prototype.polluted', 'x');
+  assert.equal(Object.hasOwn(Object.prototype, 'polluted'), false);
+});
