@@ -25,7 +25,7 @@ after(() => {
 });
 
 test('BV1', () => {
-  assert.equal(buildVariants(C, F).length, 57);
+  assert.equal(buildVariants(C, F).length, 121);
 });
 
 test('BV2', () => {
@@ -39,6 +39,10 @@ test('BV2', () => {
     'lower-trailing-space',
     'lower-leading-space',
     'to-nfd',
+    'shorter-local',
+    'other-domain',
+    'plus-tag',
+    'digits',
   ]);
 });
 
@@ -117,4 +121,37 @@ test('a shape variant also writes the flipped value into the stand-in copy at th
 test('the shape flips are exported with their ShapeFlip type', () => {
   const first: ShapeFlip | undefined = EMAIL_SHAPE_FLIPS[0];
   assert.equal(first?.id, 'lower');
+});
+
+test('BV7', () => {
+  const labels = buildVariants(C, F)
+    .filter((variant) => variant.flip === 'shorter-local')
+    .map((variant) => variant.label);
+  assert.deepEqual(labels, [
+    ...Array<string>(NAMES_PER_FLIP).fill('Shorter local part, recorded casing'),
+    ...Array<string>(NAMES_PER_FLIP).fill('Shorter local part, lowercase'),
+  ]);
+});
+
+test('BV8', () => {
+  const variant = buildVariants(C, F).find(
+    (candidate) => candidate.flip === 'other-domain' && candidate.casing === 'lower' && candidate.name === 1,
+  );
+  assert.notEqual(variant, undefined);
+  if (variant === undefined) return;
+  const value = getAtPath(variant.capsule, F);
+  assert.equal(typeof value, 'string');
+  if (typeof value !== 'string') return;
+  assert.equal(value, value.toLowerCase());
+  assert.equal(value.endsWith('@mail.test'), true);
+  assert.equal(getAtPath(variant.capsule, 'probes[0].key.pk'), `ACCT#${value}`);
+});
+
+test('BV9', () => {
+  const variant = buildVariants(C, F).find(
+    (candidate) => candidate.flip === 'plus-tag' && candidate.casing === 'recorded' && candidate.name === 1,
+  );
+  assert.notEqual(variant, undefined);
+  if (variant === undefined) return;
+  assert.deepEqual(variant.properties, ['capital', 'plus-tag']);
 });
