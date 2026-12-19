@@ -17,12 +17,15 @@ export async function clockFinding(target: ReplayTarget, capsule: Capsule, zone:
   }
 
   // Neighbouring hours, then the wrap pair (23, the next day's 00:00), whose 00:00 is not run:
-  // its outcome is taken as hour 0's (internal choice, A-T19 rule 4).
+  // its outcome is taken as hour 0's (internal choice, A-T19 rule 4). A boundary needs one wrong
+  // side and one right side: an hour that is neither (inconclusive, not-applicable) makes none.
   const boundaries: ClockFinding['boundaries'] = [];
   for (let hour = 0; hour < 24; hour += 1) {
-    const loWrong = isWrong(hours[hour]?.outcome);
-    if (loWrong === isWrong(hours[(hour + 1) % 24]?.outcome)) continue;
-    boundaries.push(await bisect(target, capsule, zone, dayStart + hour * HOUR_MS, hour, loWrong));
+    const loSide = sideOf(hours[hour]?.outcome);
+    const hiSide = sideOf(hours[(hour + 1) % 24]?.outcome);
+    if (loSide === null || hiSide === null || loSide === hiSide) continue;
+    const boundary = await bisect(target, capsule, zone, dayStart + hour * HOUR_MS, hour, loSide);
+    if (boundary !== null) boundaries.push(boundary);
   }
   return { zone, hours, boundaries };
 }
@@ -38,16 +41,19 @@ async function bisect(
   zone: string,
   hourStart: number,
   hour: number,
-  loWrong: boolean,
-): Promise<ClockFinding['boundaries'][number]> {
+  loSide: Side,
+): Promise<ClockFinding['boundaries'][number] | null> {
   let lo = 0;
   let hi = 60;
   while (hi - lo > 1) {
     const middle = Math.floor((lo + hi) / 2);
-    const middleWrong = isWrong(await outcomeAt(target, capsule, hourStart + middle * MINUTE_MS));
-    if (middleWrong === loWrong) lo = middle;
+    const middleSide = sideOf(await outcomeAt(target, capsule, hourStart + middle * MINUTE_MS));
+    // A middle minute that is neither wrong nor right ends this boundary with no result.
+    if (middleSide === null) return null;
+    if (middleSide === loSide) lo = middle;
     else hi = middle;
   }
+  const loWrong = loSide === 'wrong';
   const loAt = clockText(hour * 60 + lo);
   const hiAt = clockText(hour * 60 + hi);
   const hiUtc = clockText(Math.floor((hourStart + hi * MINUTE_MS) / MINUTE_MS));
@@ -58,9 +64,13 @@ async function bisect(
   };
 }
 
-// Wrong means same-failure or different-failure; right means pass.
-function isWrong(outcome: Outcome | undefined): boolean {
-  return outcome === 'same-failure' || outcome === 'different-failure';
+type Side = 'wrong' | 'right';
+
+// A-T19 rule 3: wrong means same-failure or different-failure; right means pass; else neither (null).
+function sideOf(outcome: Outcome | undefined): Side | null {
+  if (outcome === 'same-failure' || outcome === 'different-failure') return 'wrong';
+  if (outcome === 'pass') return 'right';
+  return null;
 }
 
 async function outcomeAt(target: ReplayTarget, capsule: Capsule, timeEpoch: number): Promise<Outcome> {
