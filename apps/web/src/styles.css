@@ -349,9 +349,13 @@ html {
   font-weight: 600;
 }
 
-/* Inline commit links: vertical padding on an inline element grows the tap area without moving the text. */
+/*
+ * Inline commit links: a little vertical padding grows the tap area without moving the text. It stays
+ * inside its own line, so a tap on the line above or below never opens GitHub (inline links are exempt
+ * from the 44px target, WCAG 2.5.8).
+ */
 .btm-sha {
-  padding: 0.9375rem 0;
+  padding: 0.25rem 0;
   font-family: var(--btm-mono);
   font-size: 0.875em;
   white-space: nowrap;
