@@ -8,14 +8,28 @@ const PREFIX = 'deploy';
 const MODES: readonly string[] = ['event', 'judging', 'paused'];
 const CDN_STACKS: readonly string[] = ['btm-live', 'btm-fixed'];
 
+/** True when the stack already has CloudFront (a DistributionId output). It filters the list of the account's stacks, so
+ *  a stack that does not exist yet has no CDN, and any failure to read the list stops the deploy. */
+function hasCdnNow(name: string): boolean {
+  let ids: unknown;
+  try {
+    ids = JSON.parse(run('aws', [
+      'cloudformation', 'describe-stacks', '--profile', 'btm',
+      '--query', `Stacks[?StackName=='${name}'].Outputs[] | [?OutputKey=='DistributionId'].OutputValue`, '--output', 'json',
+    ]));
+  } catch {
+    fail(PREFIX, `cannot read whether ${name} has CloudFront; see the output above`);
+  }
+  return Array.isArray(ids) && ids.some((id) => typeof id === 'string' && id !== '');
+}
+
 const argv = process.argv.slice(2);
 
-// 1. .env.local, stack, mode and CDN; CloudFront needs a verified account, so it is opt-in (docs/DEPLOY.md section 13)
+// 1. .env.local, stack and mode
 loadEnvLocal(PREFIX);
 const stack = stackFrom(argv, PREFIX);
 const mode = argValue(argv, '--mode') ?? 'event';
 if (!MODES.includes(mode)) fail(PREFIX, `unknown mode "${mode}"; use event, judging or paused`);
-const withCdn = CDN_STACKS.includes(stack) && hasFlag(argv, '--cdn');
 
 // 2. the Darwaza submodule is checked out, and neither tree has local changes
 if (!existsSync('darwaza/package.json')) {
@@ -29,6 +43,10 @@ if (btmChanges !== '' || darwazaChanges !== '') {
 
 // 3. and 4. the right AWS account, and no AWS_* variables in the shell
 accountGuard(PREFIX);
+
+// CloudFront needs a verified account, so only --cdn adds it, and only to btm-live or btm-fixed. A stack that already
+// has it keeps it: a deploy without --cdn, the kill switch's too, never removes the distribution (docs/DEPLOY.md 13)
+const withCdn = CDN_STACKS.includes(stack) && (hasFlag(argv, '--cdn') || hasCdnNow(stack));
 
 // 5. the two commits, the web app embedded in WebFn's entry (sam build bundles every function, so every stack needs
 //    it), then the build
