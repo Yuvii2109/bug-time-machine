@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PASS_ID_RE } from '@btm/shared';
 import type { HttpApiEvent, JsonValue, ReplayBlock, ReplayOutcome } from '@btm/shared';
 import { runReplay } from '@btm/replay';
-import { app, btmOptions } from '@btm/darwaza-btm';
+import { app, btmOptions } from '../src/handler.ts';
 
 function E(body: JsonValue, t: number): HttpApiEvent {
   return {
@@ -71,4 +71,38 @@ test('PG2', async () => {
   assert.equal(r.statusCode, 201);
   const body = JSON.parse(r.response.body) as { passId: string; guestName: string; when: string; validOn: string };
   assert.equal(body.validOn, '2026-12-18');
+});
+
+test('PG3', async () => {
+  const r = await replay(E({ ...G, phone: '98765 43210' }, T), T);
+  assert.ok(r.kind === 'pass' || r.kind === 'failure');
+  assert.equal(r.statusCode, 400);
+  const body = JSON.parse(r.response.body) as { code: string };
+  assert.equal(body.code, 'BAD_PHONE');
+});
+
+test('PG4', async () => {
+  const r = await replay(E({ ...G, when: 'later' }, T), T);
+  assert.ok(r.kind === 'pass' || r.kind === 'failure');
+  assert.equal(r.statusCode, 400);
+  const body = JSON.parse(r.response.body) as { code: string };
+  assert.equal(body.code, 'BAD_WHEN');
+});
+
+test('PG5', async () => {
+  const r = await replay(E({ ...G, guestName: '   ' }, T), T);
+  assert.ok(r.kind === 'pass' || r.kind === 'failure');
+  assert.equal(r.statusCode, 400);
+  const body = JSON.parse(r.response.body) as { code: string };
+  assert.equal(body.code, 'BAD_NAME');
+});
+
+test('PG6', async () => {
+  const event = E(G, T);
+  delete event.headers['x-darwaza-user'];
+  const r = await replay(event, T);
+  assert.ok(r.kind === 'pass' || r.kind === 'failure');
+  assert.equal(r.statusCode, 401);
+  const body = JSON.parse(r.response.body) as { code: string };
+  assert.equal(body.code, 'NO_SESSION');
 });
