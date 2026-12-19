@@ -22,7 +22,10 @@ export function App() {
   const [reportError, setReportError] = useState<string | null>(null);
 
   useEffect(() => {
-    const onHashChange = (): void => setPath(currentPath());
+    const onHashChange = (): void => {
+      setPath(currentPath());
+      setReportError(null);
+    };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
