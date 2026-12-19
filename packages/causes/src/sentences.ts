@@ -1,4 +1,4 @@
-import type { Capsule, CauseRow, PropertyRule } from '@btm/shared';
+import type { Capsule, CauseRow, HonestCard, PropertyRule } from '@btm/shared';
 import { splitPrefix } from '@btm/replay';
 
 export const PROPERTY_PHRASES: Record<string, {
@@ -172,6 +172,15 @@ export function notTested(rows: readonly CauseRow[], notRun: readonly string[]):
     ...notRun,
     'Combinations of two changes, except lowercase plus a space at one end.',
   ];
+}
+
+export function honestCard(
+  capsule: Capsule,
+  field: string,
+  rows: readonly CauseRow[],
+  namesPerFlip: number,
+): HonestCard {
+  throw new Error('not implemented');
 }
 
 function casingOf(value: string): string {
