@@ -10,6 +10,17 @@ type LoadState =
   | { kind: 'error'; message: string }
   | { kind: 'loaded'; data: PlaygroundData };
 
+// A title that starts with its bug number ("#1 ...") shows the number as a badge; the text is unchanged.
+function CardTitle({ title }: { title: string }) {
+  const m = /^(#\d+) (.+)$/.exec(title);
+  if (m === null) return <>{title}</>;
+  return (
+    <>
+      <span className="btm-bug-num">{m[1]}</span> {m[2]}
+    </>
+  );
+}
+
 export function Playground() {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
@@ -36,19 +47,22 @@ export function Playground() {
   }
 
   return (
-    <main>
-      <h1>{COPY.playgroundTitle}</h1>
-      <p>{COPY.playgroundIntro}</p>
-      <p>
-        <button
-          type="button"
-          data-testid="playground-imported"
-          aria-label={COPY.importedButton}
-          onClick={handleImportedSignIn}
-        >
-          {COPY.importedButton}
-        </button>
-      </p>
+    <main className="btm-page btm-playground">
+      <div className="btm-hero">
+        <h1>{COPY.playgroundTitle}</h1>
+        <p>{COPY.playgroundIntro}</p>
+        <p>
+          <button
+            type="button"
+            className="btm-btn btm-btn--secondary"
+            data-testid="playground-imported"
+            aria-label={COPY.importedButton}
+            onClick={handleImportedSignIn}
+          >
+            {COPY.importedButton}
+          </button>
+        </p>
+      </div>
 
       {state.kind === 'loading' && <p role="status">{COPY.playgroundLoading}</p>}
       {state.kind === 'error' && (
@@ -56,7 +70,7 @@ export function Playground() {
           <p role="alert" className="error" data-testid="form-error">
             {state.message}
           </p>
-          <button type="button" data-btm-ignore="" onClick={() => setAttempt((a) => a + 1)}>
+          <button type="button" className="btm-btn btm-btn--secondary" data-btm-ignore="" onClick={() => setAttempt((a) => a + 1)}>
             {COPY.tryAgain}
           </button>
         </>
@@ -65,13 +79,17 @@ export function Playground() {
         state.data.cards.length === 0 ? (
           <p>{COPY.noPins}</p>
         ) : (
-          <div data-btm-ignore="">
+          <div className="btm-grid" data-btm-ignore="">
             {state.data.cards.map((card) => (
-              <article key={card.bug} data-testid={`playground-card-${String(card.bug)}`}>
-                <h2>{card.title}</h2>
-                <p>{card.tryIt}</p>
-                {card.bug === 6 && <p>{COPY.bug6Note}</p>}
-                <a href={`#/ticket/${card.ticketId}`}>{COPY.openPinned}</a>
+              <article key={card.bug} className="btm-bug-card" data-testid={`playground-card-${String(card.bug)}`}>
+                <h2>
+                  <CardTitle title={card.title} />
+                </h2>
+                <p className="btm-tryit">{card.tryIt}</p>
+                {card.bug === 6 && <p className="btm-note">{COPY.bug6Note}</p>}
+                <a className="btm-btn btm-btn--primary" href={`#/ticket/${card.ticketId}`}>
+                  {COPY.openPinned}
+                </a>
               </article>
             ))}
           </div>

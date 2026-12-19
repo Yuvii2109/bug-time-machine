@@ -7,26 +7,54 @@ export interface CausesTableProps {
   namesPerFlip: number;
 }
 
+// Colour hooks only: "8/8" (every run failed), "0/8" (none), anything in between, or "n/a".
+function failedTone(failed: string): string | null {
+  if (failed === 'n/a') return 'na';
+  const m = /^(\d+)\/(\d+)/.exec(failed);
+  if (m === null) return null;
+  if (m[1] === '0') return 'none';
+  return m[1] === m[2] ? 'all' : 'some';
+}
+
+function noteTone(note: string): string {
+  if (note === 'fixes it') return 'fix';
+  if (note === 'also breaks it') return 'break';
+  return 'plain';
+}
+
 export function CausesTable({ rows, namesPerFlip }: CausesTableProps) {
   const displayRows = causeRowsForDisplay(rows);
   return (
-    <table data-testid="causes-table">
-      <thead>
-        <tr>
-          <th>{COPY.colChange}</th>
-          <th>{failedHeader(namesPerFlip)}</th>
-          <th>{COPY.colNote}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {displayRows.map((row) => (
-          <tr key={row.key}>
-            <td>{row.label}</td>
-            <td>{row.failed}</td>
-            <td>{row.strong ? <strong>{row.note}</strong> : row.note}</td>
+    <div className="btm-table-wrap">
+      <table className="btm-table btm-causes" data-testid="causes-table">
+        <thead>
+          <tr>
+            <th>{COPY.colChange}</th>
+            <th className="btm-num">{failedHeader(namesPerFlip)}</th>
+            <th>{COPY.colNote}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {displayRows.map((row) => {
+            const tone = failedTone(row.failed);
+            return (
+              <tr key={row.key}>
+                <td>{row.label}</td>
+                <td className="btm-num">
+                  {tone === null ? (
+                    <span className="btm-grouped">{row.failed}</span>
+                  ) : (
+                    <span className={`btm-pill btm-pill--${tone}`}>{row.failed}</span>
+                  )}
+                </td>
+                <td className={`btm-note-cell btm-note-cell--${noteTone(row.note)}`}>
+                  {row.strong ? <strong>{row.note}</strong> : row.note}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
