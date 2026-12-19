@@ -16,6 +16,7 @@ const deps = {
     analyze(capsule, { app, btmOptions }, {
       analyzerSha: process.env.GIT_SHA ?? 'unknown',
       nowIso: () => new Date().toISOString(),
+      zone: process.env.SOCIETY_TZ ?? '',
     }),
   word: (report: Parameters<typeof wordWithBedrock>[0]) =>
     wordWithBedrock(report, {

@@ -133,3 +133,40 @@ test('GN13', () => {
     ['  await page.getByRole("button", { name: "Sign in", exact: true }).click();'],
   );
 });
+
+test('a line break in a later nav route stays inside the comment', () => {
+  const E = readE();
+  assert.deepEqual(
+    lineForStep({ kind: 'nav', t: 1, route: '/a\nb\rc\u2028d\u2029e' }, 2, E, {}),
+    ['  // opened /a b c d e'],
+  );
+});
+
+test('no episode string can end a comment line and become spec code', () => {
+  const E = readE();
+  const evil = "x\n  await import('node:child_process');//";
+  const steps: Parameters<typeof lineForStep>[0][] = [
+    { kind: 'nav', t: 1, route: `/${evil}` },
+    { kind: 'click', t: 1, target: { role: 'generic', label: evil, name: null, testId: null } },
+    { kind: 'input', t: 1, target: { role: 'textbox', label: evil, name: 'password', testId: null }, fp: null, secret: 'filled', pasted: 0, edits: 1 },
+    { kind: 'input', t: 1, target: { role: 'textbox', label: evil, name: 'missing', testId: null }, fp: null, secret: null, pasted: 0, edits: 1 },
+    { kind: 'input', t: 1, target: { role: 'textbox', label: evil, name: 'email', testId: null }, fp: null, secret: null, pasted: 0, edits: 1 },
+    { kind: 'request', t: 1, method: 'POST', route: `/${evil}`, status: 404, ms: 1, spanId: '00f067aa0ba902b7', ref: '4bf92f3577b34da6a3ce929d0e0e4736' },
+  ];
+  for (const step of steps) {
+    const lines = lineForStep(step, 2, E, { email: 'a@example.com' });
+    assert.equal(lines.length, 1);
+    assert.equal(/[\r\n\u2028\u2029]/.test(lines[0] ?? ''), false);
+    assert.equal(lines[0]?.startsWith('  //'), true);
+  }
+});
+
+test('a field named after an Object.prototype member has no stand-in', () => {
+  const E = readE();
+  const s = E.steps[3];
+  assert.ok(s !== undefined && s.kind === 'input');
+  assert.deepEqual(
+    lineForStep({ ...s, target: { ...s.target, name: 'constructor' } }, 3, E, standInValues(readS())),
+    ['  // no stand-in for "Email"'],
+  );
+});

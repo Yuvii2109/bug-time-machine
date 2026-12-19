@@ -1,5 +1,5 @@
 import type { CauseRow, PropertyRule } from '@btm/shared';
-import { PROPERTY_PHRASES } from './sentences.ts';
+import { phrasesOf } from './sentences.ts';
 
 const PROPERTY_ORDER = ['capital', 'edge-space', 'nfd', 'length', 'domain', 'plus-tag', 'digits'];
 const IDENTITY_PROPERTIES = new Set(['length', 'domain', 'plus-tag', 'digits']);
@@ -31,10 +31,12 @@ export function computeRules(rows: readonly CauseRow[]): PropertyRule[] {
     const afwp = presentRuns >= 2 && presentFails === presentRuns;
     const kind = IDENTITY_PROPERTIES.has(property)
       ? identityKind(property, rows)
-      : shapeKind(property, rows, afwp, presentRuns);
+      : property.startsWith('missing:')
+        ? missingKind(property, rows, afwp, presentRuns)
+        : shapeKind(property, rows, afwp, presentRuns);
     return {
       property,
-      label: PROPERTY_PHRASES[property]?.label ?? property,
+      label: phrasesOf(property)?.label ?? property,
       presentRuns,
       presentFails,
       absentRuns,
@@ -56,8 +58,29 @@ function shapeKind(
   return asReported?.properties.includes(property) === true ? 'primary' : 'also-fails';
 }
 
+// A-T20 rule 8 (internal choice): a `missing:` property of the as-reported row follows the shape rule.
+// One absent there comes only from remove rows: no effect when each of them ends like as-reported.
+function missingKind(
+  property: string,
+  rows: readonly CauseRow[],
+  afwp: boolean,
+  presentRuns: number,
+): PropertyRule['kind'] {
+  const asReported = rows.find((row) => row.group === 'as-reported');
+  if (asReported === undefined || asReported.properties.includes(property)) {
+    return shapeKind(property, rows, afwp, presentRuns);
+  }
+  if (presentRuns === 0) return 'not-tested';
+  const rowsWithProperty = rows.filter((row) => row.properties.includes(property));
+  if (rowsWithProperty.every((row) => row.outcome === asReported.outcome)) return 'no-effect';
+  return shapeKind(property, rows, afwp, presentRuns);
+}
+
+// A-T21 rule 7 (internal choice): script rows with `length` count as identity rows. Their casing is
+// null, so their baseline is the as-reported row.
 function identityKind(property: string, rows: readonly CauseRow[]): PropertyRule['kind'] {
-  const identityRows = rows.filter((row) => row.group === 'identity' && row.runs > 0);
+  const identityRows = rows.filter((row) =>
+    (row.group === 'identity' || (row.group === 'script' && row.properties.includes('length'))) && row.runs > 0);
   const rowsWithProperty = identityRows.filter((row) => row.properties.includes(property));
   if (rowsWithProperty.length === 0) return 'not-tested';
 

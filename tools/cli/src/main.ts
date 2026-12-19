@@ -5,6 +5,7 @@ import { TRACE_ID_RE } from '@btm/shared';
 import { apiUrl } from './api-url.ts';
 import { replayInBrowser } from './browser/run.ts';
 import { pull } from './pull.ts';
+import { replay } from './replay.ts';
 
 function readEnvLocal(repoRoot: string): string | null {
   try {
@@ -48,8 +49,9 @@ export async function main(argv: readonly string[]): Promise<number> {
       const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
       return replayInBrowser(ref, repoRoot);
     }
-    console.error('replay: not built yet');
-    return 2;
+    const ref = argv[1] ?? '';
+    const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+    return replay(ref, repoRoot);
   }
 
   console.error(`btm: unknown command "${cmd}". Run: npm run btm -- help`);

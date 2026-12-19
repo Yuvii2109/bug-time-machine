@@ -1,26 +1,58 @@
 {
   "v": 1,
-  "ref": "4bf92f3577b34da6a3ce929d0e0e4736",
-  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
-  "spanId": "00f067aa0ba902b7",
+  "ref": "02f3b25adc3f81e501a0e18859056b11",
+  "traceId": "02f3b25adc3f81e501a0e18859056b11",
+  "spanId": "87fb61d22b7e8804",
   "app": "darwaza",
   "status": "saved",
-  "trigger": {"kind":"capture-code","code":"NO_SUCH_ID"},
-  "createdAt": "2026-12-17T14:30:00.000Z",
-  "expiresAt": 1798122600,
+  "trigger": {
+    "kind": "capture-code",
+    "code": "NO_SUCH_ID"
+  },
+  "createdAt": "2026-12-19T13:04:24.242Z",
+  "expiresAt": 1798290264,
   "hiddenAfter": null,
-  "gitSha": "3f9c2e1a7b4d5e6f8091a2b3c4d5e6f708192a3b",
-  "instant": {"timeEpoch":1797517800000,"tz":":UTC"},
-  "request": {"method":"POST","routeKey":"POST /api/app/signin","rawPath":"/api/app/signin","pathParameters":{},"headers":{"content-type":"application/json","traceparent":"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"},"body":{"email":"Ashok.Bhadra@Example.com"}},
-  "response": {"statusCode":404,"code":"NO_SUCH_ID"},
+  "gitSha": "619c1d80cf2df67ee763d3699155ec40bcad1699",
+  "instant": {
+    "timeEpoch": 1797685464242,
+    "tz": ":UTC"
+  },
+  "request": {
+    "method": "POST",
+    "routeKey": "POST /api/app/signin",
+    "rawPath": "/api/app/signin",
+    "pathParameters": {},
+    "headers": {
+      "content-type": "application/json",
+      "traceparent": "00-02f3b25adc3f81e501a0e18859056b11-87fb61d22b7e8804-01"
+    },
+    "body": {
+      "email": "Amit.Sita@Example.net"
+    }
+  },
+  "response": {
+    "statusCode": 404,
+    "code": "NO_SUCH_ID"
+  },
   "signature": "NO_SUCH_ID @ signIn, apps/darwaza-api/src/auth/signin.ts:14",
-  "site": {"fn":"signIn","path":"apps/darwaza-api/src/auth/signin.ts","line":14},
-  "labels": {"route":"sign-in","storedBy":{"ACCT#":"sign-up"}},
+  "site": {
+    "fn": "signIn",
+    "path": "apps/darwaza-api/src/auth/signin.ts",
+    "line": 14
+  },
+  "labels": {
+    "route": "sign-in",
+    "storedBy": {
+      "ACCT#": "sign-up",
+      "USER#": "sign-up",
+      "PASS#": "pre-approve guest"
+    }
+  },
   "standIns": [
     {
       "id": "v1",
       "kind": "email",
-      "canonical": "ashok.bhadra@example.com",
+      "canonical": "amit.sita@example.net",
       "kept": [
         "total length",
         "each part's length",
@@ -31,12 +63,127 @@
         "script",
         "name↔email link"
       ],
-      "notKept": ["actual letters","real provider"],
+      "notKept": [
+        "actual letters",
+        "real provider"
+      ],
       "copies": [
-        {"path":"request.body.email","role":"input","value":"Ashok.Bhadra@Example.com","shape":{"prefix":"","lead":"","trail":"","form":"NFC","parts":[[{"c":"title"},{"c":"title"}],[{"c":"title"},{"c":"lower"}]]}},
-        {"path":"dbTape[0].input.Key.pk","role":"lookup","value":"ACCT#Ashok.Bhadra@Example.com","shape":{"prefix":"ACCT#","lead":"","trail":"","form":"NFC","parts":[[{"c":"title"},{"c":"title"}],[{"c":"title"},{"c":"lower"}]]}},
-        {"path":"probes[0].key.pk","role":"lookup","value":"ACCT#ashok.bhadra@example.com","shape":{"prefix":"ACCT#","lead":"","trail":"","form":"NFC","parts":[[{"c":"lower"},{"c":"lower"}],[{"c":"lower"},{"c":"lower"}]]}},
-        {"path":"probes[0].item.pk","role":"stored","value":"ACCT#ashok.bhadra@example.com","shape":{"prefix":"ACCT#","lead":"","trail":"","form":"NFC","parts":[[{"c":"lower"},{"c":"lower"}],[{"c":"lower"},{"c":"lower"}]]}}
+        {
+          "path": "request.body.email",
+          "role": "input",
+          "value": "Amit.Sita@Example.net",
+          "shape": {
+            "prefix": "",
+            "lead": "",
+            "trail": "",
+            "form": "NFC",
+            "parts": [
+              [
+                {
+                  "c": "title"
+                },
+                {
+                  "c": "title"
+                }
+              ],
+              [
+                {
+                  "c": "title"
+                },
+                {
+                  "c": "lower"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "path": "dbTape[0].input.Key.pk",
+          "role": "lookup",
+          "value": "ACCT#Amit.Sita@Example.net",
+          "shape": {
+            "prefix": "ACCT#",
+            "lead": "",
+            "trail": "",
+            "form": "NFC",
+            "parts": [
+              [
+                {
+                  "c": "title"
+                },
+                {
+                  "c": "title"
+                }
+              ],
+              [
+                {
+                  "c": "title"
+                },
+                {
+                  "c": "lower"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "path": "probes[0].key.pk",
+          "role": "lookup",
+          "value": "ACCT#amit.sita@example.net",
+          "shape": {
+            "prefix": "ACCT#",
+            "lead": "",
+            "trail": "",
+            "form": "NFC",
+            "parts": [
+              [
+                {
+                  "c": "lower"
+                },
+                {
+                  "c": "lower"
+                }
+              ],
+              [
+                {
+                  "c": "lower"
+                },
+                {
+                  "c": "lower"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "path": "probes[0].item.pk",
+          "role": "stored",
+          "value": "ACCT#amit.sita@example.net",
+          "shape": {
+            "prefix": "ACCT#",
+            "lead": "",
+            "trail": "",
+            "form": "NFC",
+            "parts": [
+              [
+                {
+                  "c": "lower"
+                },
+                {
+                  "c": "lower"
+                }
+              ],
+              [
+                {
+                  "c": "lower"
+                },
+                {
+                  "c": "lower"
+                }
+              ]
+            ]
+          }
+        }
       ]
     }
   ],
@@ -44,11 +191,11 @@
     "request.body.email": {
       "v": 1,
       "kind": "email",
-      "graphemes": 24,
-      "codePoints": 24,
-      "utf16": 24,
-      "utf8Bytes": 24,
-      "letters": 21,
+      "graphemes": 21,
+      "codePoints": 21,
+      "utf16": 21,
+      "utf8Bytes": 21,
+      "letters": 18,
       "capitals": 3,
       "digits": 0,
       "casePattern": "Title",
@@ -58,22 +205,59 @@
       "innerSpaces": 0,
       "nbsp": 0,
       "zeroWidth": 0,
-      "scripts": ["Latin"],
+      "scripts": [
+        "Latin"
+      ],
       "mixedScript": false,
       "normalization": "ascii",
-      "maxCodePoint": 118,
+      "maxCodePoint": 120,
       "codePointClass": "ascii",
       "commas": 0,
       "dots": 2
     }
   },
   "dbTape": [
-    {"i":0,"op":"GetItem","table":"AppTable","input":{"Key":{"pk":"ACCT#Ashok.Bhadra@Example.com","sk":"ACCOUNT"}},"outcome":{"kind":"not-found"}}
+    {
+      "i": 0,
+      "op": "GetItem",
+      "table": "AppTable",
+      "input": {
+        "Key": {
+          "pk": "ACCT#Amit.Sita@Example.net",
+          "sk": "ACCOUNT"
+        }
+      },
+      "outcome": {
+        "kind": "not-found"
+      }
+    }
   ],
   "probes": [
-    {"ofCall":0,"operator":"lower","table":"AppTable","key":{"pk":"ACCT#ashok.bhadra@example.com","sk":"ACCOUNT"},"found":true,"item":{"pk":"ACCT#ashok.bhadra@example.com","sk":"ACCOUNT","userId":"u_7c1e4a9b2d5f8036"}}
+    {
+      "ofCall": 0,
+      "operator": "lower",
+      "table": "AppTable",
+      "key": {
+        "pk": "ACCT#amit.sita@example.net",
+        "sk": "ACCOUNT"
+      },
+      "found": true,
+      "item": {
+        "pk": "ACCT#amit.sita@example.net",
+        "sk": "ACCOUNT",
+        "userId": "u_6ab4736b19a04b58"
+      }
+    }
   ],
-  "sceneFacts": {},
+  "sceneFacts": {
+    "request.body.email": {
+      "domainIsPublicWebmail": false,
+      "domainIsReservedOrTest": true,
+      "matchedAppValueList": false,
+      "exactLookupHit": false,
+      "lowercaseLookupHit": true
+    }
+  },
   "expectation": null,
   "logs": []
 }

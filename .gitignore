@@ -2,6 +2,7 @@ node_modules/
 .aws-sam/
 dist/
 apps/web/dist/
+services/btm-api/src/web-entry-gen.ts
 .btm/
 events/*.json
 .env.local

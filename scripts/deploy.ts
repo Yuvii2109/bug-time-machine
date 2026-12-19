@@ -1,10 +1,27 @@
-// npm run deploy -- [--stack <name>] [--mode event|judging|paused]   (docs/CONTRACTS.md section 7.4)
+// npm run deploy -- [--stack <name>] [--mode event|judging|paused] [--cdn]   (docs/CONTRACTS.md section 7.4; --cdn and
+// WebFn: docs/DEPLOY.md section 13)
 import { existsSync } from 'node:fs';
-import { accountGuard, argValue, fail, loadEnvLocal, run, stackFrom } from './guard.ts';
+import { buildWeb, writeWebEntry } from './embed-web.ts';
+import { accountGuard, argValue, fail, hasFlag, loadEnvLocal, run, stackFrom } from './guard.ts';
 
 const PREFIX = 'deploy';
 const MODES: readonly string[] = ['event', 'judging', 'paused'];
 const CDN_STACKS: readonly string[] = ['btm-live', 'btm-fixed'];
+
+/** True when the stack already has CloudFront (a DistributionId output). It filters the list of the account's stacks, so
+ *  a stack that does not exist yet has no CDN, and any failure to read the list stops the deploy. */
+function hasCdnNow(name: string): boolean {
+  let ids: unknown;
+  try {
+    ids = JSON.parse(run('aws', [
+      'cloudformation', 'describe-stacks', '--profile', 'btm',
+      '--query', `Stacks[?StackName=='${name}'].Outputs[] | [?OutputKey=='DistributionId'].OutputValue`, '--output', 'json',
+    ]));
+  } catch {
+    fail(PREFIX, `cannot read whether ${name} has CloudFront; see the output above`);
+  }
+  return Array.isArray(ids) && ids.some((id) => typeof id === 'string' && id !== '');
+}
 
 const argv = process.argv.slice(2);
 
@@ -27,9 +44,24 @@ if (btmChanges !== '' || darwazaChanges !== '') {
 // 3. and 4. the right AWS account, and no AWS_* variables in the shell
 accountGuard(PREFIX);
 
-// 5. the two commits, then the build
+// CloudFront needs a verified account, so only --cdn adds it, and only to btm-live or btm-fixed. A stack that already
+// has it keeps it: a deploy without --cdn, the kill switch's too, never removes the distribution (docs/DEPLOY.md 13)
+const withCdn = CDN_STACKS.includes(stack) && (hasFlag(argv, '--cdn') || hasCdnNow(stack));
+
+// 5. the two commits, the web app embedded in WebFn's entry (sam build bundles every function, so every stack needs
+//    it), then the build
 const btmSha = run('git', ['rev-parse', 'HEAD']);
 const darwazaSha = run('git', ['-C', 'darwaza', 'rev-parse', 'HEAD']);
+try {
+  buildWeb(btmSha);
+} catch {
+  fail(PREFIX, 'web build failed (see the output above)');
+}
+try {
+  writeWebEntry();
+} catch {
+  fail(PREFIX, 'cannot embed apps/web/dist in services/btm-api/src/web-entry-gen.ts');
+}
 try {
   run('sam', ['build', '--build-in-source'], true);
 } catch {
@@ -40,7 +72,7 @@ try {
 const overrides = [
   `GitSha=${darwazaSha}`,
   `Mode=${mode}`,
-  `WithCdn=${CDN_STACKS.includes(stack) ? 'true' : 'false'}`,
+  `WithCdn=${withCdn ? 'true' : 'false'}`,
 ];
 const modelId = process.env['BEDROCK_MODEL_ID'] ?? '';
 if (modelId !== '') overrides.push(`BedrockModelId=${modelId}`);

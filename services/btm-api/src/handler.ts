@@ -2,6 +2,7 @@ import { safeHandler } from '@btm/node';
 import { AppError } from '@btm/shared';
 import type { HttpApiEvent, HttpResult, RouteKey } from '@btm/shared';
 import { postEpisode } from './routes/episodes.ts';
+import { getPlayground } from './routes/playground.ts';
 import { postReport } from './routes/reports.ts';
 import { deleteTicket, getTicket } from './routes/tickets.ts';
 
@@ -10,6 +11,7 @@ export const ROUTES: Record<RouteKey, (event: HttpApiEvent) => Promise<HttpResul
   'GET /api/btm/tickets/{id}': (event) => getTicket(event, Date.now()),
   'DELETE /api/btm/tickets/{id}': (event) => deleteTicket(event, Date.now()),
   'POST /api/btm/reports': (event) => postReport(event, Date.now()),
+  'GET /api/btm/playground': (event) => getPlayground(event),
 };
 
 function inner(event: HttpApiEvent): Promise<HttpResult> {

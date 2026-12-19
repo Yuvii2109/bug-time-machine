@@ -18,6 +18,7 @@ export function BedrockChip({ report }: BedrockChipProps) {
     <>
       <button
         type="button"
+        className="btm-chip"
         data-testid="ticket-bedrock-chip"
         aria-label={chipText}
         aria-expanded={expanded}
@@ -27,8 +28,8 @@ export function BedrockChip({ report }: BedrockChipProps) {
       </button>
       {expanded && (
         <>
-          {inputText !== null && <pre data-testid="ticket-bedrock-input">{inputText}</pre>}
-          <p>
+          {inputText !== null && <pre className="btm-code" data-testid="ticket-bedrock-input">{inputText}</pre>}
+          <p className="btm-muted btm-model">
             {COPY.modelPrefix}
             {wording.modelId} · {String(wording.ms)} ms
           </p>
