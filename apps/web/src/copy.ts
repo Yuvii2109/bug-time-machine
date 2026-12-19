@@ -71,4 +71,12 @@ export const COPY = {
   reportButton: 'Report a problem',
   reporting: 'Reporting…',
   reportThanks: 'Thanks for reporting a problem.',
+  landingPlayground: 'Playground',
+  playgroundTitle: 'Crash it yourself',
+  playgroundIntro: 'Each card is a bug we built on purpose: the same mistake as a real public report. Try it, then open the pinned ticket.',
+  playgroundLoading: 'Loading the playground…',
+  noPins: 'No bugs are pinned yet.',
+  openPinned: 'Open the pinned ticket',
+  importedButton: 'Sign in as an imported resident (demo)',
+  bug6Note: "Here the rule is right (it really is disposable), but BTM can't judge a value-based rule without the real domain. The reported false positives (#980, #993) look exactly like this to BTM.",
 } as const;

@@ -201,6 +201,23 @@ test('MK18', () => {
   assert.deepEqual((got.body as { episode: unknown }).episode, F.episode);
 });
 
+test('MK38', () => {
+  const F = readF();
+  const out = answer(createMockState(F), F, 'GET', '/api/btm/playground');
+  assert.equal(out.status, 200);
+  assert.deepEqual(out.body, {
+    v: 1,
+    cards: [
+      {
+        bug: 1,
+        title: "#1 Capital letters in the email: 'No account'",
+        ticketId: '4bf92f3577b34da6a3ce929d0e0e4736',
+        tryIt: 'Sign up as test.user@example.com, then sign in as Test.User@Example.com.',
+      },
+    ],
+  });
+});
+
 test('MK19', () => {
   const F = readF();
   const state = createMockState(F);
