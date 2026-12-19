@@ -58,12 +58,28 @@ function firstHalf(value: string): string {
   return points.slice(0, Math.ceil(points.length / 2)).join('');
 }
 
+// A-T21 rule 4: 'above-latin1' when some code point is above U+00FF.
 export function scriptPropertiesOf(value: string): PropertyId[] {
-  throw new Error('not implemented');
+  return [...value].some((character) => (character.codePointAt(0) ?? 0) > 0xff) ? ['above-latin1'] : [];
 }
 
+// A-T21 rule 5: the stored copies of text stand-ins inside a row a GetItem found, whose value has a
+// letter (so a phone number is never picked). The first in default sort order, or null.
 export function scriptTarget(capsule: Capsule): string | null {
-  throw new Error('not implemented');
+  const foundPrefixes = [...capsule.dbTape.entries()]
+    .filter(([, entry]) => entry.op === 'GetItem' && entry.outcome.kind === 'found')
+    .map(([i]) => `dbTape[${i}].outcome.item.`);
+  const paths: string[] = [];
+  for (const standIn of capsule.standIns) {
+    if (standIn.kind !== 'text') continue;
+    for (const copy of standIn.copies) {
+      if (copy.role !== 'stored' || !/\p{L}/u.test(copy.value)) continue;
+      if (foundPrefixes.some((prefix) => copy.path.startsWith(prefix))) paths.push(copy.path);
+    }
+  }
+  // Default sort (code-unit order).
+  paths.sort();
+  return paths[0] ?? null;
 }
 
 function codePointRange(first: number, last: number, skip: readonly number[]): string[] {
