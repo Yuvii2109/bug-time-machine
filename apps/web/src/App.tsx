@@ -45,9 +45,10 @@ export function App() {
   }
 
   const reportFooter = (
-    <footer data-btm-ignore="">
+    <footer className="btm-report" data-btm-ignore="">
       <button
         type="button"
+        className="btm-report-button"
         data-testid="app-report"
         aria-label={COPY.reportButton}
         disabled={reporting}
@@ -56,7 +57,7 @@ export function App() {
         {reporting ? COPY.reporting : COPY.reportButton}
       </button>
       {reportError !== null && (
-        <p role="alert" data-testid="report-error">
+        <p role="alert" className="btm-report-error" data-testid="report-error">
           {reportError}
         </p>
       )}
@@ -76,7 +77,12 @@ export function App() {
       <DarwazaApp
         signedInExtra={reportFooter}
         landingExtra={
-          <a href="#/playground" data-testid="landing-playground" aria-label={COPY.landingPlayground}>
+          <a
+            href="#/playground"
+            className="btm-landing-link"
+            data-testid="landing-playground"
+            aria-label={COPY.landingPlayground}
+          >
             {COPY.landingPlayground}
           </a>
         }
