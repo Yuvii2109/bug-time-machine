@@ -65,6 +65,8 @@ export async function pull(
 
   mkdirSync(join(repoRoot, 'events'), { recursive: true });
   writeFileSync(join(repoRoot, 'events', `${ref}.json`), `${JSON.stringify(event, null, 2)}\n`, 'utf8');
+  mkdirSync(join(repoRoot, '.btm'), { recursive: true });
+  writeFileSync(join(repoRoot, '.btm', `${ref}.ticket.json`), `${JSON.stringify(parsed, null, 2)}\n`, 'utf8');
 
   const n = capsule.dbTape.length;
   const p = capsule.probes.length;
