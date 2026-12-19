@@ -166,6 +166,11 @@ export function headline(
   if (headlineRules.some((rule) => rule.property.startsWith('missing:'))) {
     lines.push('The cause came from stored data, not the request.');
   }
+  // Internal choice (Sachin's; not in CONTRACTS, A-T21 rule 10): the headline of plan §6.3 #5.
+  const latin1Row = rows.find((row) => row.flip === 'script-latin1');
+  if (headlineRules.some((rule) => rule.property === 'above-latin1') && latin1Row?.outcome === 'passes') {
+    lines.push('Not English vs non-English. The cut-off is U+00FF.');
+  }
   return lines;
 }
 
