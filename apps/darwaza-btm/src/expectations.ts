@@ -17,4 +17,12 @@ export const storedAmountEqualsScreen: ExpectationRule = {
   },
 };
 
+export const validOnMatchesSocietyDate: ExpectationRule = {
+  id: '',
+  text: '',
+  holds: (ctx) => {
+    throw new Error('not implemented');
+  },
+};
+
 export const expectations: Record<RouteKey, ExpectationRule> = { 'POST /api/app/dues/pay': storedAmountEqualsScreen };

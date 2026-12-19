@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { HttpResult } from '@btm/shared';
-import { storedAmountEqualsScreen } from '../src/expectations.ts';
+import type { ExpectationContext, HttpResult } from '@btm/shared';
+import { storedAmountEqualsScreen, validOnMatchesSocietyDate } from '../src/expectations.ts';
 
 const R: HttpResult = { statusCode: 201, body: '{}' };
+
+function W(v: string): ExpectationContext['writes'] {
+  return [{ table: 'AppTable', item: { pk: 'PASS#p_0123456789abcdef', sk: 'PASS', validOn: v } }];
+}
 
 test('EX1', () => {
   const held = storedAmountEqualsScreen.holds({
@@ -36,4 +40,48 @@ test('EX3', () => {
     env: {},
   });
   assert.equal(held, true);
+});
+
+test('EX4', () => {
+  const held = validOnMatchesSocietyDate.holds({
+    body: { when: 'tomorrow' },
+    response: R,
+    writes: W('2026-12-18'),
+    timeEpoch: 1797534600000,
+    env: { SOCIETY_TZ: 'Asia/Kolkata' },
+  });
+  assert.equal(held, false);
+});
+
+test('EX5', () => {
+  const held = validOnMatchesSocietyDate.holds({
+    body: { when: 'tomorrow' },
+    response: R,
+    writes: W('2026-12-19'),
+    timeEpoch: 1797534600000,
+    env: { SOCIETY_TZ: 'Asia/Kolkata' },
+  });
+  assert.equal(held, true);
+});
+
+test('EX6', () => {
+  const held = validOnMatchesSocietyDate.holds({
+    body: { when: 'tomorrow' },
+    response: R,
+    writes: W('2026-12-18'),
+    timeEpoch: 1797517800000,
+    env: { SOCIETY_TZ: 'Asia/Kolkata' },
+  });
+  assert.equal(held, true);
+});
+
+test('EX7', () => {
+  const held = validOnMatchesSocietyDate.holds({
+    body: { when: 'tomorrow' },
+    response: R,
+    writes: W('2026-12-18'),
+    timeEpoch: 1797534600000,
+    env: {},
+  });
+  assert.equal(held, false);
 });

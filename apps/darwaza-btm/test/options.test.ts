@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { btmOptions } from '../src/btm-options.ts';
-import { storedAmountEqualsScreen } from '../src/expectations.ts';
+import { storedAmountEqualsScreen, validOnMatchesSocietyDate } from '../src/expectations.ts';
 
 test('BO1', () => {
   const { captureCodes, valueLists, ...rest } = btmOptions;
@@ -43,6 +43,6 @@ test('BO1', () => {
       storedBy: { 'ACCT#': 'sign-up', 'USER#': 'sign-up', 'PASS#': 'pre-approve guest' },
     },
     keepRecent: ['POST /api/app/dues/pay', 'POST /api/app/guests/preapprove'],
-    expectations: { 'POST /api/app/dues/pay': storedAmountEqualsScreen },
+    expectations: { 'POST /api/app/dues/pay': storedAmountEqualsScreen, 'POST /api/app/guests/preapprove': validOnMatchesSocietyDate },
   });
 });
