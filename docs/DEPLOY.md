@@ -69,7 +69,7 @@ npm run deploy
 `git status` must say the tree is clean and must not list `darwaza`. `npm run deploy` deploys `BTM_STACK`; `npm run deploy -- --stack <stack>` names it explicitly. The first deploy takes a few minutes.
 
 What a good run looks like:
-- First Vite's web build (`npm run build -w @btm/web`, section 13), then four `Building codeuri:` lines (`apps`, `services/btm-api/src` twice, for BtmApiFn and WebFn, and `services/analyze/src`; `btm-live` adds `services/control/src`), each followed by `package.json file not found. Bundling source without installing dependencies.` If you see `NodejsNpmEsbuildBuilder:NpmUpdate` or `Cannot find esbuild` instead, your copy of `main` is older than the CodeUri fix (CONTRACTS 2.6): stop, `git pull`, `npm ci`, deploy again.
+- First Vite's web build (`npm run build -w @btm/web`, section 13), then five `Building codeuri:` lines (`apps`, `services/btm-api/src` twice, for BtmApiFn and WebFn, `services/analyze/src` and `services/control/src`; `sam build` builds every function, even one only `btm-live` deploys), each followed by `package.json file not found. Bundling source without installing dependencies.` If you see `NodejsNpmEsbuildBuilder:NpmUpdate` or `Cannot find esbuild` instead, your copy of `main` is older than the CodeUri fix (CONTRACTS 2.6): stop, `git pull`, `npm ci`, deploy again.
 - `Build Succeeded`, the CloudFormation event table, then the stack outputs.
 - The last line: `Deployed <stack> at <sha>`. Post that line in the team chat.
 
