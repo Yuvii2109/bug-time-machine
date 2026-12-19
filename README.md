@@ -28,7 +28,7 @@ A developer on hotfix duty gets a support ticket with nothing but a phone screen
 
 ## Architecture
 
-![Architecture](docs/architecture.png)
+<!-- B-T23 (Samarth): diagram, docs/architecture.drawio + docs/architecture.png (rule 1, by hand), then the image link in place of this comment -->
 
 One SAM template deploys everything; CloudFront serves the page and `/api/*` from one origin.
 
