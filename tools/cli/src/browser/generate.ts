@@ -5,6 +5,11 @@ function L(value: unknown): string {
   return JSON.stringify(value);
 }
 
+// Text from an episode is untrusted: a line break would end a // comment and run as spec code.
+function oneLine(text: string): string {
+  return text.replace(/[\r\n\u2028\u2029]/g, ' ');
+}
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -50,12 +55,12 @@ export function lineForStep(
       const targetRoute = step.route.includes(':') ? '/' : step.route;
       return [`  await page.goto(${L(`http://localhost:5173/#${targetRoute}`)});`];
     }
-    return [`  // opened ${step.route}`];
+    return [`  // opened ${oneLine(step.route)}`];
   }
 
   if (step.kind === 'click') {
     const loc = locatorFor(step.target);
-    if (loc === null) return [`  // cannot find "${step.target.label}" on the page`];
+    if (loc === null) return [`  // cannot find "${oneLine(step.target.label)}" on the page`];
     if (clickLeadsToTrigger(index, episode) && episode.trigger.kind === 'request') {
       return [
         `  const responsePromise = page.waitForResponse((r) => new URL(r.url()).pathname === ${L(episode.trigger.route)} && r.request().method() === ${L(episode.trigger.method)});`,
@@ -68,16 +73,18 @@ export function lineForStep(
 
   if (step.kind === 'input') {
     const label = step.target.label;
-    if (step.secret !== null) return [`  // skipped a secret field (${label})`];
-    const value = step.target.name !== null ? values[step.target.name] : undefined;
-    if (value === undefined) return [`  // no stand-in for "${label}"`];
+    const shown = oneLine(label);
+    if (step.secret !== null) return [`  // skipped a secret field (${shown})`];
+    const name = step.target.name;
+    const value = name !== null && Object.hasOwn(values, name) ? values[name] : undefined;
+    if (value === undefined) return [`  // no stand-in for "${shown}"`];
     if (step.fp === null || !fingerprintsMatch(fingerprint(value, step.fp.kind), step.fp)) {
-      return [`  // stand-in for "${label}" does not match the typed shape`];
+      return [`  // stand-in for "${shown}" does not match the typed shape`];
     }
     return [`  await page.getByLabel(${L(label)}, { exact: true }).fill(${L(value)});`];
   }
 
-  return [`  // ${stepText(step)}`];
+  return [`  // ${oneLine(stepText(step))}`];
 }
 
 export function specLines(episode: Episode, capsule: Capsule): string[] {
