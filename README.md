@@ -166,7 +166,7 @@ The BTM repo, the Darwaza repo (https://github.com/Yuvii2109/darwaza, which ever
 Who does Monday:
 
 - Each dev stack's owner deletes their own stack: `btm-yuvraj` Yuvraj, `btm-a` Sachin, `btm-b` Samarth.
-- Sachin, as account owner, empties the `btm-fixed` bucket, deletes `btm-fixed`, deletes stray log groups and redeploys `btm-live` in judging mode.
+- Sachin, who deploys `btm-live` and `btm-fixed`, empties the `btm-fixed` bucket, deletes `btm-fixed`, deletes stray log groups and redeploys `btm-live` in judging mode.
 
 ## AI tools used
 
