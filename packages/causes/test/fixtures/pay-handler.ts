@@ -1,5 +1,5 @@
 import type { AppHandler, Capsule, ExpectationRule, JsonValue, WithTimeMachineOptions } from '@btm/shared';
-import { AppError, fingerprint, jsonResult } from '@btm/shared';
+import { AppError, fingerprint, HEADER_USER, jsonResult } from '@btm/shared';
 import { readFileSync } from 'node:fs';
 import { activeFakeTable } from '@btm/replay';
 
@@ -28,7 +28,7 @@ export const PAY_OPTIONS: WithTimeMachineOptions = {
 
 // Test-only app with bug #2 (A-T16b): parseFloat stops at the first comma, so '1,00,000' is stored as 100 paise.
 export const payApp: AppHandler = async (event) => {
-  const user = event.headers['x-darwaza-user'];
+  const user = event.headers[HEADER_USER];
   if (user === undefined) throw new AppError('NO_SESSION', 401);
   const body = (event.body === undefined ? null : JSON.parse(event.body)) as JsonValue;
   if (!isPlainObject(body) || typeof body.amount !== 'string') throw new AppError('BAD_AMOUNT', 400);
@@ -56,7 +56,7 @@ export function payTestCapsule(): Capsule {
       routeKey: 'POST /api/app/dues/pay',
       rawPath: '/api/app/dues/pay',
       pathParameters: {},
-      headers: { 'content-type': 'application/json', 'x-darwaza-user': 'u_7c1e4a9b2d5f8036' },
+      headers: { 'content-type': 'application/json', [HEADER_USER]: 'u_7c1e4a9b2d5f8036' },
       body: { head: 'corpus', amount: '1,00,000' },
     },
     response: { statusCode: 201, code: null },
