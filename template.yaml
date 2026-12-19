@@ -67,6 +67,8 @@ Mappings:
       PlaygroundBurst: 2
       ReportsRate: 0.25
       ReportsBurst: 2
+      WebRate: 5
+      WebBurst: 20
     judging:
       SignupRate: 0.2
       SignupBurst: 2
@@ -92,6 +94,8 @@ Mappings:
       PlaygroundBurst: 2
       ReportsRate: 0.1
       ReportsBurst: 2
+      WebRate: 2
+      WebBurst: 10
     paused:
       SignupRate: 0
       SignupBurst: 0
@@ -117,6 +121,8 @@ Mappings:
       PlaygroundBurst: 0
       ReportsRate: 0
       ReportsBurst: 0
+      WebRate: 0
+      WebBurst: 0
 
 Globals:
   Function:
@@ -170,6 +176,12 @@ Resources:
         'POST /api/btm/reports':
           ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, ReportsRate]
           ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, ReportsBurst]
+        'GET /':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, WebRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, WebBurst]
+        'GET /{proxy+}':
+          ThrottlingRateLimit: !FindInMap [Throttles, !Ref Mode, WebRate]
+          ThrottlingBurstLimit: !FindInMap [Throttles, !Ref Mode, WebBurst]
 
   # CodeUri (CONTRACTS 2.6): each function's CodeUri is a folder with no package.json, so sam build skips its
   # own npm step (with --build-in-source that is `npm update --omit=dev --no-package-lock`, which would delete
@@ -373,6 +385,47 @@ Resources:
             Method: POST
             Path: /api/btm/tickets/{id}/analyze
 
+  # WebFn serves the built web app at the API root, so a stack without CloudFront serves the app and /api from one
+  # origin (B-T11c, docs/DEPLOY.md section 13). npm run deploy writes its entry web-entry-gen.ts (git-ignored) before
+  # sam build. The entry name has no second dot: Lambda's Node runtime cuts the Handler at its first dot. More specific
+  # routes win over GET /{proxy+}, so every /api route above still reaches its own function. No source map: WebFn
+  # logs nothing and reads no table.
+  WebFn:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Minify: false
+        Sourcemap: false
+        Target: es2022
+        MainFields: module,main
+        EntryPoints:
+          - web-entry-gen.ts
+    Properties:
+      CodeUri: services/btm-api/src
+      Handler: web-entry-gen.handler
+      MemorySize: 128
+      Timeout: 3
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref WebFnLogGroup
+      Events:
+        Root:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: GET
+            Path: /
+        Proxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: GET
+            Path: /{proxy+}
+
   ControlFn:
     Type: AWS::Serverless::Function
     Condition: IsLive
@@ -492,6 +545,31 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-AnalyzeFn
+      RetentionInDays: 1
+      DataProtectionPolicy:
+        Name: btm-data-protection
+        Description: Mask emails and names
+        Version: '2021-06-01'
+        Statement:
+          - Sid: audit
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Audit:
+                FindingsDestination: {}
+          - Sid: redact
+            DataIdentifier:
+              - arn:aws:dataprotection::aws:data-identifier/EmailAddress
+              - arn:aws:dataprotection::aws:data-identifier/Name
+            Operation:
+              Deidentify:
+                MaskConfig: {}
+
+  WebFnLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-WebFn
       RetentionInDays: 1
       DataProtectionPolicy:
         Name: btm-data-protection
@@ -785,7 +863,9 @@ Outputs:
     Description: CloudFront distribution in front of the web bucket and the API (deploy-web invalidates it)
     Value: !Ref WebDistribution
   WebUrl:
-    Condition: UseCdn
-    Description: CloudFront URL that serves the web app and /api/* from one origin
-    Value: !Sub https://${WebDistribution.DomainName}
+    Description: The web app URL, with /api/* on the same origin; CloudFront with the CDN, else the API root (WebFn)
+    Value: !If
+      - UseCdn
+      - !Sub https://${WebDistribution.DomainName}
+      - !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
   # --- CDN (owner B) end ---
