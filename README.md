@@ -74,7 +74,7 @@ We change one property at a time, replay the failing request, and count.
 
 This is Delta Debugging (Zeller & Hildebrandt, IEEE TSE 2002) and DDSET (Gopinath et al., ISSTA 2020), applied to privacy-safe capsules. It is not a new algorithm.
 
-- Before any flip, 3 control replays with no change must give the recorded error signature.
+- First, 3 control replays with no change must give the recorded error signature before we call the bug reproduced.
 - The flips are chosen from the fingerprint. Shape flips change only the typed copy, such as casing, edge spaces or accents; identity flips change the stand-in and every linked copy, database rows included.
 - Each input flip is replayed with 8 stand-in names.
 - Every run uses a fresh in-memory table, and a read of an unknown key is "inconclusive", never "pass".
