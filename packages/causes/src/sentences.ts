@@ -26,6 +26,22 @@ export const PROPERTY_PHRASES: Record<string, {
   domain: { label: 'domain' },
   'plus-tag': { label: '+tag' },
   digits: { label: 'digits' },
+  // A-T16b rule 5 (internal choice): number properties have no adjective.
+  'group-separator': {
+    label: 'group separators',
+    present: 'a group separator in the <field>',
+    withPhrase: 'with no group separators',
+  },
+  'rupee-prefix': {
+    label: '₹ prefix',
+    present: 'a ₹ prefix',
+    withPhrase: 'with no ₹ prefix',
+  },
+  decimals: {
+    label: 'decimals',
+    present: 'decimals in the <field>',
+    withPhrase: 'with no decimals',
+  },
 };
 
 export function rowNote(
@@ -36,7 +52,9 @@ export function rowNote(
   if (row.outcome === 'n/a') return row.note;
 
   const asReported = rows.find((candidate) => candidate.group === 'as-reported');
-  if (row.group === 'shape' && row.outcome === 'passes' && asReported?.outcome === 'fails') {
+  // A-T16b rule 6: a number row is treated like a shape row.
+  const shapeLike = row.group === 'shape' || row.group === 'number';
+  if (shapeLike && row.outcome === 'passes' && asReported?.outcome === 'fails') {
     return 'fixes it';
   }
 
