@@ -129,7 +129,12 @@ const logger = new Logger({ logFormatter: new BtmFormatter() });
 
 ## Cost so far
 
-<!-- A-T25b (Sachin) -->
+Bills: ₹0.00 as of Sun Dec 20, <HH:MM> IST. Credits used: $<x>.
+
+- Free plan with no payment method: AWS says it "ensures you won't incur any charges". When the credits run out or 6 months pass, the account closes instead of billing. We expect to spend about $1 of the $100 sign-up credits.
+- Budgets and anomaly alerts: a budget that leaves credits out alerts at $1, $5 and $20; a budget that counts credits alerts at $0.01 and should never fire; Cost Anomaly Detection is on.
+- Throttles and caps: a throttle on every API route (5.75 requests per second in total during the event, 2.0 while judging); capsules of 16 KB or less and episodes of 8 KB or less; daily caps of 2,000 capsules, 2,000 episodes and 300 analyses, after which BTM answers "Demo quota reached, try tomorrow" and Darwaza keeps working.
+- Logs, alarm and kill switch: 1-day log retention on every log group, a request-count alarm (over 5,000 requests an hour or 50,000 a day), and a kill switch that sets every function's concurrency and every route's limit to 0.
 
 ## AI tools used
 
