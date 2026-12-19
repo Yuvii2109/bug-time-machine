@@ -1,4 +1,4 @@
-import type { Capsule, CauseRow, ClockFinding, HonestCard, Outcome, PropertyRule } from '@btm/shared';
+import type { Capsule, CauseRow, ClockFinding, HonestCard, Outcome, PropertyId, PropertyRule } from '@btm/shared';
 import { splitPrefix } from '@btm/replay';
 import { zoneLabelOf } from './flips/clock.ts';
 
@@ -44,6 +44,19 @@ export const PROPERTY_PHRASES: Record<string, {
     withPhrase: 'with no decimals',
   },
 };
+
+// A-T20 rule 9 (internal choice): the phrases of a `missing:<a>` property are computed, because
+// attribute names are not known in advance. It has no adjective.
+export function phrasesOf(property: PropertyId): (typeof PROPERTY_PHRASES)[string] | undefined {
+  const known = PROPERTY_PHRASES[property];
+  if (known !== undefined || !property.startsWith('missing:')) return known;
+  const attribute = property.slice('missing:'.length);
+  return {
+    label: `removing ${attribute}`,
+    present: `no ${attribute} attribute on the stored row`,
+    withPhrase: `with ${attribute} on the stored row`,
+  };
+}
 
 export function rowNote(
   row: CauseRow,
@@ -93,7 +106,7 @@ export function headline(
     lines.push('No single change we tried explains every failure.');
   } else {
     for (const [index, rule] of headlineRules.entries()) {
-      const phrase = PROPERTY_PHRASES[rule.property]?.present;
+      const phrase = phrasesOf(rule.property)?.present;
       if (phrase === undefined) continue;
       const present = phrase.replace('<field>', fieldWord);
       if (index === 0) {
@@ -116,11 +129,11 @@ export function headline(
     const passRuns = passRows.reduce((total, row) => total + row.failed + row.passed, 0);
     if (passRuns > 0 && passRows.every((row) => row.failed === 0)) {
       const adjectives = headlineRules
-        .map((rule) => PROPERTY_PHRASES[rule.property]?.adjective ?? '')
+        .map((rule) => phrasesOf(rule.property)?.adjective ?? '')
         .filter((value) => value !== '')
         .join(' ');
       const withPhrases = headlineRules
-        .map((rule) => PROPERTY_PHRASES[rule.property]?.withPhrase ?? '')
+        .map((rule) => phrasesOf(rule.property)?.withPhrase ?? '')
         .filter((value) => value !== '')
         .join(' and ');
       const adjectivePart = adjectives === '' ? '' : `${adjectives} `;
