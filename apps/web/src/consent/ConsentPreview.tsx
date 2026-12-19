@@ -61,6 +61,15 @@ export function ConsentPreview({ capture, onClose }: ConsentPreviewProps) {
     };
   }, [capture.ref]);
 
+  // Escape does what Close does, wherever focus is while the dialog is open.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   async function handleSend(): Promise<void> {
     setSending(true);
     setSendError(null);

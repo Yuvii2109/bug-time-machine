@@ -90,9 +90,10 @@ export function App() {
     );
   }
 
+  // While the consent dialog is open the page behind it is inert: Tab cannot reach the covered form.
   return (
     <>
-      {page}
+      <div inert={capture !== null}>{page}</div>
       {capture !== null && <ConsentPreview key={capture.ref} capture={capture} onClose={() => setCapture(null)} />}
     </>
   );
