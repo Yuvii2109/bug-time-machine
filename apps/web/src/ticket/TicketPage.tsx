@@ -204,7 +204,7 @@ export function TicketPage({ id }: TicketPageProps) {
         </p>
         <p className="btm-meta">
           <span className="btm-label">{COPY.wherePrefix}</span>
-          {whereItFailed(capsule)}
+          <span className="btm-mono">{whereItFailed(capsule)}</span>
           {COPY.commitWord}
           {failurePermalink !== null ? (
             <a className="btm-sha" href={failurePermalink} target="_blank" rel="noopener noreferrer">
@@ -216,7 +216,7 @@ export function TicketPage({ id }: TicketPageProps) {
         </p>
         <p className="btm-meta">
           <span className="btm-label">{COPY.requestPrefix}</span>
-          {requestLine(capsule)}
+          <span className="btm-mono">{requestLine(capsule)}</span>
         </p>
         <p className="btm-meta btm-muted">{capturedAtText(capsule.createdAt)}</p>
         {otherNote !== null && <p className="btm-meta btm-muted">{otherNote}</p>}

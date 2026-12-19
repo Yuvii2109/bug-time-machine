@@ -349,6 +349,12 @@ html {
   font-weight: 600;
 }
 
+/* Paths and request lines inside a text line. */
+.btm-mono {
+  font-family: var(--btm-mono);
+  font-size: 0.875em;
+}
+
 /*
  * Inline commit links: a little vertical padding grows the tap area without moving the text. It stays
  * inside its own line, so a tap on the line above or below never opens GitHub (inline links are exempt
