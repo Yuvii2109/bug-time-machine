@@ -1,4 +1,4 @@
-import type { CauseReport, CauseRow } from '@btm/shared';
+import type { CauseReport, CauseRow, HonestCard } from '@btm/shared';
 import { COPY } from '../copy.ts';
 import { sha7 } from './view.ts';
 
@@ -111,4 +111,12 @@ export function bedrockChipText(report: CauseReport): string {
 
 export function bedrockInputText(report: CauseReport): string | null {
   return report.wording !== null ? JSON.stringify(report.wording.input, null, 2) : null;
+}
+
+export function showHonest(report: CauseReport): boolean {
+  return report.verdict === 'needs-real-value' && report.honest !== null;
+}
+
+export function factLines(card: HonestCard): string[] {
+  return card.facts.map((fact) => `${fact.label}: ${fact.value}`);
 }

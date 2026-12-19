@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Episode } from '@btm/shared';
-import { canSend, discardTicket, postEpisode } from '../src/transport.ts';
+import { canSend, discardTicket, postEpisode, postReport } from '../src/transport.ts';
 
 interface FakeCall { input: RequestInfo | URL; init: RequestInit | undefined }
 type FakeFetch = typeof fetch & { calls: FakeCall[] };
@@ -70,3 +70,28 @@ test('TS6', async () => {
 });
 test('TS7', async () => assert.equal(await discardTicket('/api/btm', '4bf92f3577b34da6a3ce929d0e0e4736', fake(400, '{"code":"BAD_ID","message":"That id is not valid"}')), null));
 test('TS8', async () => assert.equal(await discardTicket('/api/btm', '4bf92f3577b34da6a3ce929d0e0e4736', rejecting()), null));
+
+const HERO = '4bf92f3577b34da6a3ce929d0e0e4736';
+
+test('RE1', async () => {
+  const fetchFn = fake(201, '{"ref":"4bf92f3577b34da6a3ce929d0e0e4736"}');
+  assert.deepEqual(await postReport('/api/btm', HERO, fetchFn), { ref: HERO });
+  assert.equal(fetchFn.calls.length, 1);
+  const call = fetchFn.calls[0];
+  assert.equal(call?.input, '/api/btm/reports');
+  assert.equal(call?.init?.method, 'POST');
+  assert.equal(new Headers(call?.init?.headers).get('content-type'), 'application/json');
+  assert.equal(call?.init?.body, '{"traceId":"4bf92f3577b34da6a3ce929d0e0e4736"}');
+});
+
+test('RE2', async () => {
+  assert.equal(
+    await postReport('/api/btm', HERO, fake(404, '{"code":"NOT_REPORTABLE","message":"Nothing to report for this page yet"}')),
+    null,
+  );
+  assert.equal(await postReport('/api/btm', HERO, fake(201, '{"ref":"XYZ"}')), null);
+});
+
+test('RE3', async () => {
+  assert.equal(await postReport('/api/btm', HERO, rejecting()), null);
+});

@@ -217,3 +217,25 @@ test('MK38', () => {
     ],
   });
 });
+
+test('MK19', () => {
+  const F = readF();
+  const state = createMockState(F);
+  const first = answer(state, F, 'POST', '/api/btm/reports', '{"traceId":"4bf92f3577b34da6a3ce929d0e0e4736"}');
+  assert.equal(first.status, 201);
+  assert.deepEqual(first.body, { ref: HERO_REF });
+  const second = answer(state, F, 'POST', '/api/btm/reports', '{"traceId":"0af7651916cd43dd8448eb211c80319c"}');
+  assert.equal(second.status, 201);
+  assert.deepEqual(second.body, { ref: HERO_REF });
+});
+
+test('MK20', () => {
+  const F = readF();
+  const state = createMockState(F);
+  const badId = answer(state, F, 'POST', '/api/btm/reports', '{"traceId":"XYZ"}');
+  assert.equal(badId.status, 400);
+  assert.equal((badId.body as { code: string }).code, 'BAD_ID');
+  const badJson = answer(state, F, 'POST', '/api/btm/reports', '{bad');
+  assert.equal(badJson.status, 400);
+  assert.equal((badJson.body as { code: string }).code, 'BAD_JSON');
+});

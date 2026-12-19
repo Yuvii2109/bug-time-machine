@@ -1,4 +1,4 @@
-import type { Episode, EpisodeEnv, Ref, RequestStep, Step } from '@btm/shared';
+import type { Episode, EpisodeEnv, Ref, ReportStep, RequestStep, Step } from '@btm/shared';
 
 function utf8Bytes(value: unknown): number {
   return new TextEncoder().encode(JSON.stringify(value)).length;
@@ -27,11 +27,15 @@ export function buildEpisode(parts: Omit<Episode, 'v'>): Episode {
   };
 }
 
-/** Rule 3: the newest request step whose ref equals `ref`. */
-export function findTrigger(steps: readonly Step[], ref: Ref): RequestStep | null {
+/** Rule 3: the newest request step whose ref equals `ref`, else the newest report step, else null. */
+export function findTrigger(steps: readonly Step[], ref: Ref): RequestStep | ReportStep | null {
   for (let i = steps.length - 1; i >= 0; i -= 1) {
     const step = steps[i];
     if (step?.kind === 'request' && step.ref === ref) return step;
+  }
+  for (let i = steps.length - 1; i >= 0; i -= 1) {
+    const step = steps[i];
+    if (step?.kind === 'report') return step;
   }
   return null;
 }

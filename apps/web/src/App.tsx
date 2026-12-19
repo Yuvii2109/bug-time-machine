@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { Capture } from '@btm/browser';
+import { ERROR_MESSAGES } from '@btm/shared';
 import { App as DarwazaApp } from '@darwaza/web/app';
 import { btm } from './btm.ts';
 import { ConsentPreview } from './consent/ConsentPreview.tsx';
+import type { ConsentTarget } from './consent/ConsentPreview.tsx';
 import { COPY } from './copy.ts';
 import { Playground } from './playground/Playground.tsx';
 import { matchWebRoute } from './routes.ts';
@@ -16,7 +17,9 @@ function currentPath(): string {
 // BTM's Shell: #/ticket/:id and #/playground are BTM pages; every other hash is Darwaza's own App.
 export function App() {
   const [path, setPath] = useState(currentPath);
-  const [capture, setCapture] = useState<Capture | null>(null);
+  const [capture, setCapture] = useState<ConsentTarget | null>(null);
+  const [reporting, setReporting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   useEffect(() => {
     const onHashChange = (): void => setPath(currentPath());
@@ -24,7 +27,38 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  useEffect(() => btm.onCapture(setCapture), []);
+  useEffect(() => btm.onCapture((c) => setCapture({ ref: c.ref, mode: 'capture' })), []);
+
+  async function handleReport(): Promise<void> {
+    setReporting(true);
+    setReportError(null);
+    const accepted = await btm.report();
+    setReporting(false);
+    if (accepted === null) {
+      setReportError(ERROR_MESSAGES.NOT_REPORTABLE);
+      return;
+    }
+    setCapture({ ref: accepted.ref, mode: 'report' });
+  }
+
+  const reportFooter = (
+    <footer data-btm-ignore="">
+      <button
+        type="button"
+        data-testid="app-report"
+        aria-label={COPY.reportButton}
+        disabled={reporting}
+        onClick={handleReport}
+      >
+        {reporting ? COPY.reporting : COPY.reportButton}
+      </button>
+      {reportError !== null && (
+        <p role="alert" data-testid="report-error">
+          {reportError}
+        </p>
+      )}
+    </footer>
+  );
 
   const match = matchWebRoute(path);
   const screen = match?.route.screen;
@@ -37,6 +71,7 @@ export function App() {
   } else {
     page = (
       <DarwazaApp
+        signedInExtra={reportFooter}
         landingExtra={
           <a href="#/playground" data-testid="landing-playground" aria-label={COPY.landingPlayground}>
             {COPY.landingPlayground}
