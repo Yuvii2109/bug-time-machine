@@ -1268,3 +1268,9 @@ html {
     animation-duration: 2.4s;
   }
 }
+
+/* The BTM shell does not load Darwaza's page.css, which sets this on its own page (darwaza-web/src/page.css). */
+body {
+  margin: 0;
+  padding: 0;
+}
