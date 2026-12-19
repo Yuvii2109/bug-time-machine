@@ -1,13 +1,15 @@
 import { DeleteCommand, GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { btmDocumentClient, takeDailySlot } from '@btm/node';
-import type { Episode, Item, TraceId } from '@btm/shared';
+import { isTraceId } from '@btm/shared';
+import type { Episode, Item, PlaygroundCard, TraceId } from '@btm/shared';
 
 export interface BtmStore {
   queryTrace(traceId: TraceId): Promise<Item[]>;
   putEpisode(traceId: TraceId, episode: Episode, expiresAt: number, nowEpochMs: number): Promise<void>;
   deleteTrace(traceId: TraceId): Promise<number>;
   isPinned(traceId: TraceId): Promise<boolean>;
+  listPins(): Promise<PlaygroundCard[]>;
   takeSlot(kind: 'episodes', nowEpochMs: number): Promise<boolean>;
 }
 
@@ -66,6 +68,39 @@ export function makeStore(doc: DynamoDBDocumentClient, tableName: string): BtmSt
       return keys.length;
     },
     isPinned,
+    async listPins(): Promise<PlaygroundCard[]> {
+      const cards: PlaygroundCard[] = [];
+      let startKey: Record<string, unknown> | undefined;
+      do {
+        const page = await doc.send(
+          new QueryCommand({
+            TableName: tableName,
+            KeyConditionExpression: 'pk = :pk',
+            ExpressionAttributeValues: { ':pk': 'PLAYGROUND' },
+            ...(startKey === undefined ? {} : { ExclusiveStartKey: startKey }),
+          }),
+        );
+        for (const item of (page.Items ?? []) as Item[]) {
+          if (
+            item.type === 'CARD' &&
+            typeof item.bug === 'number' &&
+            typeof item.title === 'string' &&
+            typeof item.tryIt === 'string' &&
+            typeof item.ticketId === 'string' &&
+            isTraceId(item.ticketId)
+          ) {
+            cards.push({
+              bug: item.bug,
+              title: item.title,
+              ticketId: item.ticketId,
+              tryIt: item.tryIt,
+            });
+          }
+        }
+        startKey = page.LastEvaluatedKey;
+      } while (startKey !== undefined);
+      return cards.sort((a, b) => a.bug - b.bug);
+    },
     takeSlot: (kind, nowEpochMs) => takeDailySlot(kind, nowEpochMs, doc, tableName),
   };
 }
@@ -96,4 +131,8 @@ export function deleteTrace(traceId: TraceId): Promise<number> {
 
 export function isPinned(traceId: TraceId): Promise<boolean> {
   return defaultStore().isPinned(traceId);
+}
+
+export function listPins(): Promise<PlaygroundCard[]> {
+  return defaultStore().listPins();
 }
