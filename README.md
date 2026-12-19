@@ -70,7 +70,17 @@ Darwaza, the demo app, is a separate repo (`Yuvii2109/darwaza`) mounted read-onl
 
 ## How "possible causes" works
 
-<!-- A-T25b (Sachin) -->
+We change one property at a time, replay the failing request, and count.
+
+This is Delta Debugging (Zeller & Hildebrandt, IEEE TSE 2002) and DDSET (Gopinath et al., ISSTA 2020), applied to privacy-safe capsules. It is not a new algorithm.
+
+- Before any flip, 3 control replays with no change must give the recorded error signature.
+- The flips are chosen from the fingerprint. Shape flips change only the typed copy, such as casing, edge spaces or accents; identity flips change the stand-in and every linked copy, database rows included.
+- Each input flip is replayed with 8 stand-in names.
+- Every run uses a fresh in-memory table, and a read of an unknown key is "inconclusive", never "pass".
+- The template sentence built from the table is the source of truth. Bedrock (Amazon Nova) only rewords it, and a checker shows the template instead if the reply adds anything.
+
+<!-- A-T25b (Sachin): the flips line names only the flip groups merged on main (shape, identity). When A-T19, A-T20 or A-T21 merges on main, add its clause: "clock flips sweep the 24 hours of the recorded day, hourly in the app's time zone, then narrow each change to the minute"; "state flips add or remove one attribute on a recorded row"; "script flips keep a text's length and change only its script" -->
 
 ## Bug provenance
 
