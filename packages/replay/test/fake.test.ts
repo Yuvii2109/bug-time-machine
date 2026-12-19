@@ -131,7 +131,7 @@ test('FK8', () => {
   const capsule = fakeCapsule(raw, { key: KEY });
   const item = capsule.dbTape[1]?.outcome.kind === 'found' ? capsule.dbTape[1].outcome.item : null;
   assert.deepEqual(Object.keys(item ?? {}), ['pk', 'sk', 'userId', 'name']);
-  assert.equal(item?.name, '[DROPPED]');
+  assert.match(typeof item?.name === 'string' ? item.name : '', /^[A-Z][a-z]{4} [A-Z][a-z]{2}$/);
   assert.equal(Object.values(item ?? {}).includes(null), false);
   assert.equal(Object.values(item ?? {}).includes(''), false);
 });

@@ -9,6 +9,7 @@ import { canonical, splitPrefix } from './canonical.ts';
 import { setAtPath } from './paths.ts';
 import { NAME_PARTS } from './names.ts';
 import { standInDomain } from './domains.ts';
+import { textStandIn } from './text.ts';
 
 export interface FakeOptions {
   key: Uint8Array;
@@ -84,16 +85,18 @@ export function fakeCapsule(raw: RawCapture, options: FakeOptions): Capsule {
     if (kind === 'id' || kind === 'amount') {
       continue;
     }
-    const groupKey = kind === 'email'
-      ? `email:${canonical(splitPrefix(leaf.value).rest)}`
-      : `secret:${leaf.value}`;
+    // CONTRACTS 4.4 step 3: email leaves group by the canonical rest, text leaves by canonical(value) (A-T17).
+    const groupCanonical = kind === 'email'
+      ? canonical(splitPrefix(leaf.value).rest)
+      : kind === 'text' ? canonical(leaf.value) : DROPPED;
+    const groupKey = kind === 'secret' ? `secret:${leaf.value}` : `${kind}:${groupCanonical}`;
     let group = groups.get(groupKey);
     if (group === undefined) {
       group = {
         id: `v${orderedGroups.length + 1}`,
         kind,
         key: groupKey,
-        canonical: kind === 'email' ? canonical(splitPrefix(leaf.value).rest) : DROPPED,
+        canonical: groupCanonical,
         leaves: [],
       };
       groups.set(groupKey, group);
@@ -106,18 +109,21 @@ export function fakeCapsule(raw: RawCapture, options: FakeOptions): Capsule {
   const sourceEmails = new Set(
     orderedGroups.filter((group) => group.kind === 'email').map((group) => group.canonical),
   );
+  const sourceTexts = new Set(
+    orderedGroups.filter((group) => group.kind === 'text').map((group) => group.canonical),
+  );
   let transformed = structuredClone(raw);
   for (const group of orderedGroups) {
-    const standIn = makeStandIn(group, options.key, standIns, sourceEmails);
+    const standIn = makeStandIn(group, options.key, standIns, sourceEmails, sourceTexts);
     standIns.push(standIn);
     for (const leaf of group.leaves) {
+      const kind = standIn.kind;
+      const shape = kind === 'secret' ? null : copyShapeOf(leaf.value, kind);
       const copy: StandInCopy = {
         path: leaf.path,
         role: leaf.role as CopyRole,
-        value: standIn.kind === 'email'
-          ? applyShape(standIn.canonical, copyShapeOf(leaf.value, 'email'), 'email')
-          : DROPPED,
-        shape: standIn.kind === 'email' ? copyShapeOf(leaf.value, 'email') : null,
+        value: kind === 'secret' || shape === null ? DROPPED : applyShape(standIn.canonical, shape, kind),
+        shape,
       };
       standIn.copies.push(copy);
       transformed = setAtPath(transformed, leaf.path, copy.value);
@@ -210,7 +216,21 @@ function makeStandIn(
   key: Uint8Array,
   existing: StandIn[],
   sourceEmails: Set<string>,
+  sourceTexts: Set<string>,
 ): StandIn {
+  if (group.kind === 'text') {
+    const candidate = claimTextStandIn(group, key, existing, sourceTexts);
+    if (candidate !== null) {
+      return {
+        id: group.id,
+        kind: 'text',
+        canonical: candidate,
+        kept: [...STAND_IN_KEPT.text],
+        notKept: [...STAND_IN_NOT_KEPT.text],
+        copies: [],
+      };
+    }
+  }
   if (group.kind !== 'email') {
     return {
       id: group.id,
@@ -251,4 +271,42 @@ function makeStandIn(
     notKept: [...STAND_IN_NOT_KEPT.secret],
     copies: [],
   };
+}
+
+// A-T17 rules 3 and 4. null = textStandIn cannot fake the value, or 20 more attempts were
+// claimed; the group then stays a secret-style [DROPPED] stand-in.
+function claimTextStandIn(
+  group: Group,
+  key: Uint8Array,
+  existing: StandIn[],
+  sourceTexts: Set<string>,
+): string | null {
+  const count = [...group.canonical].length;
+  for (let attempt = 0; attempt <= 20; attempt += 1) {
+    const candidate = textStandIn(group.canonical, textBytes(key, group.canonical, attempt, count));
+    if (candidate === null) {
+      return null;
+    }
+    // Claimed: the original or any other real text value, another group's stand-in, or a copy
+    // whose code point count would change once its shape is applied (for example a new letter
+    // that NFC composes with a kept mark).
+    const claimed = sourceTexts.has(candidate)
+      || existing.some((standIn) => standIn.canonical === candidate)
+      || group.leaves.some((leaf) =>
+        [...applyShape(candidate, copyShapeOf(leaf.value, 'text'), 'text')].length !== [...leaf.value].length);
+    if (!claimed) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+// HMAC-SHA256 of 'text|' + c + '|' + attempt + '|' + b for b = 0, 1, 2, ..., joined until
+// there is one byte per code point.
+function textBytes(key: Uint8Array, canonicalValue: string, attempt: number, count: number): Uint8Array {
+  const blocks: Uint8Array[] = [];
+  for (let block = 0; block * 32 < count; block += 1) {
+    blocks.push(createHmac('sha256', key).update(`text|${canonicalValue}|${attempt}|${block}`).digest());
+  }
+  return Buffer.concat(blocks);
 }
