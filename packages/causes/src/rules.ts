@@ -76,8 +76,11 @@ function missingKind(
   return shapeKind(property, rows, afwp, presentRuns);
 }
 
+// A-T21 rule 7 (internal choice): script rows with `length` count as identity rows. Their casing is
+// null, so their baseline is the as-reported row.
 function identityKind(property: string, rows: readonly CauseRow[]): PropertyRule['kind'] {
-  const identityRows = rows.filter((row) => row.group === 'identity' && row.runs > 0);
+  const identityRows = rows.filter((row) =>
+    (row.group === 'identity' || (row.group === 'script' && row.properties.includes('length'))) && row.runs > 0);
   const rowsWithProperty = identityRows.filter((row) => row.properties.includes(property));
   if (rowsWithProperty.length === 0) return 'not-tested';
 
