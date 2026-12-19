@@ -1,5 +1,6 @@
 // npm run deploy -- [--stack <name>] [--mode event|judging|paused]   (docs/CONTRACTS.md section 7.4)
 import { existsSync } from 'node:fs';
+import { buildWeb, writeWebEntry } from './embed-web.ts';
 import { accountGuard, argValue, fail, loadEnvLocal, run, stackFrom } from './guard.ts';
 
 const PREFIX = 'deploy';
@@ -27,9 +28,20 @@ if (btmChanges !== '' || darwazaChanges !== '') {
 // 3. and 4. the right AWS account, and no AWS_* variables in the shell
 accountGuard(PREFIX);
 
-// 5. the two commits, then the build
+// 5. the two commits, the web app embedded in WebFn's entry (sam build bundles every function, so every stack needs
+//    it), then the build
 const btmSha = run('git', ['rev-parse', 'HEAD']);
 const darwazaSha = run('git', ['-C', 'darwaza', 'rev-parse', 'HEAD']);
+try {
+  buildWeb(btmSha);
+} catch {
+  fail(PREFIX, 'web build failed (see the output above)');
+}
+try {
+  writeWebEntry();
+} catch {
+  fail(PREFIX, 'cannot embed apps/web/dist in services/btm-api/src/web-entry-gen.ts');
+}
 try {
   run('sam', ['build', '--build-in-source'], true);
 } catch {
