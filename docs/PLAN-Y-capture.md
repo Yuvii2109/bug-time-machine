@@ -1676,7 +1676,7 @@ Never run git add, commit, push, pull, fetch, switch, checkout, merge, rebase, r
    - `BtmCrashMetricFilter`: `Condition: IsLive`; on `AppFnLogGroup`; `FilterPattern: '"BTM_CRASH"'`; metric namespace `BTM`, name `BtmCrash`, value `1`.
    - `AlarmTopic` (`AWS::SNS::Topic`, `IsLive`) and three `AWS::SNS::Subscription`, logical ids `AlarmSubscription1` to `AlarmSubscription3` (`Protocol: email`, `Endpoint: !Ref AlarmEmail<i>`), each with condition `HasAlarmEmail<i>` = `IsLive` and `AlarmEmail<i>` not `""`.
    - Five `AWS::CloudWatch::Alarm`, logical ids `FindingsAppFnAlarm`, `FindingsBtmApiFnAlarm`, `FindingsAnalyzeFnAlarm`, `RequestsHourAlarm` and `RequestsDayAlarm` (in the order of the suffixes below), `Condition: IsLive`, `AlarmActions: [!Ref AlarmTopic]`, `TreatMissingData: notBreaching`, `EvaluationPeriods: 1`, `ComparisonOperator: GreaterThanThreshold`, statistic `Sum`, names `!Sub ${AWS::StackName}-<suffix>`:
-     - `findings-AppFn`, `findings-BtmApiFn`, `findings-AnalyzeFn`: namespace `AWS/Logs`, metric `LogEventsWithFindings`, dimension `LogGroupName` = that group, `Period: 300`, `Threshold: 0`;
+     - `findings-AppFn`, `findings-BtmApiFn`, `findings-AnalyzeFn`: namespace `AWS/Logs`, metric `LogEventsWithFindings`, dimensions `LogGroupName` = that group and `DataProtectionOperation` = `Audit` (AWS publishes the metric with both; an alarm with only `LogGroupName` never fires), `Period: 300`, `Threshold: 0`;
      - `requests-hour`: namespace `AWS/ApiGateway`, metric `Count`, dimension `ApiId` = `!Ref HttpApi`, `Period: 3600`, `Threshold: 5000`;
      - `requests-day`: the same metric, `Period: 86400`, `Threshold: 50000`.
    - Output `ControlFnName` (`Condition: IsLive`) = `!Ref ControlFn`.
@@ -1733,7 +1733,7 @@ aws logs get-data-protection-policy --profile btm --log-group-identifier /aws/la
 
 # DPR2 (set G first; LV3 runs it with the btm-live groups)
 G=/aws/lambda/btm-yuvraj-AppFn
-aws cloudwatch get-metric-statistics --profile btm --namespace AWS/Logs --metric-name LogEventsWithFindings --dimensions Name=LogGroupName,Value="$G" --start-time "$(date -u -v-20M +%Y-%m-%dT%H:%M:%SZ)" --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --period 300 --statistics Sum --query "Datapoints[].Sum"
+aws cloudwatch get-metric-statistics --profile btm --namespace AWS/Logs --metric-name LogEventsWithFindings --dimensions Name=LogGroupName,Value="$G" Name=DataProtectionOperation,Value=Audit --start-time "$(date -u -v-20M +%Y-%m-%dT%H:%M:%SZ)" --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --period 300 --statistics Sum --query "Datapoints[].Sum"
 
 # KS3 (KS5 runs it again)
 APP_FN=$(aws cloudformation describe-stack-resource --profile btm --stack-name btm-yuvraj --logical-resource-id AppFn --query StackResourceDetail.PhysicalResourceId --output text)
