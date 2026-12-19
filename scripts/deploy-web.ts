@@ -1,4 +1,4 @@
-// npm run deploy-web -- [--stack <name>]   (docs/CONTRACTS.md sections 7.4 and 10.4, B-T11b)
+// npm run deploy-web -- [--stack <name>]   (docs/CONTRACTS.md sections 7.4 and 10.4, B-T11b; WebFn stacks: B-T11c)
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +32,11 @@ try {
 const bucket = outputs['WebBucketName'] ?? '';
 const distributionId = outputs['DistributionId'] ?? '';
 const webUrl = outputs['WebUrl'] ?? '';
+if (bucket === '' && distributionId === '' && webUrl !== '') {
+  // a stack without the CDN: WebFn serves the web app, and npm run deploy built it (B-T11c, docs/DEPLOY.md section 13)
+  console.log(`Web deployed: ${webUrl} (served by WebFn; npm run deploy already built it)`);
+  process.exit(0);
+}
 if (bucket === '' || distributionId === '' || webUrl === '') fail(PREFIX, NO_WEB_BUCKET);
 
 // 5. the BTM commit; it becomes the episode's release
