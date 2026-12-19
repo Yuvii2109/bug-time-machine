@@ -43,6 +43,12 @@ export const PROPERTY_PHRASES: Record<string, {
     present: 'decimals in the <field>',
     withPhrase: 'with no decimals',
   },
+  // A-T21 rule 8 (internal choice): no adjective.
+  'above-latin1': {
+    label: 'characters above U+00FF',
+    present: 'a character above U+00FF',
+    withPhrase: 'with every character at or below U+00FF',
+  },
 };
 
 // A-T20 rule 9 (internal choice): the phrases of a `missing:<a>` property are computed, because
@@ -66,8 +72,9 @@ export function rowNote(
   if (row.outcome === 'n/a') return row.note;
 
   const asReported = rows.find((candidate) => candidate.group === 'as-reported');
-  // A-T16b rule 6: a number row is treated like a shape row; so is a state row (A-T20 rule 10).
-  const shapeLike = row.group === 'shape' || row.group === 'number' || row.group === 'state';
+  // A-T16b rule 6: a number row is treated like a shape row; so is a state row (A-T20 rule 10)
+  // and a script row (A-T21 rule 9).
+  const shapeLike = row.group === 'shape' || row.group === 'number' || row.group === 'state' || row.group === 'script';
   if (shapeLike && row.outcome === 'passes' && asReported?.outcome === 'fails') {
     return 'fixes it';
   }
@@ -81,7 +88,7 @@ export function rowNote(
   if (row.outcome === 'fails' && hasAlsoFails && !hasPrimary) return 'also breaks it';
 
   if (
-    (row.group === 'identity' || row.group === 'state')
+    (row.group === 'identity' || row.group === 'state' || row.group === 'script')
     && row.properties.some((property) =>
       rules.some((rule) => rule.property === property && rule.kind === 'no-effect'),
     )
