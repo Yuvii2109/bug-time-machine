@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TRACE_ID_RE } from '@btm/shared';
 import { apiUrl } from './api-url.ts';
+import { replayInBrowser } from './browser/run.ts';
 import { pull } from './pull.ts';
 import { replay } from './replay.ts';
 
@@ -44,8 +45,9 @@ export async function main(argv: readonly string[]): Promise<number> {
 
   if (cmd === 'replay') {
     if (argv[1] === '--browser') {
-      console.error('replay --browser: not built yet');
-      return 2;
+      const ref = argv[2] ?? '';
+      const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+      return replayInBrowser(ref, repoRoot);
     }
     const ref = argv[1] ?? '';
     const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
