@@ -2,8 +2,8 @@
  * BTM's own screens: the playground, the developer ticket, the consent dialog and the
  * "Report a problem" button. A calm, light "developer inspector" look next to Darwaza's teal app.
  *
- * Every rule is scoped to a BTM class (.btm-*). Nothing here selects .darwaza, a Darwaza
- * test id, or a bare element, so Darwaza's own screens render only with Darwaza's stylesheet.
+ * Every rule is scoped to a BTM class (.btm-*) or a BTM test id. Nothing here selects Darwaza's
+ * root class, its test ids or a bare element, so Darwaza's own screens render only with its stylesheet.
  * Colour pairs meet WCAG AA (body text 17:1, muted text 7:1, accent on white 8:1).
  */
 
@@ -351,7 +351,7 @@ html {
 
 /* Inline commit links: vertical padding on an inline element grows the tap area without moving the text. */
 .btm-sha {
-  padding: 0.8rem 0;
+  padding: 0.9375rem 0;
   font-family: var(--btm-mono);
   font-size: 0.875em;
   white-space: nowrap;
