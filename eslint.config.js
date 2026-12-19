@@ -7,7 +7,7 @@ const DETERMINISM = 'use the frozen clock or performance.now(); replays must be 
 
 export default defineConfig(
   {
-    ignores: ['node_modules/', '.aws-sam/', 'dist/', 'apps/web/dist/', '.btm/', 'events/', 'coverage/', 'darwaza/**'],
+    ignores: ['node_modules/', '.aws-sam/', 'dist/', 'apps/web/dist/', '.btm/', 'events/', 'coverage/', 'darwaza/**', 'services/btm-api/src/web-entry-gen.ts'],
   },
   { ...js.configs.recommended, files: TS },
   ...tseslint.configs.recommendedTypeChecked.map((config) => ({ ...config, files: TS })),

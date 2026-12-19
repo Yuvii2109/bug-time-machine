@@ -47,7 +47,7 @@ Darwaza (the demo app) was built Dec 9–16 by Yuvraj with Claude Code in its ow
 ```bash
 npm run btm -- pull <ref>
 npm run btm -- replay <ref>
-sam build --build-in-source && sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json
+sam build --build-in-source AppFn && sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json
 ```
 
 ## Add it to your app
