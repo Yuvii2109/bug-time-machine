@@ -52,6 +52,8 @@ Darwaza (the demo app) was built Dec 9–16 by Yuvraj with Claude Code in its ow
 |---|---|---|---|
 | 1 | #1 Capital letters in the email: 'No account' | [supabase/auth-js#435](https://github.com/supabase/auth-js/issues/435), [danilop/LambdAuth#31](https://github.com/danilop/LambdAuth/issues/31), [Reactive-Resume#1740](https://github.com/reactive-resume/reactive-resume/issues/1740) | same class |
 
+<!-- B-T23 (Samarth): one row per bug kept at S2, other than #1, above this comment (from the S2 line in the team chat) -->
+
 ## Replay on your laptop
 
 Clone with: `git clone --recurse-submodules https://github.com/Yuvii2109/bug-time-machine.git`
