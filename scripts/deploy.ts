@@ -1,7 +1,8 @@
-// npm run deploy -- [--stack <name>] [--mode event|judging|paused]   (docs/CONTRACTS.md section 7.4)
+// npm run deploy -- [--stack <name>] [--mode event|judging|paused] [--cdn]   (docs/CONTRACTS.md section 7.4; --cdn and
+// WebFn: docs/DEPLOY.md section 13)
 import { existsSync } from 'node:fs';
 import { buildWeb, writeWebEntry } from './embed-web.ts';
-import { accountGuard, argValue, fail, loadEnvLocal, run, stackFrom } from './guard.ts';
+import { accountGuard, argValue, fail, hasFlag, loadEnvLocal, run, stackFrom } from './guard.ts';
 
 const PREFIX = 'deploy';
 const MODES: readonly string[] = ['event', 'judging', 'paused'];
@@ -9,11 +10,12 @@ const CDN_STACKS: readonly string[] = ['btm-live', 'btm-fixed'];
 
 const argv = process.argv.slice(2);
 
-// 1. .env.local, stack and mode
+// 1. .env.local, stack, mode and CDN; CloudFront needs a verified account, so it is opt-in (docs/DEPLOY.md section 13)
 loadEnvLocal(PREFIX);
 const stack = stackFrom(argv, PREFIX);
 const mode = argValue(argv, '--mode') ?? 'event';
 if (!MODES.includes(mode)) fail(PREFIX, `unknown mode "${mode}"; use event, judging or paused`);
+const withCdn = CDN_STACKS.includes(stack) && hasFlag(argv, '--cdn');
 
 // 2. the Darwaza submodule is checked out, and neither tree has local changes
 if (!existsSync('darwaza/package.json')) {
@@ -52,7 +54,7 @@ try {
 const overrides = [
   `GitSha=${darwazaSha}`,
   `Mode=${mode}`,
-  `WithCdn=${CDN_STACKS.includes(stack) ? 'true' : 'false'}`,
+  `WithCdn=${withCdn ? 'true' : 'false'}`,
 ];
 const modelId = process.env['BEDROCK_MODEL_ID'] ?? '';
 if (modelId !== '') overrides.push(`BedrockModelId=${modelId}`);
