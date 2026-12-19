@@ -69,7 +69,7 @@ npm run deploy
 `git status` must say the tree is clean and must not list `darwaza`. `npm run deploy` deploys `BTM_STACK`; `npm run deploy -- --stack <stack>` names it explicitly. The first deploy takes a few minutes.
 
 What a good run looks like:
-- Three `Building codeuri:` lines (`apps`, `services/btm-api/src`, `services/analyze/src`), each followed by `package.json file not found. Bundling source without installing dependencies.` If you see `NodejsNpmEsbuildBuilder:NpmUpdate` or `Cannot find esbuild` instead, your copy of `main` is older than the CodeUri fix (CONTRACTS 2.6): stop, `git pull`, `npm ci`, deploy again.
+- First Vite's web build (`npm run build -w @btm/web`, section 13), then four `Building codeuri:` lines (`apps`, `services/btm-api/src` twice, for BtmApiFn and WebFn, and `services/analyze/src`; `btm-live` adds `services/control/src`), each followed by `package.json file not found. Bundling source without installing dependencies.` If you see `NodejsNpmEsbuildBuilder:NpmUpdate` or `Cannot find esbuild` instead, your copy of `main` is older than the CodeUri fix (CONTRACTS 2.6): stop, `git pull`, `npm ci`, deploy again.
 - `Build Succeeded`, the CloudFormation event table, then the stack outputs.
 - The last line: `Deployed <stack> at <sha>`. Post that line in the team chat.
 
@@ -83,7 +83,7 @@ Two warnings are harmless: `CryptographyDeprecationWarning: DSA is deprecated` a
 aws cloudformation describe-stacks --profile btm --stack-name <stack> --query "Stacks[0].Outputs" --output table
 ```
 
-Three outputs: `ApiUrl`, `AppTableName` (`<stack>-app`), `BtmTableName` (`<stack>-btm`). Put `ApiUrl` into `.env.local` as `BTM_API_URL=<ApiUrl>` (no trailing slash). The Vite dev server (`npm run dev`) and `npm run btm -- pull` read it from there.
+Four outputs: `ApiUrl`, `AppTableName` (`<stack>-app`), `BtmTableName` (`<stack>-btm`) and `WebUrl`, the web app (the same as `ApiUrl` without the CDN, section 13). Put `ApiUrl` into `.env.local` as `BTM_API_URL=<ApiUrl>` (no trailing slash). The Vite dev server (`npm run dev`) and `npm run btm -- pull` read it from there.
 
 ## 4. Smoke test
 
@@ -102,7 +102,7 @@ curl.exe -s -i -X POST "<ApiUrl>/api/app/signin" -H "content-type: application/j
 
 Expected: status `404`, header `content-type: application/json; charset=utf-8`, body `{"code":"NO_SUCH_ID","message":"No account with this email"}`, and no `x-btm-*` header. That holds until Y-T05a is deployed (AppFn runs Darwaza's own handler); after it, the same 404 body comes with an `x-btm-status` or `x-btm-ref` header.
 
-Two more quick checks (PowerShell: the same commands with `curl.exe` in place of `curl`): the same call with no body (`curl -s -X POST "<ApiUrl>/api/app/signin"`) answers `{"code":"BAD_EMAIL","message":"Enter a valid email address"}`; `curl -s "<ApiUrl>/nope"` answers API Gateway's own `{"message":"Not Found"}`.
+Two more quick checks (PowerShell: the same commands with `curl.exe` in place of `curl`): the same call with no body (`curl -s -X POST "<ApiUrl>/api/app/signin"`) answers `{"code":"BAD_EMAIL","message":"Enter a valid email address"}`; `curl -s "<ApiUrl>/api/nope"` answers `{"message":"Not Found"}`, the same body as API Gateway's own 404 (WebFn answers unknown `GET` paths, section 13).
 
 ## 5. Logs
 
@@ -110,7 +110,7 @@ Two more quick checks (PowerShell: the same commands with `curl.exe` in place of
 aws logs tail /aws/lambda/<stack>-AppFn --profile btm --since 10m
 ```
 
-The other groups are `/aws/lambda/<stack>-BtmApiFn` and `/aws/lambda/<stack>-AnalyzeFn` (1-day retention). Add `--follow` to keep watching; stop it with Ctrl+C. Never use CloudWatch Live Tail in the console (zero-rupee rule 8, `docs/START-HERE.md` section 12).
+The other groups are `/aws/lambda/<stack>-BtmApiFn`, `/aws/lambda/<stack>-AnalyzeFn` and `/aws/lambda/<stack>-WebFn` (1-day retention; WebFn logs nothing of its own). Add `--follow` to keep watching; stop it with Ctrl+C. Never use CloudWatch Live Tail in the console (zero-rupee rule 8, `docs/START-HERE.md` section 12).
 
 ## 6. When deploy refuses
 
@@ -129,6 +129,8 @@ Every refusal is one line starting `deploy: ` (CONTRACTS 7.4). Nothing is create
 | `deploy: profile btm is signed in to a different AWS account than TEAM_ACCOUNT_ID` | You signed in to the wrong account, or `TEAM_ACCOUNT_ID` has a typo. Never deploy anyway |
 | `deploy: unset these variables first: <names>` | Mac: `unset <name>`; PowerShell: `Remove-Item Env:<name>`. Then find where your shell profile sets it |
 | `deploy: unsafe argument for sam on Windows` | A value in `.env.local` (for example `BEDROCK_MODEL_ID`) has a character outside letters, digits and `@._:=/,+-`; fix the value |
+| `deploy: web build failed (see the output above)` | Read Vite's error above it. Run `npm run build -w @btm/web` on its own to see it again; `npm ci` if a package is missing |
+| `deploy: cannot embed apps/web/dist in services/btm-api/src/web-entry-gen.ts` | The web build left no `apps/web/dist/index.html`, or a file there cannot be read: run the web build again, then deploy again |
 | `deploy: sam build failed (see the output above)` | Read SAM's `Error:` line. `Cannot find esbuild` or `NpmUpdate`: see section 2. Otherwise run `npm ci` and try once more, then post the `Error:` line |
 | `deploy: sam deploy failed (see the output above)` | Read the first `CREATE_FAILED` or `UPDATE_FAILED` reason in the event table and post it (not the whole output), with every 12-digit number replaced by `<account>`. A stack in `ROLLBACK_COMPLETE` must be deleted before the next deploy: ask Yuvraj first |
 
@@ -155,7 +157,7 @@ Sachin only. From a clean, up-to-date `main`, with `ALARM_EMAIL_1..3` and `BEDRO
 npm run deploy -- --stack btm-live
 ```
 
-Then Samarth runs `npm run deploy-web -- --stack btm-live` once B-T11b exists (B-C06). Sachin runs it only if that fails for 30 minutes (A-T13a). Each person runs only the commands AGENTS R32 gives them. An empty `BEDROCK_MODEL_ID` keeps the stack's previous value; to change it back, set the wanted id explicitly.
+Then Samarth runs `npm run deploy-web -- --stack btm-live` once B-T11b exists (B-C06); until the account is verified for CloudFront (section 13), WebFn serves the web app at `<ApiUrl>` and `deploy-web` only prints that URL. Sachin runs it only if that fails for 30 minutes (A-T13a). Each person runs only the commands AGENTS R32 gives them. An empty `BEDROCK_MODEL_ID` keeps the stack's previous value; to change it back, set the wanted id explicitly.
 
 ## 10. Local replay on a Mac
 
@@ -194,3 +196,23 @@ npm run canary -- --stack <stack>
 - Expected last line: `Canary: 0 hits` (exit code 0).
 - `Control: <n> lines in …-ControlFn (positive control, not counted)` appears on `btm-live` only. It shows the canary can read a masked address.
 - A `hit: <group or table> <needle> <count>` line means a typed value was stored. Stop recording and tell Yuvraj. The canary prints counts only, never the matching text.
+
+## 13. The web app without CloudFront
+
+CloudFront creates nothing in an AWS account that AWS Support has not verified: the deploy rolls back with `Your account must be verified before you can add new CloudFront resources`. That is an account hold, not a template bug, and only AWS Support lifts it. Until then no stack uses CloudFront:
+
+- Every stack has WebFn, a Lambda on the stack's HTTP API that serves the built web app at the API root (`GET /` and `GET /{proxy+}`; every `/api/...` route still goes to its own function). The web app calls relative `/api/...` paths, so page and API share one origin with no CORS, as they do behind CloudFront.
+- `npm run deploy` builds the web app (`npm run build -w @btm/web`) and writes it into WebFn's entry, `services/btm-api/src/web-entry-gen.ts`, before `sam build`. That file is generated and git-ignored: never edit or commit it. So every deploy, on every stack, ships the web app of the commit it deploys.
+- The web app's URL is the `WebUrl` output; without the CDN it is the same as `ApiUrl`. Check: `curl -s -i "<ApiUrl>/"` answers `200` with `content-type: text/html; charset=utf-8`.
+- `npm run deploy-web -- --stack <stack>` builds and uploads nothing on such a stack. It prints `Web deployed: <WebUrl> (served by WebFn; npm run deploy already built it)`.
+- WebFn's two routes have their own throttles: `event` 5 requests a second (burst 20), `judging` 2 (burst 10), `paused` 0, so a paused stack answers `429` for the page too.
+
+**Turning CloudFront on**, only once AWS Support has verified the account, and only for `btm-live` or `btm-fixed` (on other stacks `--cdn` does nothing):
+
+```sh
+npm run deploy -- --stack btm-live --cdn
+npm run deploy-web -- --stack btm-live
+```
+
+- This changes `WebUrl` to `https://<id>.cloudfront.net`, so **the judges' URL changes**. Agree on it with the team first, and update every place the URL was submitted or written down; the old `<ApiUrl>` keeps serving the app from WebFn.
+- From then on, every deploy of that stack needs `--cdn`: a deploy without it removes the distribution and the web bucket from the stack. `npm run kill-switch` deploys without `--cdn`, so ask Yuvraj before you pause a CDN stack.
