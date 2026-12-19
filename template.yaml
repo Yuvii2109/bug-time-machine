@@ -667,6 +667,8 @@ Resources:
       Dimensions:
         - Name: LogGroupName
           Value: !Ref AppFnLogGroup
+        - Name: DataProtectionOperation
+          Value: Audit
       Statistic: Sum
       Period: 300
       EvaluationPeriods: 1
@@ -686,6 +688,8 @@ Resources:
       Dimensions:
         - Name: LogGroupName
           Value: !Ref BtmApiFnLogGroup
+        - Name: DataProtectionOperation
+          Value: Audit
       Statistic: Sum
       Period: 300
       EvaluationPeriods: 1
@@ -705,6 +709,8 @@ Resources:
       Dimensions:
         - Name: LogGroupName
           Value: !Ref AnalyzeFnLogGroup
+        - Name: DataProtectionOperation
+          Value: Audit
       Statistic: Sum
       Period: 300
       EvaluationPeriods: 1
