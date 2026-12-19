@@ -28,9 +28,11 @@ A developer on hotfix duty gets a support ticket with nothing but a phone screen
 
 ## Architecture
 
+![Architecture](docs/architecture.png)
+
 One SAM template deploys everything; CloudFront serves the page and `/api/*` from one origin.
 
-<!-- B-T23 (Samarth): docs/architecture.drawio + docs/architecture.png; A-T25a (Sachin): service table -->
+<!-- A-T25a (Sachin): service table -->
 
 ## Privacy design
 
@@ -69,8 +71,8 @@ const logger = new Logger({ logFormatter: new BtmFormatter() });
 ```
 
 - Browser (same origin): call `init` once at startup with `endpoint: '/api/btm'` and `app: 'darwaza'`.
-- Lambda: wrap your handler with `withTimeMachine(app, { captureCodes: ['NO_SUCH_ID'] })`. This is the short form; real calls also pass `app` and `tables` and attach BTM's DynamoDB recorder to the app's DynamoDB client, as `apps/darwaza-btm/src/handler.ts` does for Darwaza.
-- Logs: pass `new BtmFormatter()` as the Powertools `Logger`'s `logFormatter` option.
+- Lambda: wrap your handler with `withTimeMachine(app, { captureCodes: ['NO_SUCH_ID'] })`; this is the short form, and real calls also pass `app` and `tables` and attach BTM's DynamoDB recorder to the app's DynamoDB client, as `apps/darwaza-btm/src/handler.ts` does for Darwaza.
+- Logs: pass `new BtmFormatter()` as the Powertools `Logger`'s `logFormatter` option (the logs line needs stretch 0; without it, app code does not log).
 
 ## Honesty / Known limits
 
