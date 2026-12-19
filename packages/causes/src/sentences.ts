@@ -1,5 +1,6 @@
-import type { Capsule, CauseRow, HonestCard, PropertyRule } from '@btm/shared';
+import type { Capsule, CauseRow, ClockFinding, HonestCard, Outcome, PropertyRule } from '@btm/shared';
 import { splitPrefix } from '@btm/replay';
+import { zoneLabelOf } from './flips/clock.ts';
 
 export const PROPERTY_PHRASES: Record<string, {
   label: string;
@@ -223,6 +224,54 @@ export function honestCard(
     notKept: ['the actual domain'],
     nextStep: 'Next step: check value-based rules on this path (blocklists, allowlists).',
   };
+}
+
+// Internal choice (Sachin's; not in CONTRACTS, A-T19 rule 6): the headline of a report with a clock finding.
+export function clockHeadline(finding: ClockFinding, rows: readonly CauseRow[]): string[] {
+  const zoneLabel = zoneLabelOf(finding.zone);
+  const wrongAt = hourRanges(finding, (outcome) => outcome === 'same-failure' || outcome === 'different-failure');
+  const rightAt = hourRanges(finding, (outcome) => outcome === 'pass');
+  const lines = [`Hourly sweep in ${zoneLabel}: wrong at ${wrongAt}, right at ${rightAt}.`];
+  for (const boundary of finding.boundaries) {
+    lines.push(`Fails at ${boundary.failsAt} and passes at ${boundary.passesAt} ${zoneLabel} (${boundary.note}).`);
+  }
+
+  const asReported = rows.find((row) => row.flip === 'as-reported');
+  const tzRows = rows.filter((row) => row.flip === 'tz');
+  const reportedSide = asReported === undefined ? null : sideOf(asReported);
+  if (reportedSide !== null && tzRows.length === 2 && tzRows.every((row) => sideOf(row) === reportedSide)) {
+    lines.push('Server time zone made no difference.');
+  }
+  if (finding.boundaries.some((boundary) => boundary.note.endsWith('= 00:00 UTC'))) {
+    lines.push(`The date changes at 00:00 UTC instead of midnight ${zoneLabel}.`);
+  }
+  return lines;
+}
+
+// Consecutive hours as `HH:00–HH:00` (en dash), joined by `, `; `no hour` when none match.
+function hourRanges(finding: ClockFinding, matches: (outcome: Outcome) => boolean): string {
+  const ranges: string[] = [];
+  let first: string | null = null;
+  let last = '';
+  for (const hour of finding.hours) {
+    if (matches(hour.outcome)) {
+      first ??= hour.at;
+      last = hour.at;
+      continue;
+    }
+    if (first !== null) ranges.push(first === last ? first : `${first}–${last}`);
+    first = null;
+  }
+  if (first !== null) ranges.push(first === last ? first : `${first}–${last}`);
+  return ranges.length === 0 ? 'no hour' : ranges.join(', ');
+}
+
+// Wrong when every run failed (same or different failure); right when every run passed.
+function sideOf(row: CauseRow): 'wrong' | 'right' | null {
+  if (row.runs === 0) return null;
+  if (row.failed + row.differentFailure === row.runs) return 'wrong';
+  if (row.passed === row.runs) return 'right';
+  return null;
 }
 
 function casingOf(value: string): string {

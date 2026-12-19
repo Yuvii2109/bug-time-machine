@@ -5,7 +5,7 @@ import { EMAIL_SHAPE_FLIPS } from './flips/email-shape.ts';
 import { clockFinding } from './flips/clock.ts';
 import { classify, runVariant } from './runner.ts';
 import { computeRules } from './rules.ts';
-import { headline, honestCard, linkDiff, notTested, probeLine, rowNote } from './sentences.ts';
+import { clockHeadline, headline, honestCard, linkDiff, notTested, probeLine, rowNote } from './sentences.ts';
 import type {
   Capsule,
   CauseRow,
@@ -178,12 +178,10 @@ async function reportWithVariants(
     ...row,
     note: rowNote(row, rules, orderedRows),
   }));
-  const headlineLines = headline(
-    rules,
-    notedRows,
-    field.split('.').at(-1) ?? field,
-    NAMES_PER_FLIP,
-  );
+  // A-T19 rule 6: with a clock finding, the clock headline replaces the property headline.
+  const headlineLines = clock === null
+    ? headline(rules, notedRows, field.split('.').at(-1) ?? field, NAMES_PER_FLIP)
+    : clockHeadline(clock, notedRows);
   return {
     v: 1,
     traceId: capsule.traceId,
@@ -208,7 +206,8 @@ async function reportWithVariants(
     probeLine: probeLine(capsule),
     notTested: notTested(notedRows, notRun),
     clock,
-    honest: verdict === 'needs-real-value'
+    // Internal choice (A-T19 rule 6): no honest card when the report has a clock finding.
+    honest: verdict === 'needs-real-value' && clock === null
       ? honestCard(capsule, field, notedRows, NAMES_PER_FLIP)
       : null,
     wording: null,
