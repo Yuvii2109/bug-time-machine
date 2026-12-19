@@ -168,6 +168,8 @@ sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json
 
 SAM uses Docker when Docker Desktop is running, otherwise Finch: quit Docker Desktop or set SAM's Finch preference. The repo must be under `~`. `replay.env.json` points DynamoDB at `127.0.0.1:9`, so a replay can never reach AWS. This works once AppFn runs BTM's wrapper (Y-T05a deployed on `main`); before that AppFn is Darwaza's plain handler, which ignores the replay block.
 
+`sam build` bundles every function, WebFn too, and WebFn's entry `services/btm-api/src/web-entry-gen.ts` exists only after `npm run deploy` has run in this checkout (section 13). In a fresh clone `sam build` stops with `entry point .../web-entry-gen.ts does not exist`: run `node scripts/embed-web.ts` once (it builds the web app and writes that file; it touches no AWS), then `sam build` again.
+
 ## 11. Kill switch
 
 Stops a stack at once when costs or traffic run away (plan §13.3 item 7). On `btm-live` only Sachin or Yuvraj runs it. Run it from a clean tree, because it deploys through `scripts/deploy.ts`. Both the pause and the undo deploy what you have checked out, so run them from the stack's own source: for `btm-live` a clean, up-to-date `main` (section 9); for `btm-fixed` the checkout with `darwaza` at the `demo-fixed-2026-12-17` commit; for your own stack, the branch you last deployed.
