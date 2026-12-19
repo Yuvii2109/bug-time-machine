@@ -119,6 +119,11 @@ html {
   outline-offset: 2px;
 }
 
+/* Headings take focus programmatically only (tabIndex -1); no ring there. */
+.btm-modal h2:focus {
+  outline: none;
+}
+
 .btm-muted {
   color: var(--btm-muted);
 }
@@ -946,6 +951,55 @@ html {
   margin-top: auto;
 }
 
+/* ---------- Consent dialog ---------- */
+
+.btm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(15 23 42 / 0.55);
+}
+
+.btm-modal-panel {
+  display: grid;
+  gap: 0.875rem;
+  width: 100%;
+  max-width: 40rem;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.75rem 1.75rem 0;
+  background: var(--btm-surface);
+  border-radius: 16px;
+  box-shadow: var(--btm-shadow-lg);
+}
+
+.btm-modal-panel > h2 {
+  font-size: 1.375rem;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.btm-plan,
+.btm-thanks {
+  color: var(--btm-muted);
+}
+
+.btm-thanks {
+  color: var(--btm-green);
+  font-weight: 600;
+}
+
+.btm-modal h3 {
+  margin-top: 0.5rem;
+}
+
 .btm-steps--compact li {
   min-height: 1.75rem;
   padding: 0.125rem 0 0.5rem 2.25rem;
@@ -965,6 +1019,48 @@ html {
 
 .btm-modal .btm-fingerprints li {
   font-size: 0.9375rem;
+}
+
+.btm-standin-summary {
+  display: grid;
+  gap: 0.375rem;
+  color: var(--btm-text-2);
+  font-size: 0.9375rem;
+}
+
+.btm-fake {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.0625rem 0.5rem;
+  color: var(--btm-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  background: var(--btm-accent-soft);
+  border: 1px solid var(--btm-accent-line);
+  border-radius: 6px;
+}
+
+/* Actions stay in view at the bottom of the scrolling panel; messages sit above the buttons. */
+.btm-modal-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem -1.75rem 0;
+  padding: 1rem 1.75rem 1.25rem;
+  background: var(--btm-surface);
+  border-top: 1px solid var(--btm-border);
+}
+
+.btm-modal-actions > p {
+  flex: 1 1 100%;
+  order: -1;
+}
+
+.btm-modal-actions > [data-testid='consent-close'] {
+  margin-left: auto;
 }
 
 /* ---------- On Darwaza's screens: the BTM additions ---------- */
@@ -1088,6 +1184,26 @@ html {
 
   .btm-bug-card {
     padding: 1.125rem 1.125rem 1.25rem;
+  }
+
+  .btm-modal {
+    align-items: flex-end;
+    padding: 0.5rem;
+  }
+
+  .btm-modal-panel {
+    padding: 1.25rem 1.125rem 0;
+    border-radius: 14px;
+  }
+
+  .btm-modal-actions {
+    gap: 0.5rem;
+    margin: 0.5rem -1.125rem 0;
+    padding: 0.875rem 1.125rem 1rem;
+  }
+
+  .btm-modal-actions > .btm-btn {
+    padding-inline: 0.875rem;
   }
 
   .btm-table th,
