@@ -1235,6 +1235,12 @@ html {
     white-space: normal;
   }
 
+  /* A long count such as "0/8 · 8 failed differently" wraps at its spaces so it does not push the other counts out of view. */
+  .btm-causes .btm-pill {
+    white-space: normal;
+    border-radius: 0.8125rem;
+  }
+
   .btm-causes th.btm-num {
     min-width: 7.5rem;
   }
