@@ -5,6 +5,7 @@ export type { ShapeFlip } from './flips/email-shape.ts';
 export { EMAIL_IDENTITY_FLIPS } from './flips/email-identity.ts';
 export type { IdentityFlip } from './flips/email-identity.ts';
 export { NUMBER_FLIPS, numberPropertiesOf } from './flips/number.ts';
+export { clockFinding } from './flips/clock.ts';
 export { buildVariants } from './variants.ts';
 export type { Variant } from './variants.ts';
 export { analyze, pickField } from './analyze.ts';
