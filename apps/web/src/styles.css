@@ -221,11 +221,121 @@ html {
   opacity: 0.6;
 }
 
+/* ---------- Cards and section labels ---------- */
+
+.btm-section,
+.btm-bug-card {
+  background: var(--btm-surface);
+  border: 1px solid var(--btm-border);
+  border-radius: var(--btm-radius);
+  box-shadow: var(--btm-shadow);
+}
+
 .btm-page h1 {
   font-size: 2rem;
   font-weight: 750;
   line-height: 1.15;
   letter-spacing: -0.02em;
+}
+
+/* ---------- Playground ---------- */
+
+.btm-playground {
+  max-width: 64rem;
+}
+
+.btm-hero {
+  display: grid;
+  gap: 1rem;
+  padding: 2rem 2rem 1.75rem;
+  background:
+    radial-gradient(120% 140% at 100% 0%, #e0e7ff 0%, rgb(224 231 255 / 0) 55%),
+    var(--btm-surface);
+  border: 1px solid var(--btm-border);
+  border-radius: 16px;
+  box-shadow: var(--btm-shadow);
+}
+
+.btm-hero h1 {
+  font-size: 2.5rem;
+  letter-spacing: -0.025em;
+}
+
+.btm-hero > p:first-of-type {
+  max-width: 42rem;
+  color: var(--btm-muted);
+  font-size: 1.125rem;
+}
+
+.btm-playground > p[role='status'] {
+  margin-top: 1.5rem;
+}
+
+.btm-playground > p[role='alert'] {
+  margin-top: 1.5rem;
+}
+
+.btm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.btm-bug-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1.375rem 1.5rem 1.5rem;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.btm-bug-card:hover {
+  border-color: var(--btm-accent-line);
+  box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.1);
+}
+
+.btm-bug-card h2 {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.btm-bug-num {
+  display: table;
+  margin-bottom: 0.625rem;
+  padding: 0.125rem 0.625rem;
+  color: var(--btm-accent);
+  font-family: var(--btm-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.6;
+  background: var(--btm-accent-soft);
+  border: 1px solid var(--btm-accent-line);
+  border-radius: 999px;
+}
+
+.btm-tryit {
+  padding: 0.75rem 0.875rem;
+  color: var(--btm-text-2);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+  background: var(--btm-subtle);
+  border: 1px solid var(--btm-border);
+  border-radius: 8px;
+}
+
+.btm-note {
+  color: var(--btm-muted);
+  font-size: 0.875rem;
+}
+
+.btm-bug-card > .btm-btn {
+  align-self: flex-start;
+  margin-top: auto;
 }
 
 /* ---------- On Darwaza's screens: the BTM additions ---------- */
@@ -312,6 +422,14 @@ html {
   box-shadow: 0 10px 24px -6px rgb(15 23 42 / 0.3);
 }
 
+/* ---------- Wider screens ---------- */
+
+@media (min-width: 48rem) {
+  .btm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ---------- Phones ---------- */
 
 @media (max-width: 40rem) {
@@ -321,6 +439,22 @@ html {
 
   .btm-page h1 {
     font-size: 1.625rem;
+  }
+
+  .btm-hero {
+    padding: 1.375rem 1.25rem;
+  }
+
+  .btm-hero h1 {
+    font-size: 1.875rem;
+  }
+
+  .btm-hero > p:first-of-type {
+    font-size: 1.0625rem;
+  }
+
+  .btm-bug-card {
+    padding: 1.125rem 1.125rem 1.25rem;
   }
 
   .btm-report-button {
