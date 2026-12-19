@@ -239,3 +239,13 @@ test('MK20', () => {
   assert.equal(badJson.status, 400);
   assert.equal((badJson.body as { code: string }).code, 'BAD_JSON');
 });
+
+test('the mock reports route answers JSON that is not an object with BAD_ID, like the real route', () => {
+  const F = readF();
+  const state = createMockState(F);
+  for (const body of ['null', '[]', '1', '"x"']) {
+    const r = answer(state, F, 'POST', '/api/btm/reports', body);
+    assert.equal(r.status, 400);
+    assert.equal((r.body as { code: string }).code, 'BAD_ID');
+  }
+});

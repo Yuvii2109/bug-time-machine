@@ -93,8 +93,8 @@ function analyzeTicket(state: MockState, fixtures: MockFixtures, id: string): Mo
 
 function postReportRoute(body: string): MockReply {
   const parsed = parseJson(body);
-  if (!isRecord(parsed)) return errorReply(400, 'BAD_JSON');
-  if (typeof parsed.traceId !== 'string' || !TRACE_ID_RE.test(parsed.traceId)) {
+  if (parsed === undefined) return errorReply(400, 'BAD_JSON');
+  if (!isRecord(parsed) || typeof parsed.traceId !== 'string' || !TRACE_ID_RE.test(parsed.traceId)) {
     return errorReply(400, 'BAD_ID');
   }
   return reply(201, { ref: HERO_REF });

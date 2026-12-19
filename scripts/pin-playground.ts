@@ -41,14 +41,7 @@ const CARDS: Readonly<Record<number, CardCopy>> = {
   },
 };
 
-type DynamoAttr =
-  | { S: string }
-  | { N: string }
-  | { BOOL: boolean }
-  | { NULL: true }
-  | { M: Record<string, DynamoAttr> }
-  | { L: DynamoAttr[] }
-  | Record<string, unknown>;
+type DynamoAttr = Record<string, unknown>;
 
 type DynamoItem = Record<string, DynamoAttr>;
 
@@ -67,9 +60,15 @@ function plainArgs(argv: readonly string[]): string[] {
   return out;
 }
 
+// ASCII-only JSON (every non-ASCII UTF-16 unit as \uXXXX): the AWS CLI reads file:// in the
+// system code page (CP1252 on Windows), which cannot hold ↔, ₹ or Devanagari.
+function asciiJson(value: unknown): string {
+  return JSON.stringify(value).replace(/[\u0080-\uffff]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
+
 function withJsonFile<T>(value: unknown, fn: (fileArg: string) => T): T {
   const path = join(tmpdir(), `btm-pin-${randomBytes(8).toString('hex')}.json`);
-  writeFileSync(path, JSON.stringify(value), { encoding: 'utf8' });
+  writeFileSync(path, asciiJson(value), { encoding: 'utf8' });
   try {
     return fn(`file://${path}`);
   } finally {
@@ -95,6 +94,9 @@ function putItem(tableName: string, item: DynamoItem): void {
 }
 
 function main(): void {
+  // The AWS CLI writes piped JSON in the system code page on Windows unless PYTHONUTF8 is 1;
+  // the query output holds ↔ and other non-ASCII text, and run() decodes it as UTF-8.
+  process.env['PYTHONUTF8'] = '1';
   loadEnvLocal(PREFIX);
   const stack = stackFrom(process.argv, PREFIX);
   const args = plainArgs(process.argv.slice(2));
