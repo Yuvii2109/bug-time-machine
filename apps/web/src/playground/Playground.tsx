@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Playground as PlaygroundData } from '@btm/shared';
-import { DEMO_IMPORTED_USER_ID, setUserId } from '@darwaza/web/session';
+import { DEMO_IMPORTED_USER_ID } from '@btm/shared';
+import { setUserId } from '@darwaza/web/session';
 import { getPlayground, messageOf } from '../api.ts';
 import { COPY } from '../copy.ts';
 
