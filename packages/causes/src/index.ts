@@ -7,6 +7,7 @@ export type { IdentityFlip } from './flips/email-identity.ts';
 export { NUMBER_FLIPS, numberPropertiesOf } from './flips/number.ts';
 export { clockFinding } from './flips/clock.ts';
 export { STATE_HINTS, stateTarget, statePropertiesOf, stateVariants, type StateTarget } from './flips/state.ts';
+export { SCRIPT_FLIPS, scriptPropertiesOf, scriptTarget, type ScriptFlip } from './flips/script.ts';
 export { buildVariants } from './variants.ts';
 export type { Variant } from './variants.ts';
 export { analyze, pickField } from './analyze.ts';
