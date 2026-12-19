@@ -66,8 +66,8 @@ export function rowNote(
   if (row.outcome === 'n/a') return row.note;
 
   const asReported = rows.find((candidate) => candidate.group === 'as-reported');
-  // A-T16b rule 6: a number row is treated like a shape row.
-  const shapeLike = row.group === 'shape' || row.group === 'number';
+  // A-T16b rule 6: a number row is treated like a shape row; so is a state row (A-T20 rule 10).
+  const shapeLike = row.group === 'shape' || row.group === 'number' || row.group === 'state';
   if (shapeLike && row.outcome === 'passes' && asReported?.outcome === 'fails') {
     return 'fixes it';
   }
@@ -81,7 +81,7 @@ export function rowNote(
   if (row.outcome === 'fails' && hasAlsoFails && !hasPrimary) return 'also breaks it';
 
   if (
-    row.group === 'identity'
+    (row.group === 'identity' || row.group === 'state')
     && row.properties.some((property) =>
       rules.some((rule) => rule.property === property && rule.kind === 'no-effect'),
     )
@@ -154,6 +154,10 @@ export function headline(
     if (labels !== undefined && labels.length > 0) {
       lines.push(`${labels[0]?.toUpperCase() ?? ''}${labels.slice(1)} made no difference.`);
     }
+  }
+  // Internal choice (Sachin's; not in CONTRACTS, A-T20 rule 11): the conclusion of plan §6.3 #4.
+  if (headlineRules.some((rule) => rule.property.startsWith('missing:'))) {
+    lines.push('The cause came from stored data, not the request.');
   }
   return lines;
 }
