@@ -1,5 +1,5 @@
 import { EPISODE_MAX_BYTES, EPISODE_MAX_STEPS, ERROR_MESSAGES, FLAG_CODE_RE } from '@btm/shared';
-import type { Deleted, EpisodeAccepted, Ref, ReportAccepted, RequestStep, Step } from '@btm/shared';
+import type { Deleted, EpisodeAccepted, Ref, ReportAccepted, RequestStep, Step, TraceId } from '@btm/shared';
 import { CLICK_SELECTOR, IGNORE_ATTRIBUTE, clickStepOf } from './clicks.ts';
 import { buildEpisode, currentEnv, findTrigger, trimEpisode } from './episode.ts';
 import { CLIENT_MESSAGES } from './errors.ts';
@@ -8,7 +8,7 @@ import { newTabId } from './ids.ts';
 import { inputStepOf } from './inputs.ts';
 import { navStepOf } from './nav.ts';
 import { createRing } from './ring.ts';
-import { canSend, discardTicket, postEpisode } from './transport.ts';
+import { canSend, discardTicket, postEpisode, postReport } from './transport.ts';
 
 export { flagCodeOf, routeTemplateOf } from './fetch-wrapper.ts';
 export { matchNavRoute } from './nav.ts';
@@ -70,6 +70,7 @@ export function init(options: InitOptions): BtmClient {
   const tabId = newTabId();
   let lastNotifiedAt: number | null = null;
   let lastSentAt: number | null = null;
+  let lastTraceId: TraceId | null = null;
 
   // B8: a nav step at init and on every hashchange.
   ring.push(navStepOf(location.hash, routes, now()));
@@ -121,8 +122,9 @@ export function init(options: InitOptions): BtmClient {
     pageOrigin: location.origin,
     endpoint: options.endpoint,
     now,
-    onRequest: (step, _traceId, flagCode) => {
+    onRequest: (step, traceId, flagCode) => {
       ring.push(step);
+      lastTraceId = traceId;
       if (flagCode !== null) ring.push({ kind: 'flag', t: now(), code: flagCode });
       if (step.ref === null || !shouldNotify(lastNotifiedAt, step.t)) return;
       lastNotifiedAt = step.t;
@@ -160,9 +162,12 @@ export function init(options: InitOptions): BtmClient {
     discard(ref: Ref): Promise<Deleted | null> {
       return discardTicket(options.endpoint, ref, globalFetch);
     },
-    // B13 comes in B-T18.
-    report(): Promise<ReportAccepted | null> {
-      return Promise.resolve(null);
+    // B13.
+    async report(): Promise<ReportAccepted | null> {
+      if (lastTraceId === null) return null;
+      const accepted = await postReport(options.endpoint, lastTraceId, globalFetch);
+      if (accepted !== null) ring.push({ kind: 'report', t: now() });
+      return accepted;
     },
     steps(): readonly Step[] {
       return ring.all();

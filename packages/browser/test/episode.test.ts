@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { ClickStep, Episode, RequestStep } from '@btm/shared';
+import type { ClickStep, Episode, ReportStep, RequestStep } from '@btm/shared';
 import { buildEpisode, findTrigger, trimEpisode } from '../src/episode.ts';
 
 function readE(): Episode {
@@ -72,4 +72,22 @@ test('EV6', () => {
   const step = heroRequest(readE());
   const found = findTrigger([{ ...step, t: 100 }, { ...step, t: 200 }], '4bf92f3577b34da6a3ce929d0e0e4736');
   assert.deepEqual(found, { ...step, t: 200 });
+});
+
+const HERO = '4bf92f3577b34da6a3ce929d0e0e4736';
+const RS: ReportStep = { kind: 'report', t: 7000 };
+
+test('RE4', () => {
+  const E = readE();
+  assert.deepEqual(findTrigger([...E.steps.slice(0, 5), RS], HERO), RS);
+});
+
+test('RE5', () => {
+  const E = readE();
+  assert.deepEqual(findTrigger([...E.steps, RS], HERO), E.steps[5]);
+});
+
+test('RE6', () => {
+  const E = readE();
+  assert.equal(findTrigger(E.steps.slice(0, 5), HERO), null);
 });

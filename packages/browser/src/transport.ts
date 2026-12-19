@@ -1,5 +1,5 @@
 import { EPISODE_MIN_INTERVAL_MS, isTraceId } from '@btm/shared';
-import type { Deleted, Episode, EpisodeAccepted, Ref } from '@btm/shared';
+import type { Deleted, Episode, EpisodeAccepted, Ref, ReportAccepted, TraceId } from '@btm/shared';
 import { CLIENT_MESSAGES, errorFromBody } from './errors.ts';
 import type { SendResult } from './index.ts';
 
@@ -14,6 +14,10 @@ function isEpisodeAccepted(value: unknown): value is EpisodeAccepted {
 
 function isDeleted(value: unknown): value is Deleted {
   return typeof value === 'object' && value !== null && typeof (value as Record<string, unknown>).deleted === 'number';
+}
+
+function isReportAccepted(value: unknown): value is ReportAccepted {
+  return typeof value === 'object' && value !== null && isTraceId((value as Record<string, unknown>).ref);
 }
 
 function httpFailure(status: number): SendResult {
@@ -55,6 +59,26 @@ export async function discardTicket(endpoint: string, ref: Ref, fetchFn: typeof 
     if (response.status !== 200) return null;
     const body: unknown = JSON.parse(await response.text());
     return isDeleted(body) ? { deleted: body.deleted } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** B-T18: POST /reports with { traceId }; 201 with valid ref returns body, else null. */
+export async function postReport(
+  endpoint: string,
+  traceId: TraceId,
+  fetchFn: typeof fetch,
+): Promise<ReportAccepted | null> {
+  try {
+    const response = await fetchFn(`${endpoint}/reports`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ traceId }),
+    });
+    if (response.status !== 201) return null;
+    const body: unknown = JSON.parse(await response.text());
+    return isReportAccepted(body) ? { ref: body.ref } : null;
   } catch {
     return null;
   }
