@@ -387,9 +387,10 @@ Resources:
 
   # WebFn serves the built web app at the API root, so a stack without CloudFront serves the app and /api from one
   # origin (B-T11c, docs/DEPLOY.md section 13). npm run deploy writes its entry web-entry-gen.ts (git-ignored) before
-  # sam build. The entry name has no second dot: Lambda's Node runtime cuts the Handler at its first dot. More specific
-  # routes win over GET /{proxy+}, so every /api route above still reaches its own function. No source map: WebFn
-  # logs nothing and reads no table.
+  # sam build; in a checkout that never deployed, run `node scripts/embed-web.ts` once before a plain sam build. The
+  # entry name has no second dot: Lambda's Node runtime cuts the Handler at its first dot. More specific
+  # routes win over GET /{proxy+}, so every /api route above still reaches its own function. WebFn logs nothing
+  # and reads no table.
   WebFn:
     Type: AWS::Serverless::Function
     Metadata:
@@ -399,7 +400,7 @@ Resources:
         OutExtension:
           - .js=.mjs
         Minify: false
-        Sourcemap: false
+        Sourcemap: true
         Target: es2022
         MainFields: module,main
         EntryPoints:
