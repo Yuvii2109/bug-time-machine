@@ -95,7 +95,7 @@ Mappings:
       ReportsRate: 0.1
       ReportsBurst: 2
       WebRate: 2
-      WebBurst: 10
+      WebBurst: 20
     paused:
       SignupRate: 0
       SignupBurst: 0
