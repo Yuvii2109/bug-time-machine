@@ -35,7 +35,7 @@ export function Playground() {
   }
 
   return (
-    <main data-btm-ignore="">
+    <main>
       <h1>{COPY.playgroundTitle}</h1>
       <p>{COPY.playgroundIntro}</p>
       <p>
@@ -55,7 +55,7 @@ export function Playground() {
           <p role="alert" className="error" data-testid="form-error">
             {state.message}
           </p>
-          <button type="button" onClick={() => setAttempt((a) => a + 1)}>
+          <button type="button" data-btm-ignore="" onClick={() => setAttempt((a) => a + 1)}>
             {COPY.tryAgain}
           </button>
         </>
@@ -64,7 +64,7 @@ export function Playground() {
         state.data.cards.length === 0 ? (
           <p>{COPY.noPins}</p>
         ) : (
-          <div>
+          <div data-btm-ignore="">
             {state.data.cards.map((card) => (
               <article key={card.bug} data-testid={`playground-card-${String(card.bug)}`}>
                 <h2>{card.title}</h2>
