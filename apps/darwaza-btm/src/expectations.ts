@@ -1,10 +1,19 @@
 import type { ExpectationRule, RouteKey } from '@btm/shared';
 
+/** Bug #2 (CONTRACTS 5.3.5): the paise stored by the AT3 write must match the amount as typed, group separators removed. */
 export const storedAmountEqualsScreen: ExpectationRule = {
-  id: '',
-  text: '',
+  id: 'stored-amount-equals-screen',
+  text: 'The stored amount equals the amount on screen',
   holds: (ctx) => {
-    throw new Error('not implemented');
+    const write = ctx.writes.find(
+      (w) => w.table === 'AppTable' && typeof w.item.sk === 'string' && w.item.sk.startsWith('PAY#'),
+    );
+    if (write === undefined) return true;
+    const body = ctx.body;
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) return true;
+    const amount = body.amount;
+    if (typeof amount !== 'string') return true;
+    return write.item.amountPaise === Math.round(Number(amount.replace(/[, ]/g, '')) * 100);
   },
 };
 
