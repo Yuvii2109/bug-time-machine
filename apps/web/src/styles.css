@@ -231,11 +231,619 @@ html {
   box-shadow: var(--btm-shadow);
 }
 
+.btm-section {
+  display: grid;
+  gap: 0.875rem;
+  min-width: 0;
+  margin-top: 1rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.btm-section > * {
+  min-width: 0;
+}
+
+.btm-section > h2,
+.btm-modal h3,
+.btm-small-label {
+  color: var(--btm-faint);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.btm-section > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btm-section > h2::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--btm-accent);
+  border-radius: 2px;
+}
+
+/* ---------- Ticket page ---------- */
+
+.btm-ticket-head {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.btm-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
 .btm-page h1 {
   font-size: 2rem;
   font-weight: 750;
   line-height: 1.15;
   letter-spacing: -0.02em;
+}
+
+.btm-id code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.25rem 0.75rem;
+  color: var(--btm-text-2);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  background: var(--btm-surface);
+  border: 1px solid var(--btm-border-strong);
+  border-radius: 999px;
+}
+
+.btm-ticket .banner {
+  padding: 0.75rem 1rem;
+  color: #78350f;
+  font-size: 0.9375rem;
+  background: var(--btm-amber-soft);
+  border: 1px solid #fde68a;
+  border-left: 4px solid var(--btm-amber-line);
+  border-radius: 8px;
+}
+
+.btm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.btm-signature {
+  padding: 0.875rem 1rem;
+  color: var(--btm-text);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+  background: var(--btm-subtle);
+  border: 1px solid var(--btm-border);
+  border-left: 4px solid var(--btm-rose);
+  border-radius: 8px;
+}
+
+.btm-signature code {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.btm-meta {
+  color: var(--btm-text-2);
+  overflow-wrap: anywhere;
+}
+
+.btm-label {
+  color: var(--btm-faint);
+  font-weight: 600;
+}
+
+/* Inline commit links: vertical padding on an inline element grows the tap area without moving the text. */
+.btm-sha {
+  padding: 0.8rem 0;
+  font-family: var(--btm-mono);
+  font-size: 0.875em;
+  white-space: nowrap;
+}
+
+/* Steps: a numbered vertical timeline. */
+.btm-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: btm-step;
+}
+
+.btm-steps li {
+  position: relative;
+  min-height: 2.25rem;
+  padding: 0.25rem 0 0.75rem 2.75rem;
+  counter-increment: btm-step;
+  overflow-wrap: anywhere;
+}
+
+.btm-steps li::before {
+  content: counter(btm-step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  color: var(--btm-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--btm-accent-soft);
+  border: 1px solid var(--btm-accent-line);
+  border-radius: 999px;
+}
+
+.btm-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1.875rem;
+  bottom: 0;
+  left: calc(0.9375rem - 1px);
+  width: 2px;
+  background: var(--btm-accent-line);
+}
+
+.btm-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.btm-fingerprints {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.btm-fingerprints li {
+  padding: 0.625rem 0.875rem;
+  color: var(--btm-text-2);
+  overflow-wrap: anywhere;
+  background: var(--btm-subtle);
+  border: 1px solid var(--btm-border);
+  border-radius: 8px;
+}
+
+.btm-fingerprints code {
+  color: var(--btm-accent);
+  font-weight: 600;
+}
+
+/* Tables scroll sideways inside their frame on narrow screens; the page never does. */
+.btm-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  background: var(--btm-surface);
+  border: 1px solid var(--btm-border);
+  border-radius: 10px;
+}
+
+.btm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.btm-table th,
+.btm-table td {
+  padding: 0.625rem 0.875rem;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--btm-border);
+}
+
+.btm-table th {
+  color: var(--btm-faint);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--btm-subtle);
+}
+
+.btm-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.btm-table tbody tr:nth-child(even) td {
+  background: #fbfcfd;
+}
+
+.btm-table tbody tr:hover td {
+  background: #f1f5f9;
+}
+
+.btm-table code {
+  color: var(--btm-text);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.btm-nowrap {
+  white-space: nowrap;
+}
+
+.btm-table .btm-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.btm-causes td:first-child {
+  min-width: 12rem;
+  color: var(--btm-text);
+  font-weight: 500;
+}
+
+.btm-pill {
+  display: inline-block;
+  min-width: 3.25rem;
+  padding: 0.125rem 0.625rem;
+  font-family: var(--btm-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+
+.btm-pill--all {
+  color: var(--btm-rose-strong);
+  background: var(--btm-rose-soft);
+  border-color: var(--btm-rose-line);
+}
+
+.btm-pill--none {
+  color: var(--btm-green);
+  background: var(--btm-green-soft);
+  border-color: var(--btm-green-line);
+}
+
+.btm-pill--some {
+  color: var(--btm-amber);
+  background: var(--btm-amber-soft);
+  border-color: #fcd34d;
+}
+
+.btm-pill--na {
+  color: var(--btm-muted);
+  background: #f1f5f9;
+  border-color: var(--btm-border);
+}
+
+.btm-grouped {
+  display: inline-block;
+  min-width: 9rem;
+  color: var(--btm-muted);
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.btm-note-cell {
+  min-width: 8rem;
+  color: var(--btm-muted);
+}
+
+.btm-note-cell--fix {
+  color: var(--btm-green);
+  font-weight: 700;
+}
+
+.btm-note-cell--break {
+  color: var(--btm-rose);
+  font-weight: 600;
+}
+
+/* Verdict line: reproduced in rose, every other verdict in blue. */
+.btm-verdict {
+  padding: 1rem 1.25rem;
+  color: var(--btm-text-2);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+  border: 1px solid;
+  border-left-width: 5px;
+  border-radius: 10px;
+}
+
+.btm-verdict strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 1.1875rem;
+  line-height: 1.35;
+}
+
+.btm-verdict--reproduced {
+  background: var(--btm-rose-soft);
+  border-color: var(--btm-rose-line);
+  border-left-color: #e11d48;
+}
+
+.btm-verdict--reproduced strong {
+  color: var(--btm-rose-strong);
+}
+
+.btm-verdict--other {
+  background: var(--btm-blue-soft);
+  border-color: var(--btm-blue-line);
+  border-left-color: #2563eb;
+}
+
+.btm-verdict--other strong {
+  color: #1e3a8a;
+}
+
+/* The honest card (needs-real-value). */
+.btm-honest {
+  display: grid;
+  gap: 0.625rem;
+  padding: 1.125rem 1.25rem;
+  color: var(--btm-text-2);
+  background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
+  border: 1px solid var(--btm-blue-line);
+  border-radius: 10px;
+}
+
+.btm-honest h3 {
+  color: var(--btm-text);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.btm-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.125rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.btm-facts li {
+  padding: 0.25rem 0.75rem;
+  color: var(--btm-blue);
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--btm-blue-soft);
+  border: 1px solid var(--btm-blue-line);
+  border-radius: 999px;
+}
+
+.btm-next-step {
+  padding: 0.625rem 0.875rem;
+  color: var(--btm-text);
+  font-weight: 600;
+  background: var(--btm-surface);
+  border: 1px solid var(--btm-border);
+  border-left: 4px solid var(--btm-accent);
+  border-radius: 8px;
+}
+
+/* Headline sentences: a highlighted callout list. */
+.btm-headline {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  list-style: none;
+  background: var(--btm-accent-soft);
+  border: 1px solid var(--btm-accent-line);
+  border-radius: 10px;
+}
+
+.btm-headline li {
+  position: relative;
+  padding-left: 1.25rem;
+  color: var(--btm-text);
+  font-weight: 500;
+}
+
+.btm-headline li::before {
+  content: '';
+  position: absolute;
+  top: 0.6em;
+  left: 0.125rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  background: var(--btm-accent);
+  border-radius: 999px;
+}
+
+.btm-finding {
+  padding-left: 0.875rem;
+  color: var(--btm-text-2);
+  border-left: 3px solid var(--btm-border-strong);
+}
+
+.btm-not-tested {
+  margin: -0.5rem 0 0;
+  padding-left: 1.25rem;
+  color: var(--btm-muted);
+  font-size: 0.9375rem;
+}
+
+.btm-replays {
+  font-size: 0.875rem;
+}
+
+.btm-causes-section h3 {
+  margin-top: 0.5rem;
+  color: var(--btm-faint);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.btm-causes-section .btm-honest h3 {
+  margin-top: 0;
+  color: var(--btm-text);
+  font-size: 1.0625rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.btm-quote {
+  margin: 0;
+  padding: 0.875rem 1.125rem;
+  color: var(--btm-text);
+  font-size: 1.0625rem;
+  background: var(--btm-subtle);
+  border-left: 4px solid var(--btm-accent-line);
+  border-radius: 0 8px 8px 0;
+}
+
+/* Bedrock chip: a small pill with a 44px tap area. */
+.btm-chip {
+  position: relative;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  max-width: 100%;
+  margin: 0.25rem 0;
+  padding: 0.25rem 0.875rem;
+  color: #5b21b6;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.btm-chip::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: #7c3aed;
+  border-radius: 999px;
+}
+
+.btm-chip::after {
+  content: '';
+  position: absolute;
+  inset: -0.25rem 0;
+}
+
+.btm-chip:hover {
+  background: #ede9fe;
+}
+
+.btm-chip[aria-expanded='true'] {
+  border-color: #a78bfa;
+}
+
+.btm-code {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  overflow-x: auto;
+  color: var(--btm-text);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  background: var(--btm-subtle);
+  border: 1px solid var(--btm-border);
+  border-radius: 8px;
+}
+
+.btm-model {
+  font-family: var(--btm-mono);
+  font-size: 0.8125rem;
+}
+
+/* Database tape and shadow probes: one monospace line each (each line carries its own number). */
+.btm-codelist {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.btm-codelist li {
+  padding: 0.625rem 0.875rem;
+  overflow-wrap: anywhere;
+  background: var(--btm-subtle);
+  border: 1px solid var(--btm-border);
+  border-radius: 8px;
+}
+
+.btm-codelist code {
+  color: var(--btm-text);
+  font-size: 0.875rem;
+}
+
+/* For developers: a dark terminal block. */
+.btm-terminal {
+  margin: 0;
+  padding: 2.25rem 1.25rem 1.125rem;
+  overflow-x: auto;
+  color: #e2e8f0;
+  line-height: 1.75;
+  background:
+    radial-gradient(circle at 1.125rem 1.125rem, #f87171 0.3125rem, transparent 0.34rem),
+    radial-gradient(circle at 2.125rem 1.125rem, #fbbf24 0.3125rem, transparent 0.34rem),
+    radial-gradient(circle at 3.125rem 1.125rem, #34d399 0.3125rem, transparent 0.34rem),
+    #0f172a;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+.btm-terminal code {
+  color: inherit;
+  font-size: 0.9375rem;
+}
+
+.btm-section > .btm-btn {
+  justify-self: start;
+}
+
+.btm-copy-status {
+  color: var(--btm-green);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* "Re-running the request…": a small spinner before the status text. */
+.btm-busy {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.btm-busy::before {
+  content: '';
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--btm-accent-line);
+  border-top-color: var(--btm-accent);
+  border-radius: 999px;
+  animation: btm-spin 0.8s linear infinite;
+}
+
+@keyframes btm-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ---------- Playground ---------- */
@@ -336,6 +944,27 @@ html {
 .btm-bug-card > .btm-btn {
   align-self: flex-start;
   margin-top: auto;
+}
+
+.btm-steps--compact li {
+  min-height: 1.75rem;
+  padding: 0.125rem 0 0.5rem 2.25rem;
+  font-size: 0.9375rem;
+}
+
+.btm-steps--compact li::before {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.75rem;
+}
+
+.btm-steps--compact li:not(:last-child)::after {
+  top: 1.5rem;
+  left: calc(0.75rem - 1px);
+}
+
+.btm-modal .btm-fingerprints li {
+  font-size: 0.9375rem;
 }
 
 /* ---------- On Darwaza's screens: the BTM additions ---------- */
@@ -453,8 +1082,33 @@ html {
     font-size: 1.0625rem;
   }
 
+  .btm-section {
+    padding: 1rem 1rem 1.25rem;
+  }
+
   .btm-bug-card {
     padding: 1.125rem 1.125rem 1.25rem;
+  }
+
+  .btm-table th,
+  .btm-table td {
+    padding: 0.5rem 0.5rem;
+  }
+
+  .btm-causes th {
+    white-space: normal;
+  }
+
+  .btm-causes td:first-child {
+    min-width: 8.5rem;
+  }
+
+  .btm-note-cell {
+    min-width: 5.5rem;
+  }
+
+  .btm-grouped {
+    min-width: 0;
   }
 
   .btm-report-button {
@@ -468,5 +1122,9 @@ html {
   .btm-bug-card,
   .btm-report-button {
     transition: none;
+  }
+
+  .btm-busy::before {
+    animation-duration: 2.4s;
   }
 }
