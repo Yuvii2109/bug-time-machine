@@ -3,6 +3,7 @@ import { describeShort, NAMES_PER_FLIP } from '@btm/shared';
 import { getAtPath, rebuildCopies, refake, setAtPath } from '@btm/replay';
 import { EMAIL_IDENTITY_FLIPS } from './flips/email-identity.ts';
 import { EMAIL_SHAPE_FLIPS } from './flips/email-shape.ts';
+import { NUMBER_FLIPS, numberPropertiesOf } from './flips/number.ts';
 import { propertiesOf } from './properties.ts';
 
 export interface Variant {
@@ -23,6 +24,9 @@ export function buildVariants(capsule: Capsule, field: string): Variant[] {
   const detail = fingerprint === undefined ? '' : describeShort(fingerprint).split(' · ').slice(1).join(' · ');
   // A-T04a rule 6: with no fingerprint at the field (also when field is ''), the label is exactly `As reported`.
   const label = detail === '' ? 'As reported' : `As reported (${detail})`;
+  // A-T16b rule 4: a number-like field gets number properties and number flips only (no email flips).
+  const isNumber = fingerprint?.kind === 'number-like';
+  const propertiesOfValue = isNumber ? numberPropertiesOf : propertiesOf;
 
   for (let name = 1; name <= NAMES_PER_FLIP; name += 1) {
     const capsuleCopy = refake(capsule, name);
@@ -36,13 +40,14 @@ export function buildVariants(capsule: Capsule, field: string): Variant[] {
       name,
       applicable: true,
       capsule: capsuleCopy,
-      properties: typeof value === 'string' ? propertiesOf(value) : [],
+      properties: typeof value === 'string' ? propertiesOfValue(value) : [],
     });
   }
 
   if (field === '') return variants;
   const original = getAtPath(capsule, field);
   if (typeof original !== 'string') return variants;
+  if (isNumber) return [...variants, ...numberVariants(capsule, field, original)];
 
   for (const flip of EMAIL_SHAPE_FLIPS) {
     const originalValue = flip.apply(original);
@@ -129,6 +134,33 @@ export function buildVariants(capsule: Capsule, field: string): Variant[] {
           properties: typeof value === 'string' ? [...propertiesOf(value), flip.property] : [flip.property],
         });
       }
+    }
+  }
+  return variants;
+}
+
+function numberVariants(capsule: Capsule, field: string, original: string): Variant[] {
+  const variants: Variant[] = [];
+  for (const flip of NUMBER_FLIPS) {
+    // n/a is decided on the name-0 value; an n/a number flip is never shown.
+    if (flip.apply(original) === original) continue;
+
+    for (let name = 1; name <= NAMES_PER_FLIP; name += 1) {
+      const base = refake(capsule, name);
+      const value = getAtPath(base, field);
+      if (typeof value !== 'string') continue;
+      const changed = flip.apply(value);
+      variants.push({
+        flip: flip.id,
+        group: 'number',
+        label: flip.label,
+        casing: null,
+        param: null,
+        name,
+        applicable: true,
+        capsule: setAtPath(base, field, changed),
+        properties: numberPropertiesOf(changed),
+      });
     }
   }
   return variants;

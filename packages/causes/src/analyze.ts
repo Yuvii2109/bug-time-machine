@@ -201,6 +201,10 @@ export function pickField(capsule: Capsule): string {
     const input = standIn.copies.find((copy) => copy.role === 'input');
     if (input !== undefined) return input.path;
   }
+  // A-T16b rule 3: else the first fingerprinted field of kind number-like (an amount).
+  for (const [path, fingerprint] of Object.entries(capsule.fingerprints)) {
+    if (fingerprint.kind === 'number-like') return path;
+  }
   return '';
 }
 
