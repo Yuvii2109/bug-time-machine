@@ -32,11 +32,41 @@ A developer on hotfix duty gets a support ticket with nothing but a phone screen
 
 One SAM template deploys everything; CloudFront serves the page and `/api/*` from one origin.
 
-<!-- A-T25a (Sachin): service table -->
+| Service | Job |
+|---|---|
+| S3 + CloudFront | S3 holds the web build (Darwaza, the ticket page and the playground); CloudFront serves it and forwards `/api/*` to the API, so the browser talks to one origin. Only `btm-live` and `btm-fixed` have it. |
+| API Gateway HTTP API | One API, `/api/app/*` for Darwaza and `/api/btm/*` for episodes, tickets, analysis and delete, with a throttle on every route. |
+| Lambda (`nodejs24.x`, arm64), four functions | AppFn runs Darwaza wrapped by `withTimeMachine` and writes capsules; BtmApiFn serves episodes, tickets, delete and the playground list; AnalyzeFn, the "replay twin", re-runs capsules with flips and has no IAM access to the app's table; ControlFn (`btm-live` only, no route) is an unwrapped copy of the sign-in failure with a stock logger, to show what CloudWatch catches without BTM. |
+| DynamoDB ×2 | AppTable holds Darwaza's own data; BtmTable holds capsules, episodes, analyses and daily counters as separate small items, where personal values appear only as stand-ins and fingerprints. |
+| Bedrock (Amazon Nova Micro, Converse) | Rewords the confirmed causes table for the product team; the role may call Nova only. |
+| CloudWatch | JSON logs with 1-day retention and a data-protection policy (EmailAddress, Name) on every log group; in `btm-live` also a findings alarm, a `BTM_CRASH` metric filter and an API request-count alarm. |
+| SAM CLI + CloudFormation | One `template.yaml` builds (with esbuild) and deploys everything; one stack per person. |
+| SAM CLI + Finch | Runs AppFn on a Mac in a Lambda-identical container, with the capsule as input. |
+
+Three AWS details:
+
+- We never rethrow, because the Lambda runtime logs raw errors.
+- Lambda runs in UTC, not the society's time zone, which is what bug #3 trips over.
+- AnalyzeFn has no IAM access to the app's table.
+
+Darwaza, the demo app, is a separate repo (`Yuvii2109/darwaza`) mounted read-only as the git submodule `darwaza/` at commit `619c1d8` (tag `pre-event-2026-12-16`); see the disclosure section for who built what and when.
 
 ## Privacy design
 
-<!-- A-T25a (Sachin) -->
+| Where | How long | How |
+|---|---|---|
+| Browser tab | Until the tab closes | Only fingerprints leave the browser, and password, card and OTP fields record only "filled" or "empty". |
+| URL paths and queries | n/a | No personal data in any path or query, and CloudFront logging is off. |
+| Request extras (IP, user agent, cookies, authorization) | One invocation | Dropped first by the header allow-list, never stored; API access logs are off. |
+| AppFn memory (raw body, database answers, the key) | One invocation | Dropped on success; on failure used to build the capsule, then dropped. The key is never stored or logged. |
+| AppTable (Darwaza's users) | Judge sign-ups expire after 1 day (TTL removes them within days) | The demo app's own data: seeded residents are fictional, and a banner says to use a made-up email. |
+| Shadow probes | The same invocation | Read-only, and faked before storage. |
+| CloudWatch Logs | 1-day retention | We never rethrow; one `BTM_CRASH` line with fingerprints; derived parts are scrubbed too; app logging is silenced in replay; the data-protection policy is a safety net. |
+| CloudTrail | Management events only | DynamoDB data events stay off. |
+| BtmTable | Sent tickets until "Delete now" (7-day TTL backstop); pending capsules hidden after 15 minutes; pinned playground samples kept | Stand-ins, fingerprints, yes/no scene facts, and real amounts and IDs (they identify nobody). |
+| Bedrock | One call | Property names, counts and fingerprints only; model-invocation logging is off. |
+| GitHub issue | Forever | Fingerprints, causes and links only. |
+| Repo, CI artifacts, laptop replay files | Until deleted (CI artifacts 1–3 days) | Fixtures come only from our own fictional test accounts, and `.btm/` files are git-ignored. |
 
 ## How "possible causes" works
 
