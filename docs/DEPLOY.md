@@ -162,13 +162,13 @@ Then Samarth runs `npm run deploy-web -- --stack btm-live` once B-T11b exists (B
 ## 10. Local replay on a Mac
 
 ```sh
-sam build --build-in-source
+sam build --build-in-source AppFn
 sam local invoke AppFn -e events/<ref>.json --env-vars replay.env.json
 ```
 
 SAM uses Docker when Docker Desktop is running, otherwise Finch: quit Docker Desktop or set SAM's Finch preference. The repo must be under `~`. `replay.env.json` points DynamoDB at `127.0.0.1:9`, so a replay can never reach AWS. This works once AppFn runs BTM's wrapper (Y-T05a deployed on `main`); before that AppFn is Darwaza's plain handler, which ignores the replay block.
 
-`sam build` bundles every function, WebFn too, and WebFn's entry `services/btm-api/src/web-entry-gen.ts` exists only after `npm run deploy` has run in this checkout (section 13). In a fresh clone `sam build` stops with `entry point .../web-entry-gen.ts does not exist`: run `node scripts/embed-web.ts` once (it builds the web app and writes that file; it touches no AWS), then `sam build` again.
+Build only AppFn, as above: a replay needs nothing else. A plain `sam build --build-in-source` bundles every function, WebFn too, and WebFn's entry `services/btm-api/src/web-entry-gen.ts` exists only after `npm run deploy` or `node scripts/embed-web.ts` has run in this checkout (section 13). In a fresh clone it stops with `entry point .../web-entry-gen.ts does not exist`: add `AppFn`, or run `node scripts/embed-web.ts` once (it builds the web app and writes that file; it touches no AWS).
 
 ## 11. Kill switch
 
@@ -207,7 +207,8 @@ CloudFront creates nothing in an AWS account that AWS Support has not verified: 
 - `npm run deploy` builds the web app (`npm run build -w @btm/web`) and writes it into WebFn's entry, `services/btm-api/src/web-entry-gen.ts`, before `sam build`. That file is generated and git-ignored: never edit or commit it. So every deploy, on every stack, ships the web app of the commit it deploys.
 - The web app's URL is the `WebUrl` output; without the CDN it is the same as `ApiUrl`. Check: `curl -s -i "<ApiUrl>/"` answers `200` with `content-type: text/html; charset=utf-8`.
 - `npm run deploy-web -- --stack <stack>` builds and uploads nothing on such a stack. It prints `Web deployed: <WebUrl> (served by WebFn; npm run deploy already built it)`.
-- WebFn's two routes have their own throttles: `event` 5 requests a second (burst 20), `judging` 2 (burst 10), `paused` 0, so a paused stack answers `429` for the page too.
+- WebFn's two routes have their own throttles: `event` 5 requests a second (burst 20), `judging` 2 (burst 20, so a few judges can load the page at once), `paused` 0, so a paused stack answers `429` for the page too.
+- WebFn sends every file uncompressed (CloudFront compressed them), and the JS bundle is about 280 KB. A flood at the `event` cap would move far more than the free 100 GB a month of data transfer, and only `btm-live` has request alarms. Watch the bill (zero rupees, AGENTS R35) and pause a stack whose traffic runs away (section 11).
 
 **Turning CloudFront on**, only once AWS Support has verified the account, and only for `btm-live` or `btm-fixed` (on other stacks `--cdn` does nothing):
 
@@ -217,4 +218,4 @@ npm run deploy-web -- --stack btm-live
 ```
 
 - This changes `WebUrl` to `https://<id>.cloudfront.net`, so **the judges' URL changes**. Agree on it with the team first, and update every place the URL was submitted or written down; the old `<ApiUrl>` keeps serving the app from WebFn.
-- From then on, every deploy of that stack needs `--cdn`: a deploy without it removes the distribution and the web bucket from the stack. `npm run kill-switch` deploys without `--cdn`, so ask Yuvraj before you pause a CDN stack.
+- From then on the stack keeps CloudFront: `npm run deploy` sees its `DistributionId` output and deploys `WithCdn=true` with or without `--cdn`, and so do both `npm run kill-switch` deploys. No script turns CloudFront off again.
