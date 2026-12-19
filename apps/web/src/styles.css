@@ -1211,8 +1211,22 @@ html {
     padding: 0.5rem 0.5rem;
   }
 
+  /* Stand-in values wrap so the value column stays on screen instead of starting off the edge. */
+  .btm-standins code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /*
+   * The count header wraps at its spaces but never inside a word, so the causes table grows past the
+   * phone width and scrolls inside its frame; the change and its n/8 pill stay in view together.
+   */
   .btm-causes th {
     white-space: normal;
+  }
+
+  .btm-causes th.btm-num {
+    min-width: 7.5rem;
   }
 
   .btm-causes td:first-child {
