@@ -1,7 +1,8 @@
-import { CONTROL_RUNS, ENGINE_BUDGET_MS, NAMES_PER_FLIP, VERDICT_TEXT } from '@btm/shared';
+import { CONTROL_RUNS, ENGINE_BUDGET_MS, NAMES_PER_FLIP, SOCIETY_TZ_DEFAULT, VERDICT_TEXT } from '@btm/shared';
 import { buildVariants } from './variants.ts';
 import { rowOutcome } from './properties.ts';
 import { EMAIL_SHAPE_FLIPS } from './flips/email-shape.ts';
+import { clockFinding } from './flips/clock.ts';
 import { classify, runVariant } from './runner.ts';
 import { computeRules } from './rules.ts';
 import { headline, honestCard, linkDiff, notTested, probeLine, rowNote } from './sentences.ts';
@@ -9,6 +10,7 @@ import type {
   Capsule,
   CauseRow,
   CauseReport,
+  ClockFinding,
   ReplayOutcome,
   ReplayTarget,
   Verdict,
@@ -83,7 +85,11 @@ async function reportWithVariants(
   verdict: Verdict,
 ): Promise<CauseReport> {
   const budget = options.budgetMs ?? ENGINE_BUDGET_MS;
-  const variants = buildVariants(capsule, field);
+  // A-T19 rule 1: only a capsule with an expectation and no email or number field gets the clock sweep.
+  const clockGate = capsule.expectation !== null && field === '';
+  const variants = clockGate
+    ? [...buildVariants(capsule, field), ...tzVariants(capsule)]
+    : buildVariants(capsule, field);
   const rows = new Map<string, CauseRow>();
   const notRun: string[] = [];
   let executed = 0;
@@ -150,6 +156,21 @@ async function reportWithVariants(
     rows.set(key, row);
   }
 
+  // The sweep's runs count in totalReplays: a copy of the target counts each call of the app.
+  let clock: ClockFinding | null = null;
+  let clockRuns = 0;
+  if (clockGate) {
+    const zone = options.zone !== undefined && options.zone !== '' ? options.zone : SOCIETY_TZ_DEFAULT;
+    const counted: ReplayTarget = {
+      ...target,
+      app: (event) => {
+        clockRuns += 1;
+        return target.app(event);
+      },
+    };
+    clock = await clockFinding(counted, capsule, zone);
+  }
+
   const createdAt = options.nowIso();
   const orderedRows = [...rows.values()];
   const rules = computeRules(orderedRows);
@@ -178,7 +199,7 @@ async function reportWithVariants(
     },
     control,
     namesPerFlip: NAMES_PER_FLIP,
-    totalReplays: CONTROL_RUNS + executed,
+    totalReplays: CONTROL_RUNS + executed + clockRuns,
     rows: notedRows,
     rules,
     headline: headlineLines,
@@ -186,7 +207,7 @@ async function reportWithVariants(
     linkDiff: linkDiff(capsule, field),
     probeLine: probeLine(capsule),
     notTested: notTested(notedRows, notRun),
-    clock: null,
+    clock,
     honest: verdict === 'needs-real-value'
       ? honestCard(capsule, field, notedRows, NAMES_PER_FLIP)
       : null,
@@ -231,6 +252,25 @@ function sameOutcome(left: ReplayOutcome, right: ReplayOutcome | undefined): boo
     return left.statusCode === right.statusCode;
   }
   return true;
+}
+
+// A-T19 rule 5: one run each of the capsule itself (no refake) at the recorded instant, ':UTC' first.
+function tzVariants(capsule: Capsule): Variant[] {
+  return [':UTC', SOCIETY_TZ_DEFAULT].map((tz): Variant => {
+    const copy = structuredClone(capsule);
+    copy.instant.tz = tz;
+    return {
+      flip: 'tz',
+      group: 'tz',
+      label: `Server TZ ${tz}`,
+      casing: null,
+      param: tz,
+      name: 1,
+      applicable: true,
+      capsule: copy,
+      properties: [],
+    };
+  });
 }
 
 function rowKey(variant: Variant): string {
