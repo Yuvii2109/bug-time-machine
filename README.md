@@ -30,13 +30,12 @@ A developer on hotfix duty gets a support ticket with nothing but a phone screen
 
 <!-- B-T23 (Samarth): diagram, docs/architecture.drawio + docs/architecture.png (rule 1, by hand), then the image link in place of this comment -->
 
-One SAM template deploys everything; CloudFront serves the page and `/api/*` from one origin.
+One SAM template deploys everything; the HTTP API serves the page and `/api/*` from one origin.
 
 | Service | Job |
 |---|---|
-| S3 + CloudFront | S3 holds the web build (Darwaza, the ticket page and the playground); CloudFront serves it and forwards `/api/*` to the API, so the browser talks to one origin. Only `btm-live` and `btm-fixed` have it. |
-| API Gateway HTTP API | One API, `/api/app/*` for Darwaza and `/api/btm/*` for episodes, tickets, analysis and delete, with a throttle on every route. |
-| Lambda (`nodejs24.x`, arm64), four functions | AppFn runs Darwaza wrapped by `withTimeMachine` and writes capsules; BtmApiFn serves episodes, tickets, delete and the playground list; AnalyzeFn, the "replay twin", re-runs capsules with flips and has no IAM access to the app's table; ControlFn (`btm-live` only, no route) is an unwrapped copy of the sign-in failure with a stock logger, to show what CloudWatch catches without BTM. |
+| API Gateway HTTP API | One API, `/api/app/*` for Darwaza, `/api/btm/*` for episodes, tickets, analysis and delete, and `/` for the web app, with a throttle on every route. The browser talks to one origin. |
+| Lambda (`nodejs24.x`, arm64), five functions | WebFn serves the web build (Darwaza, the ticket page and the playground), which `npm run deploy` embeds in it; AppFn runs Darwaza wrapped by `withTimeMachine` and writes capsules; BtmApiFn serves episodes, tickets, delete and the playground list; AnalyzeFn, the "replay twin", re-runs capsules with flips and has no IAM access to the app's table; ControlFn (`btm-live` only, no route) is an unwrapped copy of the sign-in failure with a stock logger, to show what CloudWatch catches without BTM. |
 | DynamoDB ×2 | AppTable holds Darwaza's own data; BtmTable holds capsules, episodes, analyses and daily counters as separate small items, where personal values appear only as stand-ins and fingerprints. |
 | Bedrock (Amazon Nova Micro, Converse) | Rewords the confirmed causes table for the product team; the role may call Nova only. |
 | CloudWatch | JSON logs with 1-day retention and a data-protection policy (EmailAddress, Name) on every log group; in `btm-live` also a findings alarm, a `BTM_CRASH` metric filter and an API request-count alarm. |
@@ -56,7 +55,7 @@ Darwaza, the demo app, is a separate repo (`Yuvii2109/darwaza`) mounted read-onl
 | Where | How long | How |
 |---|---|---|
 | Browser tab | Until the tab closes | Only fingerprints leave the browser, and password, card and OTP fields record only "filled" or "empty". |
-| URL paths and queries | n/a | No personal data in any path or query, and CloudFront logging is off. |
+| URL paths and queries | n/a | No personal data in any path or query, and API access logging is off. |
 | Request extras (IP, user agent, cookies, authorization) | One invocation | Dropped first by the header allow-list, never stored; API access logs are off. |
 | AppFn memory (raw body, database answers, the key) | One invocation | Dropped on success; on failure used to build the capsule, then dropped. The key is never stored or logged. |
 | AppTable (Darwaza's users) | Judge sign-ups expire after 1 day (TTL removes them within days) | The demo app's own data: seeded residents are fictional, and a banner says to use a made-up email. |
@@ -176,7 +175,7 @@ Who does Monday:
 
 | Who | Built |
 |---|---|
-| Yuvraj | capture (withTimeMachine), AWS plumbing, deploy scripts, CloudWatch privacy proof; fingerprint and describe; the browser SDK's capture (steps, fetch wrapper, send and discard); the BTM web shell, the mock API and the episodes and tickets routes; CloudFront hosting; the Darwaza demo app, built Dec 9–16 before the event with Claude Code in its own repo (tag pre-event-2026-12-16) |
+| Yuvraj | capture (withTimeMachine), AWS plumbing, deploy scripts, CloudWatch privacy proof; fingerprint and describe; the browser SDK's capture (steps, fetch wrapper, send and discard); the BTM web shell, the mock API and the episodes and tickets routes; web hosting (WebFn); the Darwaza demo app, built Dec 9–16 before the event with Claude Code in its own repo (tag pre-event-2026-12-16) |
 | Sachin | stand-in engine, causes engine, AnalyzeFn, Bedrock wording, the live stack |
 | Samarth | consent preview, ticket page, causes view, delete flows, GitHub issue link, CLI (pull and replay) |
 
