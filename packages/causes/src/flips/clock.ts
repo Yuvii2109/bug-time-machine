@@ -1,10 +1,13 @@
 import type { Capsule, ClockFinding, Outcome, ReplayOutcome, ReplayTarget } from '@btm/shared';
+import { SOCIETY_TZ_DEFAULT } from '@btm/shared';
 import { classify, runVariant } from '../runner.ts';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MINUTES = 24 * 60;
 
-// A-T19 rules 2 and 3: one run per hour of the recorded day in the zone, in order (never in parallel).
+// A-T19 rules 2 to 4: one run per hour of the recorded day in the zone, then a minute bisection
+// for each boundary. Every run is sequential (never in parallel).
 export async function clockFinding(target: ReplayTarget, capsule: Capsule, zone: string): Promise<ClockFinding> {
   const dayStart = dayStartOf(capsule.instant.timeEpoch, zone);
   const hours: ClockFinding['hours'] = [];
@@ -12,7 +15,52 @@ export async function clockFinding(target: ReplayTarget, capsule: Capsule, zone:
     const outcome = await outcomeAt(target, capsule, dayStart + hour * HOUR_MS);
     hours.push({ at: `${twoDigits(hour)}:00`, outcome });
   }
-  return { zone, hours, boundaries: [] };
+
+  // Neighbouring hours, then the wrap pair (23, the next day's 00:00), whose 00:00 is not run:
+  // its outcome is taken as hour 0's (internal choice, A-T19 rule 4).
+  const boundaries: ClockFinding['boundaries'] = [];
+  for (let hour = 0; hour < 24; hour += 1) {
+    const loWrong = isWrong(hours[hour]?.outcome);
+    if (loWrong === isWrong(hours[(hour + 1) % 24]?.outcome)) continue;
+    boundaries.push(await bisect(target, capsule, zone, dayStart + hour * HOUR_MS, hour, loWrong));
+  }
+  return { zone, hours, boundaries };
+}
+
+// IST for Asia/Kolkata (SOCIETY_TZ_DEFAULT), else the zone id.
+export function zoneLabelOf(zone: string): string {
+  return zone === SOCIETY_TZ_DEFAULT ? 'IST' : zone;
+}
+
+async function bisect(
+  target: ReplayTarget,
+  capsule: Capsule,
+  zone: string,
+  hourStart: number,
+  hour: number,
+  loWrong: boolean,
+): Promise<ClockFinding['boundaries'][number]> {
+  let lo = 0;
+  let hi = 60;
+  while (hi - lo > 1) {
+    const middle = Math.floor((lo + hi) / 2);
+    const middleWrong = isWrong(await outcomeAt(target, capsule, hourStart + middle * MINUTE_MS));
+    if (middleWrong === loWrong) lo = middle;
+    else hi = middle;
+  }
+  const loAt = clockText(hour * 60 + lo);
+  const hiAt = clockText(hour * 60 + hi);
+  const hiUtc = clockText(Math.floor((hourStart + hi * MINUTE_MS) / MINUTE_MS));
+  return {
+    failsAt: loWrong ? loAt : hiAt,
+    passesAt: loWrong ? hiAt : loAt,
+    note: `${hiAt} ${zoneLabelOf(zone)} = ${hiUtc} UTC`,
+  };
+}
+
+// Wrong means same-failure or different-failure; right means pass.
+function isWrong(outcome: Outcome | undefined): boolean {
+  return outcome === 'same-failure' || outcome === 'different-failure';
 }
 
 async function outcomeAt(target: ReplayTarget, capsule: Capsule, timeEpoch: number): Promise<Outcome> {
@@ -43,6 +91,12 @@ function offsetMinutesOf(timeEpoch: number, zone: string): number {
   if (match === null) return 0;
   const minutes = Number(match[2]) * 60 + Number(match[3]);
   return match[1] === '-' ? -minutes : minutes;
+}
+
+// Minutes since a midnight as HH:MM, wrapping at 24 hours (minute 60 of hour 23 is 00:00).
+function clockText(minutes: number): string {
+  const ofDay = ((minutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+  return `${twoDigits(Math.floor(ofDay / 60))}:${twoDigits(ofDay % 60)}`;
 }
 
 function twoDigits(value: number): string {
