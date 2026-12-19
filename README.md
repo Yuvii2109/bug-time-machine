@@ -78,7 +78,22 @@ const logger = new Logger({ logFormatter: new BtmFormatter() });
 
 ## Honesty / Known limits
 
-<!-- A-T25a (Sachin) -->
+- Stand-ins are pseudonyms, not anonymity. The key is destroyed, so a stand-in cannot be reversed or linked across tickets. But it keeps each name part's length and the link between the name and the email, so a rare shape (a very long name, an unusual script) can narrow down a person.
+- Scrubbing covers only what BTM knows about: values the wrapper has seen, their derived parts, and the pattern detectors (email, +91 phone, PAN, 12-digit numbers). A value fetched from another API, or logged at cold start before the request context exists, can slip through.
+- Some paths bypass BTM: `console.error(err)` in app code (Darwaza has no `console` call and its own lint rule forbids one; BTM's lint rule does the same for BTM's code), and errors that escape the promise chain, which the Lambda runtime logs itself.
+- CloudWatch masking is only a safety net: AWS keeps the raw value and admins can unmask it. Its Name detector understands Latin script only, and it has no detectors for Indian IDs or phone numbers.
+- TTL is a backstop, not deletion: DynamoDB removes an expired item within days, not at the moment it expires.
+- The demo is open by design: the ticket page is public and shows the database tape (other rows' stand-ins, real IDs and amounts), and "Delete now" works for anyone holding the link. In real use the ticket page sits behind developer sign-in, and end users see only the consent preview. Demo sign-in has no password.
+- Probes can find the wrong person: where emails are stored case-sensitively, a shadow probe could find a different person's row, and that row's stand-ins would appear on the reporter's ticket.
+- Pending capsules on `keepRecent` routes cover every user's successful requests, not just reporters'.
+- Capture supports the DynamoDB DocumentClient only on the server, and `fetch` and React only in the browser.
+- Silent bugs (a wrong answer with no error) need a one-line expectation.
+- The fake database supports a few operations; anything else is reported as "unsupported".
+- Counts over 8 stand-in names are evidence, not proof. Combinations of two changes are not tested, except lowercase plus a space at one end.
+- The frozen clock cannot reach libraries that captured `Date` at startup.
+- uuid and random values are not replayed.
+- AnalyzeFn bundles the app handler (in real use, CI would publish it).
+- Engine limits: the clock sweep assumes no daylight-saving change on the recorded day; state flips know only the `vehicles` attribute of `USER#` rows; script flips change one stored text value per capsule.
 
 ## Cost so far
 
