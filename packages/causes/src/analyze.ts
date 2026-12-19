@@ -4,7 +4,7 @@ import { rowOutcome } from './properties.ts';
 import { EMAIL_SHAPE_FLIPS } from './flips/email-shape.ts';
 import { classify, runVariant } from './runner.ts';
 import { computeRules } from './rules.ts';
-import { headline, linkDiff, notTested, probeLine, rowNote } from './sentences.ts';
+import { headline, honestCard, linkDiff, notTested, probeLine, rowNote } from './sentences.ts';
 import type {
   Capsule,
   CauseRow,
@@ -187,7 +187,9 @@ async function reportWithVariants(
     probeLine: probeLine(capsule),
     notTested: notTested(notedRows, notRun),
     clock: null,
-    honest: null,
+    honest: verdict === 'needs-real-value'
+      ? honestCard(capsule, field, notedRows, NAMES_PER_FLIP)
+      : null,
     wording: null,
     ms: Math.round(performance.now() - start),
   };
