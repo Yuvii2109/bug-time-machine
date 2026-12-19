@@ -4,6 +4,8 @@ import { getAtPath, rebuildCopies, refake, setAtPath } from '@btm/replay';
 import { EMAIL_IDENTITY_FLIPS } from './flips/email-identity.ts';
 import { EMAIL_SHAPE_FLIPS } from './flips/email-shape.ts';
 import { NUMBER_FLIPS, numberPropertiesOf } from './flips/number.ts';
+import { statePropertiesOf, stateTarget, stateVariants } from './flips/state.ts';
+import type { StateTarget } from './flips/state.ts';
 import { propertiesOf } from './properties.ts';
 
 export interface Variant {
@@ -27,6 +29,8 @@ export function buildVariants(capsule: Capsule, field: string): Variant[] {
   // A-T16b rule 4: a number-like field gets number properties and number flips only (no email flips).
   const isNumber = fingerprint?.kind === 'number-like';
   const propertiesOfValue = isNumber ? numberPropertiesOf : propertiesOf;
+  // A-T20 rule 3: state flips only when there is no field and no expectation, and a hinted row was found.
+  const state = field === '' && capsule.expectation === null ? stateTarget(capsule) : null;
 
   for (let name = 1; name <= NAMES_PER_FLIP; name += 1) {
     const capsuleCopy = refake(capsule, name);
@@ -40,10 +44,13 @@ export function buildVariants(capsule: Capsule, field: string): Variant[] {
       name,
       applicable: true,
       capsule: capsuleCopy,
-      properties: typeof value === 'string' ? propertiesOfValue(value) : [],
+      properties: state !== null
+        ? asReportedStateProperties(capsuleCopy, state)
+        : typeof value === 'string' ? propertiesOfValue(value) : [],
     });
   }
 
+  if (state !== null) return [...variants, ...stateVariants(capsule, state)];
   if (field === '') return variants;
   const original = getAtPath(capsule, field);
   if (typeof original !== 'string') return variants;
@@ -164,4 +171,10 @@ function numberVariants(capsule: Capsule, field: string, original: string): Vari
     }
   }
   return variants;
+}
+
+// A-T20 rule 5: the as-reported properties are those of the stored row in that variant's capsule.
+function asReportedStateProperties(capsule: Capsule, state: StateTarget): PropertyId[] {
+  const outcome = capsule.dbTape[state.i]?.outcome;
+  return outcome?.kind === 'found' ? statePropertiesOf(outcome.item, state.prefix, null) : [];
 }
