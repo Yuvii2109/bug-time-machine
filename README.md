@@ -125,6 +125,8 @@ const logger = new Logger({ logFormatter: new BtmFormatter() });
 - AnalyzeFn bundles the app handler (in real use, CI would publish it).
 - Engine limits: the clock sweep assumes no daylight-saving change on the recorded day; state flips know only the `vehicles` attribute of `USER#` rows; script flips change one stored text value per capsule.
 
+<!-- A-T25a (Sachin): after the Sat 22:00 feature freeze, drop each Engine limits clause whose card is not merged on main (clock sweep A-T19, state flips A-T20, script flips A-T21), and add one bullet for each cut flip group (A-T20 or A-T21) -->
+
 ## Cost so far
 
 <!-- A-T25b (Sachin) -->
