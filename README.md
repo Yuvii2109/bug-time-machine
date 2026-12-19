@@ -146,6 +146,28 @@ Bills: ₹0.00 as of Sun Dec 20, <HH:MM> IST. Credits used: $<x>.
 - Throttles and caps: a throttle on every API route (5.75 requests per second in total during the event, 2.0 while judging); capsules of 16 KB or less and episodes of 8 KB or less; daily caps of 2,000 capsules, 2,000 episodes and 300 analyses, after which BTM answers "Demo quota reached, try tomorrow" and Darwaza keeps working.
 - Logs, alarm and kill switch: 1-day log retention on every log group, a request-count alarm (over 5,000 requests an hour or 50,000 a day), and a kill switch that sets every function's concurrency and every route's limit to 0.
 
+## Teardown
+
+The ₹0 guarantee ends with a teardown, on these dates:
+
+1. **Sun Dec 20, after submitting:** freeze. No more deploys.
+2. **Mon Dec 21:** empty the web bucket of `btm-fixed`, then `sam delete` every dev stack and `btm-fixed`. Delete stray log groups. Redeploy `btm-live` with `Mode=judging`.
+3. **During judging:** keep `btm-live`. Check billing weekly. Take a "Bills: ₹0" screenshot monthly and keep it private, because the page shows the owner's name and address.
+4. **No later than May 15, 2027:** six steps.
+   1. Empty the web bucket, then `sam delete --stack-name btm-live`.
+   2. Empty the versioned SAM bucket, then delete the `aws-sam-cli-managed-default` stack.
+   3. Delete the SSM parameters, the GitHub tokens and the leftover log groups.
+   4. Delete the Amplify app, if the fallback was used.
+   5. Delete the IAM users, keys, group and policy.
+   6. Check Resource Explorer in all regions and "Bills: ₹0". Keep the screenshots until the Free plan closes, about June 2027.
+
+The BTM repo, the Darwaza repo (https://github.com/Yuvii2109/darwaza, which every ticket's code permalink opens) and the video stay up, for free.
+
+Who does Monday:
+
+- Each dev stack's owner deletes their own stack: `btm-yuvraj` Yuvraj, `btm-a` Sachin, `btm-b` Samarth.
+- Sachin, as account owner, empties the `btm-fixed` bucket, deletes `btm-fixed`, deletes stray log groups and redeploys `btm-live` in judging mode.
+
 ## AI tools used
 
 <!-- JOB-README (Yuvraj, Sun 17:00): AI tools table (plan §11 item 12) and the research line (item 13) -->
