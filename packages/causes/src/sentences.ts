@@ -180,7 +180,31 @@ export function honestCard(
   rows: readonly CauseRow[],
   namesPerFlip: number,
 ): HonestCard {
-  throw new Error('not implemented');
+  // Internal choice (A-T15 rule 1): 'value' when the request had no analysable input.
+  const fieldWord = field === '' ? 'value' : field.split('.').at(-1) ?? field;
+  const scene = capsule.sceneFacts[field];
+  const noFlipChanges = rows.every((row) => row.runs === 0 || row.failed === 0);
+  const subject = scene?.matchedAppValueList === true ? `${fieldWord} domain` : fieldWord;
+  const factSources = [
+    ['public webmail', scene?.domainIsPublicWebmail],
+    ['reserved/test domain', scene?.domainIsReservedOrTest],
+    ['matched a value list the app registered', scene?.matchedAppValueList],
+  ] as const;
+  const facts: HonestCard['facts'] = [];
+  for (const [label, known] of factSources) {
+    if (known !== undefined) facts.push({ label, value: known ? 'yes' : 'no' });
+  }
+  return {
+    title: `Not reproduced with stand-ins (0/${namesPerFlip}).${noFlipChanges ? ' No flip changes anything.' : ''}`,
+    lines: [
+      `A value-based rule is likely. Checking it needs the real ${subject}, which we never stored.`,
+      'Kept: length, capitals, dots, script. Not kept: the actual domain.',
+    ],
+    facts,
+    kept: ['length', 'capitals', 'dots', 'script'],
+    notKept: ['the actual domain'],
+    nextStep: 'Next step: check value-based rules on this path (blocklists, allowlists).',
+  };
 }
 
 function casingOf(value: string): string {
