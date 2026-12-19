@@ -196,3 +196,12 @@ test('WE4 renderWebEntry writes the exact WebFn entry module', () => {
   const literal = text.slice(text.indexOf('webHandler(') + 'webHandler('.length, text.lastIndexOf(');'));
   assert.deepEqual(JSON.parse(literal), webAssetsOf(files));
 });
+
+test('WE5 a leading UTF-8 BOM stays in the embedded text, so the body is the file byte for byte', () => {
+  const bytes = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode('body{content:"✓"}')]);
+  const assets = webAssetsOf([{ path: 'assets/bom.css', bytes }]);
+  assert.deepEqual(assets, {
+    '/assets/bom.css': { contentType: 'text/css; charset=utf-8', body: '\uFEFFbody{content:"✓"}', base64: false },
+  });
+  assert.deepEqual(new TextEncoder().encode(assets['/assets/bom.css']?.body ?? ''), bytes);
+});
