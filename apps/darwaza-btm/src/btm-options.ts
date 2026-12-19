@@ -1,5 +1,6 @@
 import type { WithTimeMachineOptions } from '@btm/shared';
 import { isDisposableDomain } from '@darwaza/api/disposable';
+import { expectations } from './expectations.ts';
 
 export const btmOptions: WithTimeMachineOptions = {
   app: 'darwaza',
@@ -35,5 +36,5 @@ export const btmOptions: WithTimeMachineOptions = {
     storedBy: { 'ACCT#': 'sign-up', 'USER#': 'sign-up', 'PASS#': 'pre-approve guest' },
   },
   keepRecent: ['POST /api/app/dues/pay', 'POST /api/app/guests/preapprove'],
-  expectations: {},
+  expectations,
 };

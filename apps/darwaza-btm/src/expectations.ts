@@ -17,4 +17,4 @@ export const storedAmountEqualsScreen: ExpectationRule = {
   },
 };
 
-export const expectations: Record<RouteKey, ExpectationRule> = {};
+export const expectations: Record<RouteKey, ExpectationRule> = { 'POST /api/app/dues/pay': storedAmountEqualsScreen };
