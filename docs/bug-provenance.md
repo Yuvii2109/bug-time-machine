@@ -1,6 +1,6 @@
 # Bug provenance
 
-Darwaza (the demo app) was built Dec 9–16 by Yuvraj with Claude Code in its own repo (https://github.com/Yuvii2109/darwaza, tag pre-event-2026-12-16). All Bug Time Machine code and every integration line were written Dec 17–20. The demo/fixed branch was made at the event.
+Darwaza (the demo app) was built before the event by Yuvraj with Claude Code in its own repo (https://github.com/Yuvii2109/darwaza), whose only commit, `619c1d8`, was pushed on Dec 16, 2026. All Bug Time Machine code and every integration line were written Dec 17–20, apart from the shared types, constants and hero samples first spelled out in the pre-event planning docs (see the README, "What existed before the event"). The `demo/fixed` branch that Darwaza's docs mention was never created.
 
 | # | Our bug | Upstream reports | Upstream code or behaviour | Upstream fix | How close |
 |---|---|---|---|---|---|
@@ -11,7 +11,7 @@ Darwaza (the demo app) was built Dec 9–16 by Yuvraj with Claude Code in its ow
 | 5 | #5 A Hindi guest name crashes the QR pass | [stenciljs/core#6643](https://github.com/stenciljs/core/issues/6643), [medplum#5160](https://github.com/medplum/medplum/issues/5160), [SO 23223718](https://stackoverflow.com/questions/23223718/failed-to-execute-btoa-on-window-the-string-to-be-encoded-contains-characte), [backstage#4276](https://github.com/backstage/backstage/issues/4276) | `btoa(JSON.stringify(...))` on text above U+00FF | no fix linked in the report | same line |
 | 6 | #6 A company domain rejected as disposable | [disposable-email-domains#980](https://github.com/ivolo/disposable-email-domains/issues/980), [#993](https://github.com/ivolo/disposable-email-domains/issues/993), [Figma forum thread](https://forum.figma.com/report-a-problem-6/false-positive-domain-block-signups-from-this-email-domain-are-forbidden-for-zamana-com-legitimate-corporate-domain-56448) | `disposable.includes(domain)` on a stale list | no fix linked in the report | same line |
 
-<!-- B-T23 (Samarth): the line "Shown live with BTM: #1, ..." listing the bugs kept at S2 (from the S2 line in the team chat) -->
+Shown live with BTM: #1 to #6, each pinned in the playground. BTM reproduces #1 to #5 with stand-ins; #6 depends on the real domain, which BTM never stores, so its ticket says it needs the real value.
 
 Where each bug lives in Darwaza: https://github.com/Yuvii2109/darwaza/blob/619c1d80cf2df67ee763d3699155ec40bcad1699/docs/BUGS.md
 
